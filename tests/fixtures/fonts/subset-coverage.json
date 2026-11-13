@@ -7,8 +7,8 @@
       "family": "Inter Variable",
       "script": "latin",
       "unicodeRanges": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD",
-      "bytes": 99740,
-      "sha256": "13f685d4b9cf5384a2b01a5692fed6e537ba5a80b0ad968aa93d0efe176a8df5",
+      "bytes": 36292,
+      "sha256": "06a28c89ecac6312b7524d1b1781eaf9df58fa509631b8a5ed3a6849268594bf",
       "fullBytes": 352240,
       "verifiedProbes": [
         "0x2019",
@@ -19,18 +19,20 @@
         "0xc9",
         "0xe9"
       ],
-      "variationAxesKept": ["opsz", "wght"]
+      "variationAxesKept": ["wght"],
+      "phase0Instance": "wght 400-700, opsz pinned 14"
     },
     {
       "path": "/fonts/newsreader/Newsreader-Variable-latin.woff2",
       "family": "Newsreader Variable",
       "script": "latin",
       "unicodeRanges": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD",
-      "bytes": 136820,
-      "sha256": "9c8b500fc31dcd61005dc78bfc09428f68f915edef4233f059a8a41dd0ed89b2",
+      "bytes": 39820,
+      "sha256": "598c8dab32149372e252be6f0696b4b4c8b12d8521136943a09020ccc2410f63",
       "fullBytes": 214880,
       "verifiedProbes": ["0x2019", "0x201c", "0x41", "0x7a", "0xc9", "0xe9"],
-      "variationAxesKept": ["wght", "opsz"]
+      "variationAxesKept": ["wght"],
+      "phase0Instance": "wght 400-700, opsz pinned 24"
     },
     {
       "path": "/fonts/vazirmatn/Vazirmatn-Variable-latin.woff2",
@@ -80,8 +82,8 @@
       "family": "Estedad Variable",
       "script": "arabic",
       "unicodeRanges": "U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200D,U+FB50-FDFF,U+FE70-FEFF",
-      "bytes": 57752,
-      "sha256": "9862262e5fbb6535c1493964b726e83c68956b8a030d5396978d3362d7c4a68c",
+      "bytes": 43160,
+      "sha256": "4282596ec6f37cd19f94136b18c3f78a524ff13f41d040da71973dd749f97efd",
       "fullBytes": 128304,
       "verifiedProbes": [
         "0x200c",
@@ -94,7 +96,9 @@
         "0xfb8b",
         "0xfef4"
       ],
-      "variationAxesKept": ["wght"]
+      "variationAxesKept": ["wght"],
+      "phase0Instance": "wght 400-800"
     }
-  ]
+  ],
+  "phase0Note": "2026-11-09 Phase 0: Inter latin, Newsreader latin and Estedad arabic regenerated deterministically with scripts/subset-fonts-core.py (fonttools 4.64.0, axis-limited instance; Inter/Newsreader keep only default-rendering layout features) so every declared face is <= 45 KB. Full binaries are no longer declared in fonts.css."
 }

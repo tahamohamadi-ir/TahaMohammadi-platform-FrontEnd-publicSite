@@ -81,13 +81,26 @@ async function assertRouteReadable(page: Page, route: NoJsAuditRoute) {
           route.locale === 'fa' ? 'محتوا در دسترس نیست' : 'Content unavailable',
         )
       } else {
-        await expect(page.locator('.hm-hero__lead h1')).toContainText(
-          getBrandName(route.locale!),
-        )
-        const nodeLabels = page.locator('.hg-node__label')
-        expect(await nodeLabels.count()).toBeGreaterThan(0)
-        for (const label of await nodeLabels.all()) {
-          await expect(label).toBeVisible()
+        // Hero v3 (ADR-0011): the copy column carries the name; the static
+        // SVG constellation exposes its nodes as real HTML labels.
+        const heroName = page.locator('h1.hv3__name')
+        await expect(heroName).toBeVisible()
+        if (route.locale === 'en') {
+          await expect(heroName).toContainText(getBrandName('en'))
+        } else {
+          // The e2e fixture serves site settings only; the localized hero
+          // name comes from the profile API, so it is not asserted here.
+          await expect(heroName).not.toHaveText('')
+        }
+        const visual = await page
+          .locator('[data-hero-v3]')
+          .getAttribute('data-hero-visual')
+        if (visual === 'constellation') {
+          const nodeLabels = page.locator('.hv3-const__label')
+          expect(await nodeLabels.count()).toBeGreaterThan(0)
+          for (const label of await nodeLabels.all()) {
+            await expect(label).toBeVisible()
+          }
         }
       }
       break

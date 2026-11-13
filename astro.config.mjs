@@ -33,6 +33,9 @@ const apiProxyTarget =
 // https://astro.build/config
 export default defineConfig({
   site,
+  // Phase 0 resilience: each page carries its own CSS so a stalled or
+  // dropped stylesheet request can no longer leave the page unstyled.
+  build: { inlineStylesheets: 'always' },
   integrations: [
     pagefindIntegration(),
     sitemap({

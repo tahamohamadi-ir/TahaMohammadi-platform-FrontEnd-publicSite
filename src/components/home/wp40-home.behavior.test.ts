@@ -192,14 +192,17 @@ describe('Home Hero v3 keeps one copy column and draws only the published graph'
     },
   )
 
-  it('ships the SVG poster, the live canvas and its payload for the published graph', async () => {
+  it('ships only the static SVG poster for the published graph (no WebGL upgrade)', async () => {
     mockCms('en')
     withGraph('en')
     const html = await render(HeroV3, { locale: 'en' })
     expect(html).toContain('data-hero-visual="constellation"')
     expect(html).toContain('class="hv3-const__poster"')
-    expect(html).toContain('<canvas')
-    expect(html).toContain('data-hv3-payload')
+    // Intrinsic size keeps the poster bounded when CSS fails to load.
+    expect(html).toMatch(/class="hv3-const__poster"[^>]*width="600"/)
+    expect(html).not.toContain('<canvas')
+    expect(html).not.toContain('data-hv3-payload')
+    expect(html).not.toContain('data-hv3-live')
     expect(html.match(/class="hv3-const__edge"/g)).toHaveLength(1)
     expect(html).toContain('Graph topic')
   })
