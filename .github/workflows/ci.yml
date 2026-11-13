@@ -49,3 +49,6 @@ jobs:
 
       - name: SEO validation
         run: npm run validate:seo
+
+      - name: Network-resilience budget (every response <= 45 KB)
+        run: npm run check:budget

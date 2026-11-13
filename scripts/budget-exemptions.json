@@ -1,0 +1,11 @@
+{
+  "note": "Debt, not policy. Each entry allows one oversized response on named pages only. Remove an entry as soon as its reason no longer holds.",
+  "exemptions": [
+    {
+      "file": "_astro/three.module.*.js",
+      "pages": ["en/atlas/index.html", "fa/atlas/index.html"],
+      "reason": "Knowledge Atlas 3D view: lazy dynamic import on desktop only, after the server-rendered 2D atlas and all page CSS are delivered; a stalled download leaves the 2D view. The Atlas page is not in the primary navigation. Decide keep/remove in ADR-0012.",
+      "added": "2026-11-09"
+    }
+  ]
+}

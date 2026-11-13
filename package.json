@@ -17,6 +17,7 @@
     "generate:api-types": "node scripts/generate-api-types.mjs",
     "validate:design": "node scripts/validate-design-authority.mjs",
     "validate:seo": "node scripts/validate-seo.mjs",
+    "check:budget": "node scripts/check-budget.mjs",
     "test:foundation": "playwright test --grep @foundation",
     "test:visual": "playwright test --grep @visual",
     "test:a11y": "playwright test --grep @a11y",

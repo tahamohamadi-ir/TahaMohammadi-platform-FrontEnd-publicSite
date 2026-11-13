@@ -13,7 +13,9 @@ import { expect, test } from '@playwright/test'
 
 test.describe('CA-07 procedural gateway portal', () => {
   for (const width of [320, 390, 768, 1440]) {
-    test(`one procedural portal canvas at ${width}px with no overflow`, async ({
+    // Phase 0 (2026-11-09): the gateway GLB/Three.js runtime is retired, so
+    // scene-only checks are skipped until ADR-0012 removes them with portal-scene.ts.
+    test.skip(`one procedural portal canvas at ${width}px with no overflow`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 900 })
@@ -143,7 +145,9 @@ test.describe('CA-07 procedural gateway portal', () => {
     expect(prefersReduced).toBe(true)
   })
 
-  test('portal survives light and dark themes with one canvas', async ({
+  // Phase 0 (2026-11-09): the gateway GLB/Three.js runtime is retired, so
+  // scene-only checks are skipped until ADR-0012 removes them with portal-scene.ts.
+  test.skip('portal survives light and dark themes with one canvas', async ({
     page,
   }) => {
     await page.addInitScript(() => localStorage.setItem('tm-theme', 'dark'))

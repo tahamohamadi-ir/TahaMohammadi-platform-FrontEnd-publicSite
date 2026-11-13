@@ -64,6 +64,8 @@ const payload = live ? JSON.stringify(scene) : undefined
     <svg
       class="hv3-const__poster"
       viewBox={`0 0 ${FRAME.width} ${FRAME.height}`}
+      width={FRAME.width}
+      height={FRAME.height}
       aria-hidden="true"
       focusable="false"
     >
@@ -236,4 +238,4 @@ const payload = live ? JSON.stringify(scene) : undefined
     )
   }
 </figure>
-<HeroV3LiveScript />
+{live && <HeroV3LiveScript />}

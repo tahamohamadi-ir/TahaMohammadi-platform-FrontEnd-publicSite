@@ -237,7 +237,7 @@ describe('PU-17 Home CMS integration', () => {
     )
     const html = await render(HeroV3, { locale: 'en' })
     expect(html).toContain('data-hero-visual="constellation"')
-    expect(html).toContain('data-hv3-live')
+    expect(html).not.toContain('data-hv3-live')
     expect(html).toContain('Graph topic')
     expect(html).toContain('href="/en/projects/selected-project/"')
     expect(html).not.toContain('hv3__focus')
