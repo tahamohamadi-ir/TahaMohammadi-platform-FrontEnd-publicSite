@@ -1,377 +1,86 @@
-/* Language gateway — PW-01.1 full-viewport environment.
-   The Three.js portal world owns the viewport; brand, heading, language
-   links and the theme control float over the same world as real HTML.
-   Layers: 0 page background + raster fallback · 1 canvas · 2 atmosphere
-   overlays · 3 brand/identity · 4 language controls · 5 theme control.
-   No rectangular canvas boundary, no masked hero slot. */
+/* Language gateway (v4): a quiet typographic page, no imagery. */
+.gateway-body {
+  background: var(--bg);
+  color: var(--text);
+}
 
 .gw {
-  position: relative;
-  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
   min-height: 100svh;
-  text-align: center;
-  /* Must match the WebGL world background (theme spec) so the world, the
-     raster fallback, and first paint share one continuous environment. */
-  background: #071225;
+  padding: var(--s5) var(--gutter);
 }
 
-html[data-theme='light'] .gw {
-  background: #f5f0e3;
-}
-
-@media (prefers-color-scheme: light) {
-  html:not([data-theme]) .gw {
-    background: #f5f0e3;
-  }
-}
-
-/* LAYER 2 — global atmosphere overlays: a full-viewport world tint and a
-   soft lower anchor so the language controls sit inside the environment. */
-.gw__scrim {
-  position: fixed;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background: radial-gradient(
-    circle at 50% 42%,
-    color-mix(in srgb, var(--color-brand) 8%, transparent) 0%,
-    transparent 60%
-  );
-}
-
-.gw::after {
-  content: '';
-  position: fixed;
-  inset-inline: 0;
-  bottom: 0;
-  z-index: 1;
-  pointer-events: none;
-  block-size: min(46svh, 30rem);
-  background: linear-gradient(to top, rgba(3, 7, 14, 0.42), transparent);
-}
-
-html[data-theme='light'] .gw::after {
-  background: linear-gradient(to top, rgba(245, 240, 227, 0.55), transparent);
-}
-
-/* LAYER 5 — the theme control floats above the world (no navbar band). */
 .gw__toolbar {
-  position: fixed;
-  z-index: 3;
-  inset-block-start: max(1.25rem, env(safe-area-inset-top, 0px));
-  inset-inline-end: 1.75rem;
   display: flex;
   justify-content: flex-end;
 }
 
-/* LAYER 3 — brand and identity above the portal. */
 .gw__hero {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  inline-size: 100%;
-  max-inline-size: 72rem;
-  margin: 0 auto;
-  /* Keeps the brand mark clear of the diagram's vertical axis node on
-     tablet/portrait aspects (confirmed collision). */
-  padding-block: clamp(2.25rem, 6svh, 4rem) 0;
-  padding-inline: var(--space-4);
-}
-
-.gw__brand {
-  position: relative;
-  z-index: 2;
-  display: inline-grid;
-  place-items: center;
-}
-
-.gw__mark {
-  inline-size: 3rem;
-  block-size: auto;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--s4);
+  text-align: center;
 }
 
 .gw__title {
-  position: relative;
-  z-index: 2;
   margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(1.9rem, 4.6vw, 3.1rem);
-  font-weight: 600;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-}
-
-.gw__title-primary {
-  color: var(--color-ink);
-}
-
-.gw__title-accent {
-  color: var(--color-brand);
+  font-size: var(--text-display);
 }
 
 .gw__roles {
-  position: relative;
-  z-index: 2;
   margin: 0;
-  font-family: var(--font-display);
-  /* WCAG 2.2 AA: color-signature measures ~3.35:1 on the light .gw
-     background, which only clears the 3:1 "large text" floor, not the
-     4.5:1 normal-text floor — so the minimum stays at/above 18px here. */
-  font-size: clamp(1.125rem, 1.8vw, 1.25rem);
-  font-weight: 500;
-  line-height: 1.4;
-  color: var(--color-signature);
-  letter-spacing: 0.06em;
+  max-width: 40ch;
+  color: var(--muted);
+  font-size: var(--text-lg);
 }
 
-/* LAYER 0 + 1 — full-viewport world stage: raster fallback below, canvas
-   above. The stage never defines document height and never clips the world
-   into a card; it is the page. */
-.gw__portal {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  inline-size: 100%;
-  block-size: 100%;
-  pointer-events: none;
-  background: inherit;
-}
-
-.gw__portal .theme-picture,
-.gw__portal .theme-picture__mount {
-  position: absolute;
-  inset: 0;
-  inline-size: 100%;
-  block-size: 100%;
-}
-
-.gw__portal .theme-picture__picture,
-.gw__portal .theme-picture__mount picture,
-.gw__portal noscript .theme-picture__picture,
-.gw__portal .gw__portal-img {
-  inline-size: 100%;
-  block-size: 100%;
-}
-
-/* Higher specificity than the component-scoped `height: auto`, and
-   absolutely positioned against the stage, so the approved fallback
-   artwork always covers the full viewport. */
-.gw__portal .theme-picture .theme-picture__mount .gw__portal-img,
-.gw__portal .theme-picture noscript .gw__portal-img {
-  position: absolute;
-  inset: 0;
-  display: block;
-  inline-size: 100%;
-  block-size: 100%;
-  object-fit: cover;
-  object-position: center 42%;
-}
-
-.gw__portal-img {
-  object-fit: cover;
-  object-position: center 42%;
-}
-
-.gw__portal-canvas {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  inline-size: 100%;
-  block-size: 100%;
-  display: block;
-  pointer-events: none;
-}
-
-.gw__portal-canvas[hidden] {
-  display: none;
-}
-
-.gw__portal[data-gateway-state='fallback'] .gw__portal-canvas {
-  display: none;
-}
-
-/* LAYER 4 — language controls embedded over the lower world. */
 .gw__footer {
-  position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-3);
-  padding-block: var(--space-3)
-    calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
-  padding-inline: var(--space-5);
+  display: grid;
+  justify-items: center;
+  gap: var(--s4);
+  padding-bottom: var(--s7);
 }
 
 .gw__prompt {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(1.1rem, 2.2vw, 1.4rem);
-  font-weight: 400;
-  line-height: 1.4;
-  color: var(--color-ink);
-  text-shadow: 0 0 1.5rem
-    color-mix(in srgb, var(--color-canvas) 55%, transparent);
+  color: var(--muted);
+  font-size: var(--text-sm);
 }
 
 .gw__nav {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: var(--space-4);
-  margin-block-start: var(--space-2);
-  inline-size: 100%;
-  max-inline-size: 28rem;
+  gap: var(--s3);
 }
 
 .gw__locale {
-  flex: 1 1 9.5rem;
-  min-inline-size: 9.5rem;
-  min-height: max(var(--layout-touch-target-min), 2.85rem);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0.95rem 1.75rem;
-  border: 1px solid color-mix(in srgb, var(--color-signature) 70%, transparent);
-  border-radius: var(--radius-xs);
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--color-surface) 85%, transparent),
-    color-mix(in srgb, var(--color-brand) 4%, var(--color-canvas))
-  );
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--color-signature) 14%, transparent),
-    0 8px 24px color-mix(in srgb, var(--color-ink) 4%, transparent);
-  color: var(--color-ink);
-  font-family: var(--font-display);
-  font-size: clamp(1.05rem, 2.4vw, 1.2rem);
+  min-width: 11rem;
+  min-height: 52px;
+  padding-inline: var(--s6);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: var(--text-lg);
+  font-weight: 600;
   text-decoration: none;
   transition:
-    border-color var(--motion-fast) var(--motion-ease-out),
-    background-color var(--motion-fast) var(--motion-ease-out),
-    color var(--motion-fast) var(--motion-ease-out);
+    background var(--dur) var(--ease),
+    border-color var(--dur) var(--ease);
 }
 
-.gw__locale:hover {
-  border-color: var(--color-brand);
-  color: var(--color-brand);
-  background: color-mix(in srgb, var(--color-brand-soft) 40%, transparent);
+.gw__locale:first-child {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 
+.gw__locale:hover,
 .gw__locale:focus-visible {
-  outline: 2px solid var(--color-brand);
-  outline-offset: 3px;
-}
-
-/* Short viewports / zoom: keep language affordance and composition inside
-   the first viewport; the world still covers everything behind. */
-@media (max-width: 720px), (max-height: 760px) {
-  .gw__hero {
-    gap: var(--space-1);
-    padding-block-start: clamp(1.75rem, 5svh, 3rem);
-  }
-
-  .gw__mark {
-    inline-size: 2.65rem;
-  }
-
-  .gw__title {
-    font-size: clamp(1.6rem, 6vw, 2.4rem);
-  }
-
-  .gw__footer {
-    gap: var(--space-2);
-    padding-block: var(--space-2)
-      calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
-  }
-}
-
-@media (max-width: 480px) {
-  .gw__toolbar {
-    inset-inline-end: 1.15rem;
-  }
-
-  .gw__portal-img {
-    object-position: center 38%;
-  }
-
-  .gw__nav {
-    flex-direction: column;
-    align-items: stretch;
-    max-inline-size: 16rem;
-    gap: var(--space-3);
-  }
-
-  .gw__locale {
-    flex: 1 1 auto;
-    inline-size: 100%;
-    min-inline-size: 0;
-  }
-}
-
-/* PW-2 — language entry choreography.
-   Perceivable order: the chosen link acknowledges the choice first, then the
-   identity and controls fade while the world closes and the camera enters.
-   Everything stays in the DOM (opacity only, never `display`/`visibility`) so
-   the anchors keep their semantics until the route actually changes. */
-.gw[data-gateway-entry='committed'] .gw__locale[data-gateway-selected] {
-  border-color: var(--color-brand);
-  color: var(--color-brand);
-  background: color-mix(in srgb, var(--color-brand-soft) 55%, transparent);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--color-brand) 45%, transparent),
-    0 10px 30px color-mix(in srgb, var(--color-brand) 14%, transparent);
-}
-
-.gw[data-gateway-entry='committed'] .gw__prompt,
-.gw[data-gateway-entry='committed'] .gw__roles,
-.gw[data-gateway-entry='committed'] .gw__title,
-.gw[data-gateway-entry='committed'] .gw__nav,
-.gw[data-gateway-entry='committed'] .gw__toolbar {
-  opacity: 0;
-  transition:
-    opacity 480ms var(--motion-ease-out) 300ms,
-    border-color 480ms var(--motion-ease-out) 300ms,
-    color 480ms var(--motion-ease-out) 300ms;
-}
-
-/* The brand mark is allowed to stay a moment longer than the controls. */
-.gw[data-gateway-entry='committed'] .gw__brand {
-  opacity: 0;
-  transition: opacity 520ms var(--motion-ease-out) 550ms;
-}
-
-/* No second language activation and no pointer work once committed. */
-.gw[data-gateway-entry='committed'] .gw__nav {
-  pointer-events: none;
-}
-
-/* Reduced motion (and any instant program): confirmation and a short response,
-   no long fades. */
-.gw[data-gateway-program='instant'][data-gateway-entry='committed'] .gw__prompt,
-.gw[data-gateway-program='instant'][data-gateway-entry='committed'] .gw__roles,
-.gw[data-gateway-program='instant'][data-gateway-entry='committed'] .gw__title,
-.gw[data-gateway-program='instant'][data-gateway-entry='committed'] .gw__nav,
-.gw[data-gateway-program='instant'][data-gateway-entry='committed']
-  .gw__toolbar,
-.gw[data-gateway-program='instant'][data-gateway-entry='committed'] .gw__brand {
-  transition-duration: 120ms;
-  transition-delay: 0ms;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .gw[data-gateway-entry='committed'] .gw__prompt,
-  .gw[data-gateway-entry='committed'] .gw__roles,
-  .gw[data-gateway-entry='committed'] .gw__title,
-  .gw[data-gateway-entry='committed'] .gw__nav,
-  .gw[data-gateway-entry='committed'] .gw__toolbar,
-  .gw[data-gateway-entry='committed'] .gw__brand {
-    transition-duration: 120ms;
-    transition-delay: 0ms;
-  }
+  border-color: var(--accent);
 }

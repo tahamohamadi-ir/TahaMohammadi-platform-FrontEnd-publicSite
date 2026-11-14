@@ -1,9 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro'
 import ThemeToggle from '../components/ThemeToggle.astro'
-import GatewayPortal from '../components/gateway/GatewayPortal.astro'
-import PromotedPicture from '../components/media/PromotedPicture.astro'
-import { BRAND_MARK_ASSET_ID } from '../lib/media/promoted-media'
 import { Sun, Moon, Monitor } from 'lucide-astro'
 import { fetchLocalizedSiteSettings } from '../lib/site-settings-content'
 const settings = await fetchLocalizedSiteSettings('en')
@@ -25,8 +22,6 @@ import '../styles/gateway.css'
   gateway
 >
   <div class="gw">
-    <div class="gw__scrim" aria-hidden="true"></div>
-
     <header class="gw__toolbar">
       {
         copy['theme.toggle'] ? (
@@ -67,16 +62,6 @@ import '../styles/gateway.css'
       class="gw__hero"
       aria-labelledby={name ? 'gateway-name' : 'gateway-prompt'}
     >
-      <div class="gw__brand" aria-hidden="true">
-        <PromotedPicture
-          assetId={BRAND_MARK_ASSET_ID}
-          mediaSlot="brand.mark"
-          locale="en"
-          alt=""
-          imgClass="gw__mark"
-          loading="eager"
-        />
-      </div>
       {
         name && (
           <h1 id="gateway-name" class="gw__title">
@@ -85,8 +70,6 @@ import '../styles/gateway.css'
         )
       }
       {settings?.tagline && <p class="gw__roles">{settings.tagline}</p>}
-
-      <GatewayPortal />
     </main>
 
     <footer class="gw__footer">

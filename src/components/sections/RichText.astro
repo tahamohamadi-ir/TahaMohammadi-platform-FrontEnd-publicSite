@@ -1,0 +1,29 @@
+---
+import SectionHead from './SectionHead.astro'
+import { paragraphs, str } from '../../lib/pages-content'
+interface Props {
+  settings: Record<string, unknown>
+}
+const { settings } = Astro.props
+const parts = paragraphs(settings.body)
+---
+
+{
+  parts.length > 0 && (
+    <section class="pg-section">
+      <div class="pg-container">
+        <SectionHead heading={str(settings.heading)} />
+        <div
+          class:list={[
+            'pg-prose',
+            str(settings.width) === 'wide' && 'pg-prose--wide',
+          ]}
+        >
+          {parts.map((part) => (
+            <p>{part}</p>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}

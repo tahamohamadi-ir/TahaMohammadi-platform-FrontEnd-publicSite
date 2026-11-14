@@ -1,0 +1,42 @@
+---
+import SectionHead from './SectionHead.astro'
+import { getHomeJourneyContent } from '../../lib/home-content'
+import { str } from '../../lib/pages-content'
+import type { Locale } from '../../lib/navigation'
+
+interface Props {
+  settings: Record<string, unknown>
+  locale: Locale
+}
+const { settings, locale } = Astro.props
+const journey = await getHomeJourneyContent(locale)
+const limit =
+  typeof settings.limit === 'number' && settings.limit > 0 ? settings.limit : 0
+const items = limit ? journey.milestones.slice(0, limit) : journey.milestones
+---
+
+{
+  items.length > 0 && (
+    <section class="pg-section" id="journey">
+      <div class="pg-container">
+        <SectionHead
+          heading={str(settings.heading)}
+          lead={str(settings.lead)}
+          moreLabel={str(settings.moreLabel)}
+          moreUrl={str(settings.moreUrl)}
+        />
+        <ol class="pg-journey">
+          {items.map((item) => (
+            <li>
+              <span class="pg-label">{item.period}</span>
+              <div>
+                <b>{item.title}</b>
+                {item.subtitle && <span>{item.subtitle}</span>}
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  )
+}

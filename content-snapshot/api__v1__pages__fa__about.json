@@ -1,0 +1,36 @@
+{
+  "slug": "about",
+  "locale": "fa",
+  "title": "درباره",
+  "updatedAt": "2026-11-14T00:00:00+00:00",
+  "meta": {
+    "seoTitle": "",
+    "seoDescription": "",
+    "socialImage": null
+  },
+  "sections": [
+    {
+      "type": "page_hero",
+      "settings": {
+        "variant": "compact",
+        "title": "مهندس نرم‌افزار و پژوهشگر هوش مصنوعی کاربردی",
+        "lead": "مهندسی، پژوهش و طراحی را برای ساخت سیستم‌های آگاه از حریم خصوصی کنار هم می‌گذارم؛ سیستم‌هایی که داده‌های پیچیده را به تجربه‌های قابل‌فهم و قابل‌اقدام تبدیل می‌کنند."
+      }
+    },
+    {
+      "type": "journey",
+      "settings": {
+        "heading": "تجربه و تحصیلات",
+        "limit": 7
+      }
+    },
+    {
+      "type": "cta_band",
+      "settings": {
+        "title": "آمادهٔ فرصت‌های دکتری و پژوهشی با تأمین مالی برای ۲۰۲۷.",
+        "primaryLabel": "تماس",
+        "primaryUrl": "/fa/contact/"
+      }
+    }
+  ]
+}

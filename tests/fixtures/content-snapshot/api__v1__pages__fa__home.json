@@ -1,0 +1,155 @@
+{
+  "slug": "home",
+  "locale": "fa",
+  "title": "خانه",
+  "updatedAt": "2026-11-14T00:00:00+00:00",
+  "meta": {
+    "seoTitle": "طه محمدی — مهندس نرم‌افزار و پژوهشگر هوش مصنوعی کاربردی",
+    "seoDescription": "مهندس نرم‌افزار و پژوهشگر هوش مصنوعی کاربردی؛ رابط‌های زبانی، حسگر، رباتیک و داشبوردهای تصمیم‌یار.",
+    "socialImage": null
+  },
+  "sections": [
+    {
+      "type": "page_hero",
+      "settings": {
+        "variant": "statement",
+        "statusLine": "آمادهٔ فرصت دکتری با تأمین مالی، ۲۰۲۷",
+        "title": "از پرسش تا پاسخی که بشود بررسی‌اش کرد.",
+        "titleAccent": "بررسی‌اش کرد",
+        "lead": "مهندس نرم‌افزار و پژوهشگر هوش مصنوعی کاربردی. جایی کار می‌کنم که انسان با داده و ماشین روبه‌رو می‌شود: رابط‌های زبانی، سیگنال‌های سلامت و حسگر، رباتیک، و داشبوردهایی که مردم با آن‌ها تصمیم می‌گیرند.",
+        "primaryLabel": "دیدن پروژه‌ها",
+        "primaryUrl": "/fa/projects/",
+        "secondaryLabel": "دریافت رزومه",
+        "secondaryUrl": "/fa/cv/",
+        "panelChecked": "اعتبارسنجی‌شده، فقط‌خواندنی",
+        "panelNote": "دادهٔ نمایشی",
+        "labelReachable": "قابل دسترس",
+        "labelBlocked": "مسدود",
+        "labelOutOfReach": "دور از دسترس",
+        "labelLive": "زنده · ۴ کانال",
+        "labelNoData": "بدون داده",
+        "labelFlagged": "علامت‌خورده",
+        "views": [
+          {
+            "tab": "پرسش فارسی",
+            "question": "میانگین خواب من در هفتهٔ گذشته؟",
+            "sql": "SELECT day, AVG(hours) FROM sleep_log WHERE day >= date('now','-7 day') GROUP BY day",
+            "kind": "bars"
+          },
+          {
+            "tab": "یافتن ناهنجاری",
+            "question": "ترافیک در کدام روزها از بازهٔ مورد انتظار بیرون زد؟",
+            "sql": "SELECT day, traffic, expected_low, expected_high FROM site_daily WHERE site_id = :site",
+            "kind": "band"
+          },
+          {
+            "tab": "سیگنال مغز",
+            "question": "چهار ثانیهٔ آخر چهار کانال EEG را نشان بده.",
+            "sql": "SELECT ts, fp1, fp2, c3, c4 FROM eeg_stream WHERE ts >= :now - 4",
+            "kind": "eeg"
+          },
+          {
+            "tab": "بازوی ربات",
+            "question": "بازو بدون برخورد با مانع به این نقطه می‌رسد؟",
+            "sql": "plan(target = pointer, avoid = obstacle)  -- move the pointer over the scene",
+            "kind": "arm"
+          },
+          {
+            "tab": "حسگر پوشیدنی",
+            "question": "شکاف‌های جریان ضربان قلب کجاست؟",
+            "sql": "SELECT ts, ppg FROM watch_stream WHERE session_id = :session ORDER BY ts",
+            "kind": "gaps"
+          }
+        ]
+      }
+    },
+    {
+      "type": "featured_work",
+      "settings": {
+        "heading": "پروژه‌های منتخب",
+        "layout": "list",
+        "moreLabel": "همهٔ پروژه‌ها",
+        "moreUrl": "/fa/projects/",
+        "records": [
+          {
+            "family": "project",
+            "id": "pars-sql-vtd-edge",
+            "title": "PARS-SQL / VTD-Edge",
+            "slug": "pars-sql-vtd-edge",
+            "summary": "سامانه‌ای محلی و حریم‌خصوصی‌محور برای Text-to-SQL فارسی در تحلیل سلامت روان و سبک زندگی."
+          },
+          {
+            "family": "project",
+            "id": "story-driven-dashboard-design",
+            "title": "چارچوب طراحی داشبورد روایت‌محور",
+            "slug": "story-driven-dashboard-design",
+            "summary": "چارچوبی مبتنی بر علم طراحی برای تبدیل پنل‌های ایستای KPI به سامانه‌های روایت‌محورِ پشتیبان تصمیم."
+          }
+        ],
+        "filterAllLabel": "همه",
+        "filterCountTemplate": "{n} از {total} پروژه",
+        "filterAreas": [
+          {
+            "label": "زبان و داده",
+            "slugs": "pars-sql-vtd-edge"
+          },
+          {
+            "label": "تعامل انسان و رایانه",
+            "slugs": "story-driven-dashboard-design"
+          }
+        ]
+      }
+    },
+    {
+      "type": "domains",
+      "settings": {
+        "heading": "علاقه‌های پژوهشی",
+        "items": [
+          {
+            "title": "تعامل انسان و رایانه",
+            "body": "طراحی داشبورد و تصمیم‌یار\nرابط‌های پرسش‌به‌داشبورد\nشخصی‌سازی توضیح‌پذیر"
+          },
+          {
+            "title": "هوش مصنوعی در سلامت",
+            "body": "سیگنال‌های فیزیولوژیک پوشیدنی\nتحلیل حریم‌خصوصی‌محور دادهٔ سلامت\nدورهٔ AI in Healthcare دانشگاه استنفورد"
+          },
+          {
+            "title": "رباتیک و حسگر",
+            "body": "ROS 2، Gazebo و MoveIt 2\nدریافت داده با ESP32 و ساعت هوشمند\nکیفیت دادهٔ حسگر"
+          },
+          {
+            "title": "سیگنال‌های مغزی و شناختی",
+            "body": "تحصیل در مؤسسهٔ علوم شناختی\nنوروتکنولوژی و EEG (علاقهٔ فعلی)\nروش پژوهش در علوم شناختی"
+          },
+          {
+            "title": "زبان و داده",
+            "body": "تبدیل متن فارسی به SQL\nپیوند با schema و اعتبارسنجی\nبازیابی و مدل‌های محلی"
+          },
+          {
+            "title": "یادگیری ماشین",
+            "body": "پیش‌بینی سری زمانی\nتشخیص ناهنجاری و عیب\nتاب‌آوری در نبود حسگر"
+          }
+        ]
+      }
+    },
+    {
+      "type": "journey",
+      "settings": {
+        "heading": "تجربه و تحصیلات",
+        "limit": 7,
+        "moreLabel": "رزومهٔ کامل",
+        "moreUrl": "/fa/cv/"
+      }
+    },
+    {
+      "type": "cta_band",
+      "settings": {
+        "title": "آمادهٔ فرصت‌های دکتری و پژوهشی با تأمین مالی برای ۲۰۲۷.",
+        "primaryLabel": "تماس",
+        "primaryUrl": "/fa/contact/",
+        "secondaryLabel": "دریافت رزومه",
+        "secondaryUrl": "/fa/cv/"
+      }
+    }
+  ]
+}

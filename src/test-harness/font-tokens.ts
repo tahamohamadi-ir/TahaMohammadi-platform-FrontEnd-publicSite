@@ -1,12 +1,12 @@
 /**
  * PUBLIC-060 locale font token contract.
- * Mirrors Docs/04-design/FONT-ACQUISITION-PLAN.md and src/styles/tokens.css.
+ * Design system v4: one family per locale (Inter / Vazirmatn). See src/styles/tokens.css.
  */
 export const LOCALE_FONT_STACKS = {
   en: {
     display: {
-      primary: 'Newsreader Variable',
-      computedPattern: /Newsreader Variable/i,
+      primary: 'Inter Variable',
+      computedPattern: /Inter Variable/i,
     },
     body: {
       primary: 'Inter Variable',
@@ -15,8 +15,8 @@ export const LOCALE_FONT_STACKS = {
   },
   fa: {
     display: {
-      primary: 'Estedad Variable',
-      computedPattern: /Estedad Variable|Vazirmatn Variable/i,
+      primary: 'Vazirmatn Variable',
+      computedPattern: /Vazirmatn Variable/i,
     },
     body: {
       primary: 'Vazirmatn Variable',

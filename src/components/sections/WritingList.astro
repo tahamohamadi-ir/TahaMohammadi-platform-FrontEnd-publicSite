@@ -1,0 +1,50 @@
+---
+import SectionHead from './SectionHead.astro'
+import { listArticles } from '../../lib/writing-content'
+import { str } from '../../lib/pages-content'
+import { localePath, type Locale } from '../../lib/navigation'
+
+interface Props {
+  settings: Record<string, unknown>
+  locale: Locale
+}
+const { settings, locale } = Astro.props
+const limit =
+  typeof settings.limit === 'number' && settings.limit > 0 ? settings.limit : 3
+const articles = (await listArticles(locale))
+  .filter((item) => item.published_at)
+  .sort((a, b) => String(b.published_at).localeCompare(String(a.published_at)))
+  .slice(0, limit)
+---
+
+{
+  articles.length > 0 && (
+    <section class="pg-section">
+      <div class="pg-container">
+        <SectionHead
+          heading={str(settings.heading)}
+          lead={str(settings.lead)}
+          moreLabel={str(settings.moreLabel)}
+          moreUrl={str(settings.moreUrl)}
+        />
+        <ul class="pg-rows">
+          {articles.map((article) => (
+            <li class="pg-row">
+              <div>
+                <h3 class="pg-row__title">
+                  <a href={localePath(locale, `blog/${article.slug}`)}>
+                    {article.title}
+                  </a>
+                </h3>
+              </div>
+              <p class="pg-row__summary">{article.excerpt}</p>
+              <span class="pg-row__go pg-arrow" aria-hidden="true">
+                →
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}

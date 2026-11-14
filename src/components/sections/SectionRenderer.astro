@@ -1,0 +1,23 @@
+---
+import '../../styles/sections.css'
+import { sectionRegistry } from './registry'
+import type { PageDocument } from '../../lib/pages-content'
+import type { Locale } from '../../lib/navigation'
+
+interface Props {
+  page: PageDocument
+  locale: Locale
+}
+const { page, locale } = Astro.props
+const sections = page.sections.filter(
+  (section) => section.type in sectionRegistry,
+)
+---
+
+{
+  sections.map((section) => {
+    const Component =
+      sectionRegistry[section.type as keyof typeof sectionRegistry]
+    return <Component settings={section.settings} locale={locale} />
+  })
+}

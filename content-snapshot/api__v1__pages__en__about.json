@@ -1,0 +1,36 @@
+{
+  "slug": "about",
+  "locale": "en",
+  "title": "About",
+  "updatedAt": "2026-11-14T00:00:00+00:00",
+  "meta": {
+    "seoTitle": "",
+    "seoDescription": "",
+    "socialImage": null
+  },
+  "sections": [
+    {
+      "type": "page_hero",
+      "settings": {
+        "variant": "compact",
+        "title": "Software engineer and applied AI researcher",
+        "lead": "I combine engineering, research, and design to build privacy-aware systems that translate complex data into understandable and actionable experiences."
+      }
+    },
+    {
+      "type": "journey",
+      "settings": {
+        "heading": "Experience and education",
+        "limit": 7
+      }
+    },
+    {
+      "type": "cta_band",
+      "settings": {
+        "title": "Open to funded PhD and research opportunities for 2027.",
+        "primaryLabel": "Get in touch",
+        "primaryUrl": "/en/contact/"
+      }
+    }
+  ]
+}

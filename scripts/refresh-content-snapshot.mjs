@@ -90,7 +90,12 @@ for (const locale of ['en', 'fa']) {
   for (const name of LISTS) await save(`/api/${name}/${locale}`)
   for (const [list, prefix] of FAMILIES) {
     const items = await save(`/api/${list}/${locale}`)
-    for (const item of Array.isArray(items) ? items : []) {
+    const rows = Array.isArray(items)
+      ? items
+      : Array.isArray(items?.items)
+        ? items.items
+        : []
+    for (const item of rows) {
       if (item?.slug) await save(`${prefix}/${locale}/${item.slug}`)
     }
   }

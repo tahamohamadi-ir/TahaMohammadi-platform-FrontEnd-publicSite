@@ -1,0 +1,9 @@
+---
+import Domains from './Domains.astro'
+interface Props {
+  settings: Record<string, unknown>
+}
+const { settings } = Astro.props
+---
+
+<Domains settings={settings} />
