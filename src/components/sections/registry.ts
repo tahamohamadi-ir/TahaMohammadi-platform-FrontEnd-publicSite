@@ -3,6 +3,7 @@ import FeaturedWork from './FeaturedWork.astro'
 import Domains from './Domains.astro'
 import FocusAreas from './FocusAreas.astro'
 import Journey from './Journey.astro'
+import JourneyPath from './JourneyPath.astro'
 import PublicationsList from './PublicationsList.astro'
 import WritingList from './WritingList.astro'
 import RichText from './RichText.astro'
@@ -18,6 +19,7 @@ export const sectionRegistry = {
   domains: Domains,
   focus_areas: FocusAreas,
   journey: Journey,
+  journey_path: JourneyPath,
   publications_list: PublicationsList,
   writing_list: WritingList,
   rich_text: RichText,

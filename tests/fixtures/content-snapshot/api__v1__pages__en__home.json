@@ -133,12 +133,53 @@
       }
     },
     {
-      "type": "journey",
+      "type": "journey_path",
       "settings": {
-        "heading": "Experience and education",
-        "limit": 7,
-        "moreLabel": "Full CV",
-        "moreUrl": "/en/cv/"
+        "heading": "From space to signal",
+        "lead": "Interior architecture, visual communication, software engineering and applied AI: four disciplines on one thread, making complex things understandable to the people who use them.",
+        "stages": [
+          {
+            "label": "Space",
+            "period": "2014 – 2018",
+            "title": "Interior architecture",
+            "org": "Sooreh University",
+            "body": "Bachelor of Arts in Interior Architecture (GPA 16.48/20).",
+            "carries": "A design education: the foundation everything else builds on."
+          },
+          {
+            "label": "Image",
+            "period": "2018 – 2022",
+            "title": "Visual communication",
+            "org": "Shahed University",
+            "body": "Master of Arts. Thesis on visual elements in Iranian presidential campaign advertisements, 1997–2017: campaign images and films analysed with structured visual coding, semiotics and discourse analysis (GPA 17.52/20, thesis 18.19/20).",
+            "carries": "Systematic ways of reading images and messages, carried into interface and dashboard design."
+          },
+          {
+            "label": "Interface",
+            "period": "2019 – 2021",
+            "title": "Design and communication work",
+            "org": "Mehr News Agency, Jam-e Jam Online, Hemmat, Tiro",
+            "body": "Graphics and infographics for news media, visual content for charity campaigns, and UI/UX design of in-vehicle interfaces: user flows, wireframes and Figma.",
+            "carries": "From pictures to interfaces people operate."
+          },
+          {
+            "label": "System",
+            "period": "2021 – now",
+            "title": "Software engineering",
+            "org": "Sajayanegar, Shaparak, Hamrahe Aval (MCI)",
+            "body": "Java and full-stack engineering for HR, school management and payment applications, then backend engineering and applied AI at Hamrahe Aval since 2024.",
+            "carries": "From designing the interface to building what runs behind it."
+          },
+          {
+            "label": "Signal",
+            "period": "2023 – now",
+            "title": "Applied AI and research",
+            "org": "National Administrative and Employment Organization of Iran · ICSS",
+            "body": "Nine organizational dashboard suites and a Persian book on dashboard design, Persian Text-to-SQL research, sensor and robotics projects, and a master's in computer engineering (AI) in progress.",
+            "carries": "Where the threads meet: data that people can question, check and decide with."
+          }
+        ],
+        "closing": "Design, research and engineering in one person: from how people see a problem to how it runs."
       }
     },
     {

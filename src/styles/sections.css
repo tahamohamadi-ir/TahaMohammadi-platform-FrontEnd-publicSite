@@ -813,3 +813,313 @@ html:not(.js) .pg-filters {
   color: var(--text);
   font-size: var(--text-lg);
 }
+
+/* journey path: a stepper over the stages of an unusual career */
+.jp__body {
+  display: grid;
+  gap: var(--s6);
+}
+
+.jp__stages {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.jp-stage {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: var(--s6);
+  align-items: center;
+  padding-block: var(--s5);
+  border-top: 1px solid var(--line);
+}
+
+.jp-stage[hidden] {
+  display: none;
+}
+
+.jp-stage__glyph {
+  padding: var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.jp-glyph {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.jp-glyph .jp-soft {
+  stroke: var(--line-strong);
+}
+
+.jp-glyph .jp-accent {
+  stroke: var(--accent);
+}
+
+.jp-glyph .jp-dash {
+  stroke-dasharray: 0.025 0.035;
+}
+
+.jp-glyph .jp-dot {
+  fill: var(--muted);
+  stroke: none;
+}
+
+.jp-glyph .jp-accent-fill {
+  fill: var(--accent);
+}
+
+.jp-glyph .jp-ring {
+  fill: var(--bg);
+  stroke: currentColor;
+}
+
+.jp-glyph .jp-ring.jp-accent {
+  fill: none;
+}
+
+.jp-stage__title {
+  margin: var(--s2) 0 0;
+  font-size: var(--text-xl);
+}
+
+.jp-stage__org {
+  margin: var(--s1) 0 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.jp-stage__body {
+  max-width: 58ch;
+  margin: var(--s3) 0 0;
+}
+
+.jp-stage__carries {
+  display: flex;
+  gap: var(--s2);
+  max-width: 58ch;
+  margin: var(--s4) 0 0;
+  padding-top: var(--s3);
+  border-top: 1px dashed var(--line-strong);
+  color: var(--accent);
+}
+
+.jp__closing {
+  max-width: 52ch;
+  margin: var(--s7) 0 0;
+  font-size: var(--text-xl);
+  line-height: 1.4;
+}
+
+/* live (script on): stepper + one stage in view */
+.jp--live {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+  align-items: start;
+}
+
+.jp--live .jp-stage {
+  grid-area: 1 / 1;
+  padding-block: 0;
+  border-top: 0;
+}
+
+.jp__steps {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding-inline-start: var(--s5);
+}
+
+.jp__steps::before,
+.jp__steps::after {
+  content: '';
+  position: absolute;
+  inset-block: 8px;
+  inset-inline-start: 5px;
+  width: 2px;
+  background: var(--line);
+}
+
+.jp__steps::after {
+  background: var(--accent);
+  transform: scaleY(var(--jp-progress, 0));
+  transform-origin: top;
+}
+
+.jp-step {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: var(--s3) var(--s3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font: inherit;
+  text-align: start;
+  transition:
+    background var(--dur) var(--ease),
+    color var(--dur) var(--ease);
+}
+
+.jp-step::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: calc(var(--s5) * -1 + 1px);
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin-top: -5px;
+  border: 2px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--bg);
+  transition:
+    border-color var(--dur) var(--ease),
+    background var(--dur) var(--ease);
+}
+
+.jp-step.is-past::before,
+.jp-step[aria-selected='true']::before {
+  border-color: var(--accent);
+}
+
+.jp-step[aria-selected='true']::before {
+  background: var(--accent);
+}
+
+.jp-step:hover {
+  color: var(--text);
+}
+
+.jp-step[aria-selected='true'] {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.jp-step__label {
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .jp-stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .jp-stage__glyph {
+    max-width: 260px;
+  }
+
+  .jp--live {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .jp__steps {
+    display: flex;
+    gap: var(--s1);
+    padding: 0 0 var(--s4);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .jp__steps::before,
+  .jp__steps::after {
+    display: none;
+  }
+
+  .jp-step {
+    flex: 0 0 auto;
+    min-width: 7rem;
+    border: 1px solid var(--line);
+  }
+
+  .jp-step::before {
+    display: none;
+  }
+
+  .jp-step[aria-selected='true'] {
+    border-color: var(--accent);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .jp--live .jp-stage.is-active {
+    animation: jp-in 420ms var(--ease) both;
+  }
+
+  .jp--live .jp-stage.is-active .jp-glyph path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: jp-draw 1100ms var(--ease) forwards;
+  }
+
+  .jp--live .jp-stage.is-active .jp-glyph path.jp-dash {
+    stroke-dasharray: 0.025 0.035;
+    stroke-dashoffset: 0;
+    opacity: 0;
+    animation: jp-fade 500ms var(--ease) 700ms forwards;
+  }
+
+  .jp--live .jp-stage.is-active .jp-glyph path:nth-child(2) {
+    animation-delay: 120ms;
+  }
+
+  .jp--live .jp-stage.is-active .jp-glyph path:nth-child(3) {
+    animation-delay: 240ms;
+  }
+
+  .jp--live .jp-stage.is-active .jp-glyph path:nth-child(4) {
+    animation-delay: 360ms;
+  }
+
+  .jp--live .jp-stage.is-active .jp-glyph circle {
+    opacity: 0;
+    animation: jp-fade 400ms var(--ease) 600ms forwards;
+  }
+
+  .jp__steps::after {
+    transition: transform 700ms var(--ease);
+  }
+
+  html.reveal-on .pg-section:not(.is-in) {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+
+  html.reveal-on .pg-section {
+    transition:
+      opacity 600ms var(--ease),
+      transform 600ms var(--ease);
+  }
+}
+
+@keyframes jp-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes jp-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes jp-fade {
+  to {
+    opacity: 1;
+  }
+}
