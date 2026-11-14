@@ -1,0 +1,27 @@
+{
+  "slug": "contact",
+  "locale": "fa",
+  "title": "تماس",
+  "updatedAt": "2026-11-14T00:00:00+00:00",
+  "meta": {
+    "seoTitle": "",
+    "seoDescription": "",
+    "socialImage": null
+  },
+  "sections": [
+    {
+      "type": "page_hero",
+      "settings": {
+        "variant": "compact",
+        "title": "تماس با من",
+        "lead": "آمادهٔ فرصت‌های دکتری و پژوهشی با تأمین مالی برای ۲۰۲۷."
+      }
+    },
+    {
+      "type": "contact_links",
+      "settings": {
+        "heading": "راه‌های ارتباط"
+      }
+    }
+  ]
+}

@@ -18,9 +18,7 @@ const repositoryRoot = path.resolve(
 const PF_INDEX_UNAVAILABLE_ROUTES = [
   'en/publications/index.html',
   'en/research/index.html',
-  'en/contact/index.html',
   'en/cv/index.html',
-  'en/about/index.html',
   'en/projects/index.html',
   'en/gallery/index.html',
   'en/blog/index.html',

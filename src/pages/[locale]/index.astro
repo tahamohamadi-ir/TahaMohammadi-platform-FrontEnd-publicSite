@@ -1,32 +1,12 @@
 ---
-import SiteLayout from '../../layouts/SiteLayout.astro'
-import SectionRenderer from '../../components/sections/SectionRenderer.astro'
+import SectionsPage from '../../components/sections/SectionsPage.astro'
 import { localeStaticPaths, type Locale } from '../../lib/locale-paths'
-import { fetchPage } from '../../lib/pages-content'
 
 export function getStaticPaths() {
   return localeStaticPaths()
 }
 
 const locale = Astro.params.locale as Locale
-const other: Locale = locale === 'en' ? 'fa' : 'en'
-const [page, alternate] = await Promise.all([
-  fetchPage(locale, 'home'),
-  fetchPage(other, 'home'),
-])
-if (!page) {
-  throw new Error(
-    `The ${locale} home page is not published. Publish page-home-${locale} in the admin, or run snapshot:refresh once it is.`,
-  )
-}
 ---
 
-<SiteLayout
-  title={page.meta?.seoTitle || page.title}
-  description={page.meta?.seoDescription || ''}
-  socialImage={page.meta?.socialImage?.url}
-  locale={locale}
-  alternateAvailable={Boolean(alternate)}
->
-  <SectionRenderer page={page} locale={locale} />
-</SiteLayout>
+<SectionsPage locale={locale} slug="home" pathSegment="" />
