@@ -3,7 +3,8 @@ import type { components } from '../generated/public-api'
 import type { Locale } from './navigation'
 import type { RuntimeAssetId } from './media/authority-checksums'
 import { parseJsonResponse } from './api/client'
-import { buildPublicApiUrl, canFetchPublicApi } from './api/resolve-url'
+import { canFetchPublicApi } from './api/resolve-url'
+import { publicFetch } from './api/public-fetch'
 import {
   fetchLocalizedSiteSettings,
   getManagedCopy,
@@ -20,7 +21,7 @@ async function read<T>(path: string): Promise<T | null> {
   if (!canFetchPublicApi()) return null
   try {
     return await parseJsonResponse<T>(
-      await fetch(buildPublicApiUrl(path), {
+      await publicFetch(path, {
         headers: { Accept: 'application/json' },
       }),
     )

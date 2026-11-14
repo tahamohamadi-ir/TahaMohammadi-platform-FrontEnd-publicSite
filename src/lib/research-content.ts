@@ -10,7 +10,8 @@ import {
   parseJsonResponse,
   PublicApiError,
 } from './api/client'
-import { buildPublicApiUrl, canFetchPublicApi } from './api/resolve-url'
+import { canFetchPublicApi } from './api/resolve-url'
+import { publicFetch } from './api/public-fetch'
 import { splitAuthoredParagraphs } from './authored-text'
 import { primaryNav, type Locale } from './navigation'
 
@@ -98,7 +99,7 @@ export function splitBodyParagraphs(body: string | null | undefined): string[] {
 }
 
 async function fetchJson<T>(path: string): Promise<T> {
-  const response = await fetch(buildPublicApiUrl(path), {
+  const response = await publicFetch(path, {
     headers: { Accept: 'application/json' },
   })
   return parseJsonResponse<T>(response)

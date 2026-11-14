@@ -1,0 +1,50 @@
+{
+  "items": [
+    {
+      "locale": "en",
+      "slug": "dashboard-design-data-storytelling",
+      "title": "Guidelines for Designing Information Dashboards Using Data Storytelling Methodology",
+      "authors": "Mohammadi, T.",
+      "venue": "Persian book manuscript, approximately 330 pages and 12 chapters; second editorial revision in preparation for publication",
+      "date": null,
+      "doi": "",
+      "license": "cc-by-nc-4",
+      "publication_type": "other",
+      "academic_stage": "other",
+      "access_state": "public",
+      "published_at": "2026-08-16T11:59:33.020Z",
+      "updated_at": "2026-08-17T11:59:33.168Z"
+    },
+    {
+      "locale": "en",
+      "slug": "visual-discourse-presidential-elections",
+      "title": "A Comparative Analysis of Reformist and Principlist Visual Discourses in Presidential Elections (1997–2017)",
+      "authors": "Mohammadi, T., & Emamifar, S. N.",
+      "venue": "Manuscript in final revision",
+      "date": null,
+      "doi": "",
+      "license": "cc-by-nc-4",
+      "publication_type": "other",
+      "academic_stage": "other",
+      "access_state": "public",
+      "published_at": "2026-08-16T11:59:33.020Z",
+      "updated_at": "2026-08-17T11:59:33.161Z"
+    },
+    {
+      "locale": "en",
+      "slug": "vtd-edge-persian-nlp-to-sql",
+      "title": "VTD-Edge: Reliable, Privacy-Preserving Persian NLP-to-SQL on Resource-Constrained Devices",
+      "authors": "Mohammadi, T.",
+      "venue": "Technical manuscript in preparation",
+      "date": null,
+      "doi": "",
+      "license": "cc-by-nc-4",
+      "publication_type": "other",
+      "academic_stage": "other",
+      "access_state": "public",
+      "published_at": "2026-08-16T11:59:33.020Z",
+      "updated_at": "2026-08-17T11:59:33.174Z"
+    }
+  ],
+  "count": 3
+}

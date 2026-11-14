@@ -1,0 +1,17 @@
+{
+  "seo": {
+    "title": "Research statement",
+    "description": "Software engineer and applied AI researcher focused on local LLM systems, Persian NLP-to-SQL, backend platforms, and human-centered analytical interfaces. I combine engineering, research, and design to build privacy-aware systems that translate complex data into understandable and actionable experiences.Taha Mohammadi is a software engineer, applied AI researcher, and human-centered data-product designer. His work connects enterprise backend engineering with local language models, natural-language interfaces, data storytelling, and decision-support systems. He has contributed to software and analytics initiatives in telecommunications, electronic payments, education, and public administration, while developing a research agenda around reliable Persian NLP-to-SQL, edge AI, explainable analytical interfaces, and privacy-preserving healthcare systems.Current research directionsPARS-SQL / VTD-Edge — Local, privacy-first Persian Text-to-SQL for mental-health and lifestyle analytics with robustness, safety, and edge deployment constraints.Story-Driven Dashboard Design Framework — Design-science framework for narrative decision-support systems applied in national public-administration dashboard programmes.Visual Political Communication Research — Comparative study of Reformist and Principlist visual discourse in Iranian presidential campaigns (1997–2017).",
+    "image": null
+  },
+  "alternates": [],
+  "relatedRecords": [],
+  "locale": "en",
+  "slug": "statement",
+  "title": "Research statement",
+  "body": "<p>Software engineer and applied AI researcher focused on local LLM systems, Persian NLP-to-SQL, backend platforms, and human-centered analytical interfaces. I combine engineering, research, and design to build privacy-aware systems that translate complex data into understandable and actionable experiences.</p><p>Taha Mohammadi is a software engineer, applied AI researcher, and human-centered data-product designer. His work connects enterprise backend engineering with local language models, natural-language interfaces, data storytelling, and decision-support systems. He has contributed to software and analytics initiatives in telecommunications, electronic payments, education, and public administration, while developing a research agenda around reliable Persian NLP-to-SQL, edge AI, explainable analytical interfaces, and privacy-preserving healthcare systems.</p><h2>Current research directions</h2><ul><li><strong>PARS-SQL / VTD-Edge</strong> — Local, privacy-first Persian Text-to-SQL for mental-health and lifestyle analytics with robustness, safety, and edge deployment constraints.</li><li><strong>Story-Driven Dashboard Design Framework</strong> — Design-science framework for narrative decision-support systems applied in national public-administration dashboard programmes.</li><li><strong>Visual Political Communication Research</strong> — Comparative study of Reformist and Principlist visual discourse in Iranian presidential campaigns (1997–2017).</li></ul>",
+  "statement_pdf": null,
+  "story": null,
+  "published_at": "2026-08-16T11:59:33.020Z",
+  "updated_at": "2026-08-17T11:59:33.099Z"
+}

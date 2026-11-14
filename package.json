@@ -28,7 +28,8 @@
     "report:signoff-hashes": "node scripts/extract-visual-signoff-hashes.mjs",
     "extract:visual-hashes": "node scripts/extract-visual-signoff-hashes.mjs",
     "review:visual": "node scripts/review-visual.mjs",
-    "build:atlas": "set \"DESIGN_ATLAS=1\"&& astro build"
+    "build:atlas": "set \"DESIGN_ATLAS=1\"&& astro build",
+    "snapshot:refresh": "node scripts/refresh-content-snapshot.mjs"
   },
   "dependencies": {
     "astro": "^7.2.9",

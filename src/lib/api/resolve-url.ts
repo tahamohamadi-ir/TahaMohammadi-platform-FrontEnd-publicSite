@@ -2,7 +2,11 @@
 
 export function canFetchPublicApi(): boolean {
   const baseUrl = String(import.meta.env.PUBLIC_API_BASE_URL ?? '').trim()
-  return Boolean(baseUrl) || import.meta.env.DEV
+  return (
+    Boolean(baseUrl) ||
+    import.meta.env.DEV ||
+    String(import.meta.env.PUBLIC_CONTENT_SOURCE ?? '') === 'snapshot'
+  )
 }
 
 export function buildPublicApiUrl(path: string): string {
