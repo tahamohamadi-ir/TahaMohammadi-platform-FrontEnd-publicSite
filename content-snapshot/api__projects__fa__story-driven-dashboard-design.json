@@ -1,0 +1,48 @@
+{
+  "seo": {
+    "title": "چارچوب طراحی داشبورد روایت‌محور",
+    "description": "چارچوبی مبتنی بر علم طراحی برای تبدیل پنل‌های ایستای KPI به سامانه‌های روایت‌محورِ پشتیبان تصمیم.",
+    "image": null
+  },
+  "alternates": [],
+  "relatedRecords": [],
+  "locale": "fa",
+  "slug": "story-driven-dashboard-design",
+  "title": "چارچوب طراحی داشبورد روایت‌محور",
+  "project_type": "design",
+  "objective": "چارچوبی مبتنی بر علم طراحی برای تبدیل پنل‌های ایستای KPI به سامانه‌های روایت‌محورِ پشتیبان تصمیم.",
+  "license": "all-rights-reserved",
+  "code_availability": "not_applicable",
+  "data_availability": "not_applicable",
+  "demo_availability": "not_applicable",
+  "published_at": "2026-08-16T11:59:33.020Z",
+  "updated_at": "2026-08-17T11:59:33.326Z",
+  "has_case_study": false,
+  "case_study_depth": null,
+  "methods_summary": "این چارچوب روایت‌گری داده، DIKW، SMART/GQM/GQMD، معماری داده، ادراک بصری، بار شناختی، HCI، تعامل، ارزیابی، آموزش، حکمرانی و تحلیل تقویت‌شده با AI را یکپارچه می‌کند.",
+  "role": "",
+  "start_date": null,
+  "end_date": null,
+  "code_url": "",
+  "data_url": "",
+  "demo_url": "",
+  "story": null,
+  "topics": [
+    {
+      "slug": "story-driven-dashboard-design",
+      "title": "چارچوب طراحی داشبورد روایت‌محور"
+    }
+  ],
+  "publications": [
+    {
+      "slug": "dashboard-design-data-storytelling",
+      "title": "راهنمای طراحی داشبوردهای اطلاعاتی با استفاده از روش‌شناسی روایت‌گری داده"
+    }
+  ],
+  "evidence": [],
+  "collaborators": [],
+  "funding": [],
+  "case_study": null,
+  "diagrams": [],
+  "screenshots": []
+}

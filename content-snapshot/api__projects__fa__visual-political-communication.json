@@ -1,0 +1,48 @@
+{
+  "seo": {
+    "title": "پژوهش ارتباطات سیاسی بصری",
+    "description": "مطالعه‌ای تطبیقی دربارهٔ گفتمان بصری اصلاح‌طلبان و اصول‌گرایان در کارزارهای انتخاباتی ریاست‌جمهوری ایران از 1997 تا 2017.",
+    "image": null
+  },
+  "alternates": [],
+  "relatedRecords": [],
+  "locale": "fa",
+  "slug": "visual-political-communication",
+  "title": "پژوهش ارتباطات سیاسی بصری",
+  "project_type": "research",
+  "objective": "مطالعه‌ای تطبیقی دربارهٔ گفتمان بصری اصلاح‌طلبان و اصول‌گرایان در کارزارهای انتخاباتی ریاست‌جمهوری ایران از 1997 تا 2017.",
+  "license": "all-rights-reserved",
+  "code_availability": "not_applicable",
+  "data_availability": "not_applicable",
+  "demo_availability": "not_applicable",
+  "published_at": "2026-08-16T11:59:33.020Z",
+  "updated_at": "2026-08-17T11:59:33.336Z",
+  "has_case_study": false,
+  "case_study_depth": null,
+  "methods_summary": "روش‌شناسی، نشانه‌شناسی بصریِ Barthesian، نظریهٔ گفتمان Laclau/Mouffe، کتابچهٔ کدگذاری ساختاریافته، ماتریس‌های کدگذاری مبتنی بر Excel و بررسی‌های پایایی درون‌کدگذار را ترکیب کرد.",
+  "role": "",
+  "start_date": null,
+  "end_date": null,
+  "code_url": "",
+  "data_url": "",
+  "demo_url": "",
+  "story": null,
+  "topics": [
+    {
+      "slug": "visual-political-communication",
+      "title": "پژوهش ارتباطات سیاسی بصری"
+    }
+  ],
+  "publications": [
+    {
+      "slug": "visual-discourse-presidential-elections",
+      "title": "تحلیلی تطبیقی از گفتمان‌های بصری اصلاح‌طلبان و اصول‌گرایان در انتخابات ریاست‌جمهوری (1997–2017)"
+    }
+  ],
+  "evidence": [],
+  "collaborators": [],
+  "funding": [],
+  "case_study": null,
+  "diagrams": [],
+  "screenshots": []
+}
