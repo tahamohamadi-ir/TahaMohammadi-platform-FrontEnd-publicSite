@@ -872,6 +872,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pages/{locale}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Published pages of a locale
+         * @description Fail-closed: 404 for an unknown locale; drafts never appear.
+         */
+        get: operations["apps_api_api_list_pages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pages/{locale}/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One published page as ordered sections
+         * @description Fail-closed: 404 unless the page exists, matches the locale and is published.
+         */
+        get: operations["apps_api_api_get_page"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/records/{locale}/resolve": {
         parameters: {
             query?: never;
@@ -1852,6 +1892,67 @@ export interface components {
             tagline: string;
             /** Updatedat */
             updatedAt: string;
+        };
+        /**
+         * PageDocumentOut
+         * @description Published page document.
+         */
+        PageDocumentOut: {
+            /** Locale */
+            locale: string;
+            meta: components["schemas"]["PageMetaOut"];
+            /** Sections */
+            sections?: components["schemas"]["PageSectionOut"][];
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Updatedat */
+            updatedAt: string;
+        };
+        /**
+         * PageListItemOut
+         * @description One published page of a locale.
+         */
+        PageListItemOut: {
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Updatedat */
+            updatedAt: string;
+        };
+        /**
+         * PageMetaOut
+         * @description Head metadata lifted from the page's ``page_meta`` block.
+         */
+        PageMetaOut: {
+            /**
+             * Seodescription
+             * @default
+             */
+            seoDescription: string;
+            /**
+             * Seotitle
+             * @default
+             */
+            seoTitle: string;
+            /** Socialimage */
+            socialImage?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
+         * PageSectionOut
+         * @description One visual section: its type and the public projection of its settings.
+         */
+        PageSectionOut: {
+            /** Settings */
+            settings?: {
+                [key: string]: unknown;
+            };
+            /** Type */
+            type: string;
         };
         /** PagedArticleListOut */
         PagedArticleListOut: {
@@ -3805,6 +3906,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LessonDetailOut"];
+                };
+            };
+        };
+    };
+    apps_api_api_list_pages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                locale: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageListItemOut"][];
+                };
+            };
+        };
+    };
+    apps_api_api_get_page: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                locale: string;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageDocumentOut"];
                 };
             };
         };
