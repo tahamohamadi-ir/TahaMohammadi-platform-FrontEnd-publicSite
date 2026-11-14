@@ -20,51 +20,51 @@
     {
       "type": "journey_path",
       "settings": {
-        "heading": "From space to signal",
-        "lead": "Interior architecture, visual communication, software engineering and applied AI: four disciplines on one thread, making complex things understandable to the people who use them.",
+        "heading": "How I got here",
+        "lead": "I studied interior architecture, then visual communication, and since 2021 I've worked as a software engineer. These days that means backend systems and applied AI. It looks like a detour, but the thread is simple: I keep ending up on things people have to understand and use.",
         "stages": [
           {
             "label": "Space",
             "period": "2014 – 2018",
             "title": "Interior architecture",
             "org": "Sooreh University",
-            "body": "Bachelor of Arts in Interior Architecture (GPA 16.48/20).",
-            "carries": "A design education: the foundation everything else builds on."
+            "body": "Bachelor's degree, GPA 16.48/20.",
+            "carries": "Where I learned to design."
           },
           {
             "label": "Image",
             "period": "2018 – 2022",
             "title": "Visual communication",
             "org": "Shahed University",
-            "body": "Master of Arts. Thesis on visual elements in Iranian presidential campaign advertisements, 1997–2017: campaign images and films analysed with structured visual coding, semiotics and discourse analysis (GPA 17.52/20, thesis 18.19/20).",
-            "carries": "Systematic ways of reading images and messages, carried into interface and dashboard design."
+            "body": "Master's degree. My thesis looked at how Iranian presidential campaigns used images and film between 1997 and 2017, using visual coding, semiotics and discourse analysis. GPA 17.52/20, thesis 18.19/20.",
+            "carries": "I got used to looking at images closely and backing up what I say."
           },
           {
             "label": "Interface",
             "period": "2019 – 2021",
-            "title": "Design and communication work",
+            "title": "Design work",
             "org": "Mehr News Agency, Jam-e Jam Online, Hemmat, Tiro",
-            "body": "Graphics and infographics for news media, visual content for charity campaigns, and UI/UX design of in-vehicle interfaces: user flows, wireframes and Figma.",
-            "carries": "From pictures to interfaces people operate."
+            "body": "Graphics and infographics for Mehr and Jam-e Jam Online, visual work for Hemmat's campaigns, and UI/UX for in-vehicle interfaces at Tiro: user flows, wireframes, Figma.",
+            "carries": "Designing things people actually tap and click."
           },
           {
             "label": "System",
             "period": "2021 – now",
             "title": "Software engineering",
             "org": "Sajayanegar, Shaparak, Hamrahe Aval (MCI)",
-            "body": "Java and full-stack engineering for HR, school management and payment applications, then backend engineering and applied AI at Hamrahe Aval since 2024.",
-            "carries": "From designing the interface to building what runs behind it."
+            "body": "Java and full-stack work at Sajayanegar (HR and school management software), then Shaparak (payments). Since 2024 I do backend and applied AI at Hamrahe Aval.",
+            "carries": "Moved from drawing the screen to building what sits behind it."
           },
           {
             "label": "Signal",
             "period": "2023 – now",
             "title": "Applied AI and research",
-            "org": "National Administrative and Employment Organization of Iran · ICSS",
-            "body": "Nine organizational dashboard suites and a Persian book on dashboard design, Persian Text-to-SQL research, sensor and robotics projects, and a master's in computer engineering (AI) in progress.",
-            "carries": "Where the threads meet: data that people can question, check and decide with."
+            "org": "National Administrative and Employment Organization of Iran, ICSS",
+            "body": "I designed nine dashboard suites for the National Administrative and Employment Organization and wrote a Persian book on dashboard design. I'm researching Persian text-to-SQL, working on sensor and robotics projects, and doing a master's in computer engineering (AI) at ICSS.",
+            "carries": "Where it comes together: data people can ask questions of."
           }
         ],
-        "closing": "Design, research and engineering in one person: from how people see a problem to how it runs."
+        "closing": "That's the path. I still work across design, research and engineering."
       }
     },
     {
