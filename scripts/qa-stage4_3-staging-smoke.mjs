@@ -15,16 +15,47 @@ import path from 'node:path'
 import { chromium } from 'playwright'
 
 const arg = (flag, fallback) =>
-  process.argv.includes(flag) ? process.argv[process.argv.indexOf(flag) + 1] : fallback
-const BASE = (arg('--url', process.env.STAGING_URL || 'https://staging.tahamohamadi.ir')).replace(/\/$/, '')
-const OUT = path.resolve(arg('--out', 'docs/quality/hero-v2-stage4_2/staging-witnesses'))
+  process.argv.includes(flag)
+    ? process.argv[process.argv.indexOf(flag) + 1]
+    : fallback
+const BASE = arg(
+  '--url',
+  process.env.STAGING_URL || 'https://staging.tahamohamadi.ir',
+).replace(/\/$/, '')
+const OUT = path.resolve(
+  arg('--out', 'docs/quality/hero-v2-stage4_2/staging-witnesses'),
+)
 mkdirSync(OUT, { recursive: true })
 
 const MATRIX = [
-  { name: 'desktop-dark', locale: 'en', viewport: { width: 1440, height: 900 }, colorScheme: 'dark', device: 'desktop' },
-  { name: 'desktop-light', locale: 'en', viewport: { width: 1440, height: 900 }, colorScheme: 'light', device: 'desktop' },
-  { name: 'mobile-dark', locale: 'fa', viewport: { width: 390, height: 844 }, colorScheme: 'dark', device: 'mobile' },
-  { name: 'mobile-light', locale: 'fa', viewport: { width: 390, height: 844 }, colorScheme: 'light', device: 'mobile' },
+  {
+    name: 'desktop-dark',
+    locale: 'en',
+    viewport: { width: 1440, height: 900 },
+    colorScheme: 'dark',
+    device: 'desktop',
+  },
+  {
+    name: 'desktop-light',
+    locale: 'en',
+    viewport: { width: 1440, height: 900 },
+    colorScheme: 'light',
+    device: 'desktop',
+  },
+  {
+    name: 'mobile-dark',
+    locale: 'fa',
+    viewport: { width: 390, height: 844 },
+    colorScheme: 'dark',
+    device: 'mobile',
+  },
+  {
+    name: 'mobile-light',
+    locale: 'fa',
+    viewport: { width: 390, height: 844 },
+    colorScheme: 'light',
+    device: 'mobile',
+  },
 ]
 
 const results = []
@@ -34,10 +65,17 @@ const readHero = () =>
   document.querySelector('[data-hero-sequence]') &&
   (() => {
     const sequence = document.querySelector('[data-hero-sequence]')
-    const theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'
-    const group = sequence.querySelector(`[data-hero-sequence-theme="${theme}"]:not([hidden])`)
-    const frames = [...(group?.querySelectorAll('[data-hero-sequence-frame]') ?? [])]
-    const opacities = frames.map((frame) => Number(getComputedStyle(frame).opacity))
+    const theme =
+      document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'
+    const group = sequence.querySelector(
+      `[data-hero-sequence-theme="${theme}"]:not([hidden])`,
+    )
+    const frames = [
+      ...(group?.querySelectorAll('[data-hero-sequence-frame]') ?? []),
+    ]
+    const opacities = frames.map((frame) =>
+      Number(getComputedStyle(frame).opacity),
+    )
     const top = opacities.indexOf(Math.max(...opacities))
     return {
       progress: Number(sequence.dataset.heroSequenceProgress ?? '0'),
@@ -48,7 +86,9 @@ const readHero = () =>
       topOpacity: Number((opacities[top] ?? 0).toFixed(3)),
       visibleFrames: opacities.filter((value) => value > 0.01).length,
       currentSrc: frames[top]?.currentSrc ?? null,
-      shellHeight: sequence.closest('[class*="shell"]')?.getBoundingClientRect().height ?? null,
+      shellHeight:
+        sequence.closest('[class*="shell"]')?.getBoundingClientRect().height ??
+        null,
       rect: sequence.getBoundingClientRect().toJSON(),
     }
   })()
@@ -59,19 +99,33 @@ async function scanStates(page) {
     const sequence = document.querySelector('[data-hero-sequence]')
     const shell = sequence?.closest('[class*="shell"]') ?? sequence
     const top = window.scrollY + shell.getBoundingClientRect().top
-    return { top, height: shell.getBoundingClientRect().height, viewport: window.innerHeight }
+    return {
+      top,
+      height: shell.getBoundingClientRect().height,
+      viewport: window.innerHeight,
+    }
   })
   const samples = []
   const max = Math.ceil(range.height)
-  for (let offset = 0; offset <= max; offset += Math.max(8, Math.floor(max / 48))) {
+  for (
+    let offset = 0;
+    offset <= max;
+    offset += Math.max(8, Math.floor(max / 48))
+  ) {
     await page.evaluate((y) => window.scrollTo(0, y), range.top + offset)
     await page.waitForTimeout(40)
     samples.push(await page.evaluate(readHero))
   }
-  const byProgress = { start: samples[0], end: samples[samples.length - 1], max: Math.max(...samples.map((s) => s.progress)) }
+  const byProgress = {
+    start: samples[0],
+    end: samples[samples.length - 1],
+    max: Math.max(...samples.map((s) => s.progress)),
+  }
   const pick = (target) =>
     samples.reduce((best, sample) =>
-      Math.abs(sample.progress - target) < Math.abs(best.progress - target) ? sample : best,
+      Math.abs(sample.progress - target) < Math.abs(best.progress - target)
+        ? sample
+        : best,
     )
   return {
     samples,
@@ -91,27 +145,42 @@ for (const combo of MATRIX) {
   const consoleErrors = []
   const requests = []
   page.on('console', (message) => {
-    if (message.type() === 'error') consoleErrors.push(message.text().slice(0, 200))
+    if (message.type() === 'error')
+      consoleErrors.push(message.text().slice(0, 200))
   })
-  page.on('pageerror', (error) => consoleErrors.push(String(error).slice(0, 200)))
+  page.on('pageerror', (error) =>
+    consoleErrors.push(String(error).slice(0, 200)),
+  )
   page.on('request', (request) => {
     const url = request.url()
     if (/hero-v2|candidates\/|\.glb|three|webgl/i.test(url)) requests.push(url)
   })
 
-  const record = { combo: combo.name, locale: combo.locale, url: `${BASE}/${combo.locale}/` }
+  const record = {
+    combo: combo.name,
+    locale: combo.locale,
+    url: `${BASE}/${combo.locale}/`,
+  }
   try {
-    const response = await page.goto(record.url, { waitUntil: 'domcontentloaded', timeout: 60_000 })
+    const response = await page.goto(record.url, {
+      waitUntil: 'domcontentloaded',
+      timeout: 60_000,
+    })
     record.httpStatus = response?.status() ?? null
     await page.waitForSelector('[data-hero-sequence]', { timeout: 30_000 })
     const atTop = await page.evaluate(readHero)
     record.firstPaint = {
-      themeAttribute: await page.evaluate(() => document.documentElement.dataset.theme ?? null),
+      themeAttribute: await page.evaluate(
+        () => document.documentElement.dataset.theme ?? null,
+      ),
       sequenceTheme: atTop.theme,
-      frameFamily: atTop.currentSrc?.match(/hero-v2-(desktop|mobile)/)?.[1] ?? null,
+      frameFamily:
+        atTop.currentSrc?.match(/hero-v2-(desktop|mobile)/)?.[1] ?? null,
     }
     record.frameCount = atTop.frameCount
-    record.canvasCount = await page.locator('[data-hero-layout="integrated"] canvas').count()
+    record.canvasCount = await page
+      .locator('[data-hero-layout="integrated"] canvas')
+      .count()
     record.overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
     )
@@ -129,10 +198,14 @@ for (const combo of MATRIX) {
       src: state.currentSrc?.split('/').pop() ?? null,
     }))
     record.fourStatesReached =
-      record.progressMax > 0.97 && new Set(record.states.map((s) => s.frameIndex)).size === 4
+      record.progressMax > 0.97 &&
+      new Set(record.states.map((s) => s.frameIndex)).size === 4
 
     // State 3 witness + sticky release + CTA usability
-    await page.evaluate((y) => window.scrollTo(0, y), scan.byProgress.start.rect.top + scan.byProgress.start.rect.height)
+    await page.evaluate(
+      (y) => window.scrollTo(0, y),
+      scan.byProgress.start.rect.top + scan.byProgress.start.rect.height,
+    )
     await page.waitForTimeout(120)
     const shellBottom = await page.evaluate(() => {
       const sequence = document.querySelector('[data-hero-sequence]')
@@ -140,15 +213,26 @@ for (const combo of MATRIX) {
       return window.scrollY + shell.getBoundingClientRect().bottom
     })
     if (combo.name === 'desktop-dark') {
-      await page.screenshot({ path: path.join(OUT, 'staging-desktop-hero-state3.jpg'), type: 'jpeg', quality: 82 })
+      await page.screenshot({
+        path: path.join(OUT, 'staging-desktop-hero-state3.jpg'),
+        type: 'jpeg',
+        quality: 82,
+      })
     }
-    await page.evaluate((y) => window.scrollTo(0, y + Math.round(window.innerHeight * 1.5)), shellBottom)
+    await page.evaluate(
+      (y) => window.scrollTo(0, y + Math.round(window.innerHeight * 1.5)),
+      shellBottom,
+    )
     await page.waitForTimeout(200)
     record.stickyReleased = await page.evaluate(() => {
       const sequence = document.querySelector('[data-hero-sequence]')
       const sticky = sequence?.parentElement ?? sequence
       const rect = sticky.getBoundingClientRect()
-      return { top: Math.round(rect.top), scrolledPast: window.scrollY > 0, released: rect.bottom <= 0 }
+      return {
+        top: Math.round(rect.top),
+        scrolledPast: window.scrollY > 0,
+        released: rect.bottom <= 0,
+      }
     })
     record.scrollContinues = await page.evaluate(async () => {
       window.scrollTo(0, document.body.scrollHeight)
@@ -158,14 +242,23 @@ for (const combo of MATRIX) {
     await page.evaluate(() => window.scrollTo(0, 0))
     await page.waitForTimeout(100)
     record.ctaUsable = await page.evaluate(() => {
-      const cta = document.querySelector('.hm-hero__copy a, .hm-hero__copy button')
+      const cta = document.querySelector(
+        '.hm-hero__copy a, .hm-hero__copy button',
+      )
       if (!cta) return { found: false }
       const rect = cta.getBoundingClientRect()
-      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)
+      const hit = document.elementFromPoint(
+        rect.left + rect.width / 2,
+        rect.top + rect.height / 2,
+      )
       return { found: true, hitTestable: cta === hit || cta.contains(hit) }
     })
 
-    await page.screenshot({ path: path.join(OUT, `staging-${combo.name}-hero.jpg`), type: 'jpeg', quality: 82 })
+    await page.screenshot({
+      path: path.join(OUT, `staging-${combo.name}-hero.jpg`),
+      type: 'jpeg',
+      quality: 82,
+    })
     record.consoleErrors = consoleErrors
     record.heroRequests = requests.map((url) => url.split('/').pop())
   } catch (error) {
@@ -178,8 +271,16 @@ for (const combo of MATRIX) {
 
 // Reduced motion (both viewports, one locale each)
 for (const reduced of [
-  { name: 'reduced-desktop', locale: 'en', viewport: { width: 1440, height: 900 } },
-  { name: 'reduced-mobile', locale: 'fa', viewport: { width: 390, height: 844 } },
+  {
+    name: 'reduced-desktop',
+    locale: 'en',
+    viewport: { width: 1440, height: 900 },
+  },
+  {
+    name: 'reduced-mobile',
+    locale: 'fa',
+    viewport: { width: 390, height: 844 },
+  },
 ]) {
   const context = await browser.newContext({
     viewport: reduced.viewport,
@@ -188,9 +289,16 @@ for (const reduced of [
     deviceScaleFactor: 1,
   })
   const page = await context.newPage()
-  const record = { combo: reduced.name, locale: reduced.locale, reducedMotion: true }
+  const record = {
+    combo: reduced.name,
+    locale: reduced.locale,
+    reducedMotion: true,
+  }
   try {
-    await page.goto(`${BASE}/${reduced.locale}/`, { waitUntil: 'domcontentloaded', timeout: 60_000 })
+    await page.goto(`${BASE}/${reduced.locale}/`, {
+      waitUntil: 'domcontentloaded',
+      timeout: 60_000,
+    })
     await page.waitForSelector('[data-hero-sequence]', { timeout: 30_000 })
     const before = await page.evaluate(readHero)
     await page.evaluate(() => window.scrollTo(0, window.innerHeight * 2))
@@ -203,7 +311,11 @@ for (const reduced of [
     record.oneFrame = after.visibleFrames === 1
     await page.evaluate(() => window.scrollTo(0, 0))
     await page.waitForTimeout(100)
-    await page.screenshot({ path: path.join(OUT, `staging-${reduced.name}.jpg`), type: 'jpeg', quality: 82 })
+    await page.screenshot({
+      path: path.join(OUT, `staging-${reduced.name}.jpg`),
+      type: 'jpeg',
+      quality: 82,
+    })
   } catch (error) {
     record.error = String(error).slice(0, 300)
   }
@@ -213,16 +325,24 @@ for (const reduced of [
 
 // About regression (single check)
 {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' })
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    colorScheme: 'dark',
+  })
   const page = await context.newPage()
   const errors = []
   page.on('pageerror', (error) => errors.push(String(error).slice(0, 200)))
   const record = { combo: 'about-regression', locale: 'en' }
   try {
-    await page.goto(`${BASE}/en/about/`, { waitUntil: 'domcontentloaded', timeout: 60_000 })
+    await page.goto(`${BASE}/en/about/`, {
+      waitUntil: 'domcontentloaded',
+      timeout: 60_000,
+    })
     await page.waitForTimeout(1500)
     record.graphCanvas = await page.locator('canvas').count()
-    record.graphNodes = await page.locator('[data-universe-node], .ru-node').count()
+    record.graphNodes = await page
+      .locator('[data-universe-node], .ru-node')
+      .count()
     record.errors = errors
   } catch (error) {
     record.error = String(error).slice(0, 300)
@@ -236,14 +356,30 @@ const network = {
   heroRequestCount: heroRequests.length,
   avif: heroRequests.filter((url) => url.includes('.avif')).length,
   png: heroRequests.filter((url) => url.includes('.png')).length,
-  candidateAssets: heroRequests.filter((url) => url.includes('candidates/')).length,
-  canvasOrWebgl: heroRequests.filter((url) => /\.glb|three|webgl/i.test(url)).length,
-  families: [...new Set(heroRequests.map((url) => url.match(/hero-v2-(desktop|mobile)/)?.[1]).filter(Boolean))],
+  candidateAssets: heroRequests.filter((url) => url.includes('candidates/'))
+    .length,
+  canvasOrWebgl: heroRequests.filter((url) => /\.glb|three|webgl/i.test(url))
+    .length,
+  families: [
+    ...new Set(
+      heroRequests
+        .map((url) => url.match(/hero-v2-(desktop|mobile)/)?.[1])
+        .filter(Boolean),
+    ),
+  ],
 }
 
 await browser.close()
-const report = { base: BASE, generatedFor: 'stage-4.3-staging-smoke', results, network }
-writeFileSync(path.join(OUT, 'staging-smoke.json'), `${JSON.stringify(report, null, 2)}\n`)
+const report = {
+  base: BASE,
+  generatedFor: 'stage-4.3-staging-smoke',
+  results,
+  network,
+}
+writeFileSync(
+  path.join(OUT, 'staging-smoke.json'),
+  `${JSON.stringify(report, null, 2)}\n`,
+)
 for (const record of results) {
   console.log(JSON.stringify(record))
 }
