@@ -10,6 +10,7 @@ import {
   type TeachingIndexModel,
 } from '../../lib/teaching-content'
 import { localePath, type Locale } from '../../lib/navigation'
+import { fmt, learningStrings, localNumber } from '../../lib/learning/strings'
 
 interface Props {
   locale: Locale
@@ -18,6 +19,20 @@ interface Props {
 
 const { locale, model } = Astro.props
 const emptyCopy = getTeachingUnavailableCopy(locale)
+const t = learningStrings[locale]
+const courses = model.status === 'ready' ? model.courses : []
+const courseGroups = [
+  {
+    kind: 'study',
+    title: t.studyCourses,
+    courses: courses.filter((c) => c.course_kind === 'study'),
+  },
+  {
+    kind: 'teaching',
+    title: locale === 'en' ? 'Courses' : 'دوره‌ها',
+    courses: courses.filter((c) => c.course_kind !== 'study'),
+  },
+].filter((g) => g.courses.length)
 ---
 
 {
@@ -44,24 +59,24 @@ const emptyCopy = getTeachingUnavailableCopy(locale)
       />
 
       <div slot="records" class="teaching-page__sections">
-        {model.courses.length ? (
+        {courseGroups.map((group) => (
           <section
             class="teaching-page__section"
-            aria-labelledby="teaching-courses-title"
+            aria-labelledby={`teaching-${group.kind}-title`}
           >
             <h2
-              id="teaching-courses-title"
+              id={`teaching-${group.kind}-title`}
               class="teaching-page__section-title"
             >
-              {locale === 'en' ? 'Courses' : 'دوره‌ها'}
+              {group.title}
             </h2>
             <ul class="teaching-page__list">
-              {model.courses.map((course) => (
+              {group.courses.map((course) => (
                 <li>
                   <article class="teaching-page__card">
                     <h3 class="teaching-page__card-title">
                       <a
-                        href={localePath(locale, `teaching/${course.slug}`)}
+                        href={localePath(locale, `education/${course.slug}`)}
                         class="teaching-page__card-link"
                       >
                         {course.title}
@@ -73,14 +88,25 @@ const emptyCopy = getTeachingUnavailableCopy(locale)
                       </p>
                     ) : null}
                     <p class="teaching-page__card-meta">
-                      {formatCourseCardMeta(course, locale)}
+                      {course.course_kind === 'study'
+                        ? [
+                            course.source_title,
+                            course.lesson_count
+                              ? fmt(t.lessonsCount, {
+                                  n: localNumber(locale, course.lesson_count),
+                                })
+                              : '',
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')
+                        : formatCourseCardMeta(course, locale)}
                     </p>
                   </article>
                 </li>
               ))}
             </ul>
           </section>
-        ) : null}
+        ))}
 
         {model.talks.length ? (
           <section

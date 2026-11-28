@@ -39,6 +39,8 @@ describe('PU-15 Lessons Product Family', () => {
       title: 'Published lesson',
       summary: '',
       position: 0,
+      lessonKind: 'lesson',
+      sourceRef: '',
       resources: [resource],
       next: {
         ...resource,
@@ -195,7 +197,7 @@ describe('PU-15 Lessons Product Family', () => {
 
     expect(html).toContain('مکانیزم‌های اجماع رفت (Raft)')
     expect(html).toContain('درس ۲')
-    expect(html).toContain('← دوره والد')
-    expect(html).toContain('← بازگشت به صفحه دوره')
+    expect(html).toContain('href="/fa/education/distributed-systems-fa/"')
+    expect(html).toContain('بازگشت به دوره')
   })
 })

@@ -1,0 +1,108 @@
+---
+/** Course home: source, chapters and their lessons, local progress (Learning plan §6.2). */
+import { localePath, type Locale } from '../../lib/navigation'
+import { compileInlineLmd } from '../../lib/learning/lmd'
+import { fmt, learningStrings, localNumber } from '../../lib/learning/strings'
+import type { CourseDetailOut } from '../../lib/teaching-content'
+import '../../styles/vendor/katex.css'
+import '../../styles/learning.css'
+
+interface Props {
+  locale: Locale
+  course: CourseDetailOut
+}
+
+const { locale, course } = Astro.props
+const t = learningStrings[locale]
+const educationHref = localePath(locale, 'education')
+const courseHref = `${educationHref}${course.slug}/`
+const chapters = course.chapters ?? []
+const kindLabel: Record<string, string> = {
+  review: t.kindReview,
+  exam: t.kindExam,
+  lab: t.kindLab,
+}
+const source = [
+  course.source_authors,
+  course.source_title,
+  course.source_edition ? `${course.source_edition}e` : '',
+]
+  .filter(Boolean)
+  .join(' · ')
+---
+
+<div class="lx-wrap lx-course" data-lx-course={course.slug}>
+  <header class="lx-course__head">
+    <nav class="lx-crumbs" aria-label="breadcrumb">
+      <a href={educationHref}>{locale === 'fa' ? 'آموزش' : 'Education'}</a>
+    </nav>
+    <h1 class="lx-course__title">{course.title}</h1>
+    {
+      course.description ? (
+        <p class="lx-course__desc">{course.description}</p>
+      ) : null
+    }
+    <p class="lx-meta" style="margin-block-start: var(--s3)">
+      {source ? <span dir="ltr">{source}</span> : null}
+      {course.institution ? <span>{course.institution}</span> : null}
+      {course.term ? <span>{course.term}</span> : null}
+    </p>
+  </header>
+
+  <div class="lx-chapters">
+    {
+      chapters.map((ch) => (
+        <section class="lx-chapter" id={ch.slug || 'lessons'}>
+          {ch.title ? (
+            <h2 class="lx-chapter__title">{ch.title}</h2>
+          ) : (
+            <h2 class="lx-chapter__title">{t.otherLessons}</h2>
+          )}
+          {ch.summary ? (
+            <div
+              class="lx-chapter__summary"
+              set:html={compileInlineLmd(ch.summary, { locale })}
+            />
+          ) : null}
+          <ol class="lx-lessons">
+            {ch.lessons.map((l) => (
+              <li data-lesson={l.slug}>
+                <a href={`${courseHref}lessons/${l.slug}/`}>
+                  <span class="n">{localNumber(locale, l.position)}</span>
+                  <span>
+                    <span class="t">{l.title}</span>
+                    {l.summary ? <span class="s">{l.summary}</span> : null}
+                  </span>
+                  <span class="lx-label">
+                    {[
+                      kindLabel[l.lessonKind ?? ''],
+                      l.minutes
+                        ? fmt(t.minutes, { n: localNumber(locale, l.minutes) })
+                        : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))
+    }
+  </div>
+</div>
+
+<script>
+  import { load } from '../../learning/progress'
+
+  const root = document.querySelector<HTMLElement>('[data-lx-course]')
+  if (root) {
+    const store = load()
+    const course = root.dataset.lxCourse
+    root.querySelectorAll<HTMLElement>('[data-lesson]').forEach((li) => {
+      if (store.lessons[`${course}/${li.dataset.lesson}`]?.done)
+        li.classList.add('is-done')
+    })
+  }
+</script>

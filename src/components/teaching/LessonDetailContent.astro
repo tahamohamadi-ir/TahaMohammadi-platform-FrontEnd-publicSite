@@ -1,9 +1,12 @@
 ---
-import LongFormDetailTemplate from '../templates/LongFormDetailTemplate.astro'
-import SectionLead from '../ui/SectionLead.astro'
+/**
+ * Lesson reader (Learning plan §6.3). Lessons written as `lesson_text` (LMD)
+ * are compiled at build time into steps with a sticky stage; lessons with
+ * other story blocks keep the story renderer.
+ */
 import ContentState from '../state/ContentState.astro'
-import Link from '../ui/Link.astro'
 import StoryDocument from '../story/StoryDocument.astro'
+import LxIcons from '../learning/LxIcons.astro'
 import { hasStoryContent } from '../../lib/story-content'
 import {
   getLessonUnavailableCopy,
@@ -11,30 +14,78 @@ import {
 } from '../../lib/lessons-content'
 import { localePath, type Locale } from '../../lib/navigation'
 import { workRefToHref } from '../../lib/hero-graph-content'
+import { compileLmd, type LmdStep } from '../../lib/learning/lmd'
+import { fmt, learningStrings, localNumber } from '../../lib/learning/strings'
+import type { CourseDetailOut } from '../../lib/teaching-content'
+import '../../styles/vendor/katex.css'
+import '../../styles/learning.css'
 
 interface Props {
   locale: Locale
   model: LessonDetailModel
+  course?: CourseDetailOut | null
 }
 
-const { locale, model } = Astro.props
+const { locale, model, course } = Astro.props
+const t = learningStrings[locale]
 const educationHref = localePath(locale, 'education')
-const baseEducationHref = educationHref.replace(/\/$/, '')
-const courseHref =
-  model.status === 'ready'
-    ? `${baseEducationHref}/${model.lesson.courseSlug}`
-    : baseEducationHref
 
-const positionLabel =
-  model.status === 'ready'
-    ? locale === 'fa'
-      ? new Intl.NumberFormat('fa-IR').format(model.lesson.position + 1)
-      : String(model.lesson.position + 1)
-    : ''
+let steps: LmdStep[] = []
+let introHtml = ''
+if (model.status === 'ready') {
+  const blocks = (model.lesson.story?.sections ?? []).flatMap(
+    (s) => s.blocks ?? [],
+  )
+  const lmdBlocks = blocks.filter(
+    (b) => b.blockType === 'lesson_text' && typeof b.settings?.lmd === 'string',
+  )
+  const glossary = Object.fromEntries(
+    (
+      (course?.glossary ?? []) as {
+        slug: string
+        term: string
+        definition: string
+      }[]
+    ).map((g) => [g.slug, { term: g.term, definition: g.definition }]),
+  )
+  for (const block of lmdBlocks) {
+    const out = compileLmd(String(block.settings.lmd), {
+      locale,
+      glossaryHref: `${educationHref}${model.lesson.courseSlug}/glossary/`,
+      glossary,
+      media: (block.settings.media ?? {}) as Record<
+        string,
+        { url: string; alt?: string }
+      >,
+    })
+    for (const issue of out.issues)
+      console.warn(
+        `[lmd] ${model.lesson.courseSlug}/${model.lesson.slug} line ${issue.line}: ${issue.code}: ${issue.message}`,
+      )
+    introHtml += out.introHtml
+    steps = steps.concat(
+      out.steps.map((s, i) => ({ ...s, id: `step-${steps.length + i + 1}` })),
+    )
+  }
+}
+const lesson = model.status === 'ready' ? model.lesson : null
+const courseHref = lesson
+  ? `${educationHref}${lesson.courseSlug}/`
+  : educationHref
+const hasStage = steps.some((s) => s.stageHtml)
+const lessonNo = lesson
+  ? fmt(t.lesson, { n: localNumber(locale, lesson.position + 1) })
+  : ''
+const kindLabel: Record<string, string> = {
+  review: t.kindReview,
+  exam: t.kindExam,
+  lab: t.kindLab,
+}
+const clientStrings = JSON.stringify(t).replace(/</g, '\\u003c')
 ---
 
 {
-  model.status === 'unavailable' ? (
+  model.status === 'unavailable' || !lesson ? (
     <div class="teaching-page teaching-page--unavailable">
       <ContentState
         variant="unavailable"
@@ -47,109 +98,247 @@ const positionLabel =
       />
     </div>
   ) : (
-    <LongFormDetailTemplate class="teaching-page teaching-page--lesson">
-      <SectionLead
-        slot="lead"
-        eyebrow={`${locale === 'en' ? 'Lesson' : 'درس'} ${positionLabel}`}
-        title={model.lesson.title}
-        summary={model.lesson.summary}
+    <article
+      class="lx-reader"
+      data-lx-lesson
+      data-course={lesson.courseSlug}
+      data-lesson={lesson.slug}
+    >
+      <LxIcons />
+      <script
+        type="application/json"
+        id="lx-strings"
+        set:html={clientStrings}
       />
-
-      <div slot="body" class="teaching-page__detail">
-        <div class="teaching-page__course-context">
-          <Link
-            href={courseHref}
-            label={locale === 'en' ? '← Parent Course' : '← دوره والد'}
-            variant="standalone"
-          />
-        </div>
-
-        {'story' in model.lesson &&
-        model.lesson.story &&
-        hasStoryContent(model.lesson.story) ? (
-          <StoryDocument story={model.lesson.story} locale={locale} />
-        ) : model.lesson.summary?.trim() ? (
-          <div class="teaching-page__prose">
-            <p>{model.lesson.summary}</p>
+      <header class="lx-head">
+        <div class="lx-wrap">
+          <div class="lx-head__top">
+            <nav class="lx-crumbs" aria-label="breadcrumb">
+              <a href={educationHref}>
+                {locale === 'fa' ? 'آموزش' : 'Education'}
+              </a>
+              <span class="sep">/</span>
+              <a href={courseHref}>{course?.title ?? lesson.courseSlug}</a>
+              {lesson.chapter ? (
+                <>
+                  <span class="sep">/</span>
+                  <a href={`${courseHref}#${lesson.chapter.slug}`}>
+                    {lesson.chapter.title}
+                  </a>
+                </>
+              ) : null}
+            </nav>
+            {steps.length > 1 ? (
+              <div class="lx-controls">
+                <div class="lx-seg" role="group" data-js-only>
+                  <button type="button" data-mode="step">
+                    {t.stepMode}
+                  </button>
+                  <button type="button" data-mode="full">
+                    {t.fullMode}
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  class="lx-switch"
+                  role="switch"
+                  aria-checked="false"
+                  data-core-switch
+                  data-js-only
+                >
+                  <span class="lx-switch__track" />
+                  {t.coreOnly}
+                </button>
+              </div>
+            ) : null}
           </div>
-        ) : null}
-
-        {model.lesson.resources?.length ? (
-          <section
-            class="teaching-page__section"
-            aria-labelledby="lesson-resources-title"
-          >
-            <h2
-              id="lesson-resources-title"
-              class="teaching-page__section-title"
-            >
-              {locale === 'en' ? 'Lesson Resources' : 'منابع درس'}
-            </h2>
-            <ul class="teaching-page__list">
-              {model.lesson.resources.map((resource) => (
-                <li class="teaching-page__card">
-                  <strong class="teaching-page__card-title">
-                    {workRefToHref(resource, locale) ? (
-                      <Link
-                        href={workRefToHref(resource, locale)!}
-                        label={resource.title}
-                        variant="standalone"
-                      />
-                    ) : (
-                      resource.title
-                    )}
-                  </strong>
-                  {resource.summary ? (
-                    <p class="teaching-page__card-summary">
-                      {resource.summary}
-                    </p>
-                  ) : null}
-                </li>
+          <h1 class="lx-title">
+            <span class="lx-label">
+              {lessonNo}
+              {kindLabel[lesson.lessonKind ?? '']
+                ? ` · ${kindLabel[lesson.lessonKind ?? '']}`
+                : ''}
+            </span>
+            {lesson.title}
+          </h1>
+          <p class="lx-meta">
+            {lesson.minutes ? (
+              <span>
+                {fmt(t.minutes, { n: localNumber(locale, lesson.minutes) })}
+              </span>
+            ) : null}
+            {course?.source_title ? (
+              <span dir="ltr">
+                {[
+                  course.source_authors,
+                  course.source_title,
+                  course.source_edition ? `${course.source_edition}e` : '',
+                  lesson.sourceRef,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
+            ) : lesson.sourceRef ? (
+              <span dir="ltr">{lesson.sourceRef}</span>
+            ) : null}
+          </p>
+          {lesson.objectives?.length ? (
+            <ul class="lx-goals" aria-label={t.objectives}>
+              {lesson.objectives.map((o) => (
+                <li>{o}</li>
               ))}
             </ul>
-          </section>
-        ) : null}
-
-        <nav
-          class="teaching-page__pagination"
-          aria-label={locale === 'en' ? 'Lesson navigation' : 'ناوبری درس‌ها'}
-        >
-          {model.lesson.previous &&
-          workRefToHref(model.lesson.previous, locale) ? (
-            <div class="teaching-page__nav-prev">
-              <span class="teaching-page__nav-label">
-                {locale === 'en' ? 'Previous Lesson' : 'درس قبلی'}
-              </span>
-              <Link
-                href={workRefToHref(model.lesson.previous, locale)!}
-                label={model.lesson.previous.title}
-                variant="standalone"
-              />
+          ) : lesson.summary ? (
+            <p class="lx-goals">{lesson.summary}</p>
+          ) : null}
+          {steps.length > 1 ? (
+            <div
+              class="lx-progress"
+              style={`--n:${steps.length}`}
+              aria-hidden="true"
+            >
+              {steps.map(() => (
+                <span />
+              ))}
             </div>
           ) : null}
+        </div>
+      </header>
 
-          {model.lesson.next && workRefToHref(model.lesson.next, locale) ? (
-            <div class="teaching-page__nav-next">
-              <span class="teaching-page__nav-label">
-                {locale === 'en' ? 'Next Lesson' : 'درس بعدی'}
-              </span>
-              <Link
-                href={workRefToHref(model.lesson.next, locale)!}
-                label={model.lesson.next.title}
-                variant="standalone"
-              />
+      {steps.length ? (
+        <div class:list={['lx-wrap lx-lesson', { 'has-stage': hasStage }]}>
+          <nav class="lx-rail" aria-label={t.steps}>
+            <ol>
+              {steps.map((s, i) => (
+                <li>
+                  <a href={`#${s.id}`}>
+                    <span class="n">{localNumber(locale, i + 1)}</span>
+                    <span set:html={s.titleHtml} />
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+          <div class="lx-steps">
+            {introHtml ? (
+              <div class="lx-intro lx-step__body" set:html={introHtml} />
+            ) : null}
+            {steps.map((s, i) => (
+              <section
+                class="lx-step"
+                id={s.id}
+                data-core={s.core ? '1' : '0'}
+                aria-labelledby={`${s.id}-title`}
+              >
+                <p class="lx-step__kicker lx-label">
+                  {fmt(t.stepOf, {
+                    i: localNumber(locale, i + 1),
+                    n: localNumber(locale, steps.length),
+                  })}
+                </p>
+                <h2
+                  class="lx-step__title"
+                  id={`${s.id}-title`}
+                  set:html={s.titleHtml}
+                />
+                <div class="lx-step__body" set:html={s.html} />
+                {s.stageHtml ? (
+                  <div class="lx-step__stage" set:html={s.stageHtml} />
+                ) : null}
+              </section>
+            ))}
+            <div class="lx-stepnav" data-js-only>
+              <button type="button" class="lx-btn" data-prev>
+                <span class="lx-arrow" aria-hidden="true">
+                  ←
+                </span>
+                {t.prev}
+              </button>
+              <span class="lx-label" data-count />
+              <button type="button" class="lx-btn lx-btn--primary" data-next>
+                <span>{t.next}</span>
+                <span class="lx-arrow" aria-hidden="true">
+                  →
+                </span>
+              </button>
             </div>
-          ) : null}
-        </nav>
-      </div>
+          </div>
+          <aside class="lx-stagecol" aria-label={t.stage} />
+        </div>
+      ) : (
+        <div class="lx-wrap lx-lesson">
+          <div />
+          <div>
+            {lesson.story && hasStoryContent(lesson.story) ? (
+              <StoryDocument story={lesson.story} locale={locale} />
+            ) : null}
+          </div>
+        </div>
+      )}
 
-      <p slot="related" class="teaching-page__back">
-        <Link
-          href={courseHref}
-          label={locale === 'en' ? '← Back to course' : '← بازگشت به صفحه دوره'}
-          variant="standalone"
-        />
-      </p>
-    </LongFormDetailTemplate>
+      <footer class="lx-end">
+        <div class="lx-wrap">
+          <div class="lx-finish" data-js-only>
+            <button type="button" class="lx-btn lx-btn--primary" data-finish>
+              {t.finish}
+            </button>
+            <span class="lx-label" data-finished />
+          </div>
+          {lesson.resources?.length ? (
+            <section class="lx-resources" aria-labelledby="lx-resources-title">
+              <h2 id="lx-resources-title" class="lx-cards__title">
+                {locale === 'en' ? 'Lesson resources' : 'منابع درس'}
+              </h2>
+              <ul class="lx-lessons">
+                {lesson.resources.map((r) => (
+                  <li>
+                    {workRefToHref(r, locale) ? (
+                      <a href={workRefToHref(r, locale)!}>
+                        <span class="n" />
+                        <span>
+                          <span class="t">{r.title}</span>
+                          {r.summary ? (
+                            <span class="s">{r.summary}</span>
+                          ) : null}
+                        </span>
+                        <span />
+                      </a>
+                    ) : (
+                      <span class="t">{r.title}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          <nav
+            class="lx-lessonnav"
+            aria-label={locale === 'fa' ? 'ناوبری درس‌ها' : 'Lesson navigation'}
+          >
+            {lesson.previous && workRefToHref(lesson.previous, locale) ? (
+              <a href={workRefToHref(lesson.previous, locale)!}>
+                <span class="lx-label">{t.prevLesson}</span>
+                <b>{lesson.previous.title}</b>
+              </a>
+            ) : null}
+            {lesson.next && workRefToHref(lesson.next, locale) ? (
+              <a class="next" href={workRefToHref(lesson.next, locale)!}>
+                <span class="lx-label">{t.nextLesson}</span>
+                <b>{lesson.next.title}</b>
+              </a>
+            ) : (
+              <a class="next" href={courseHref}>
+                <span class="lx-label">{t.backToCourse}</span>
+                <b>{course?.title ?? lesson.courseSlug}</b>
+              </a>
+            )}
+          </nav>
+        </div>
+      </footer>
+    </article>
   )
 }
+
+<script>
+  import '../../learning/reader'
+</script>

@@ -9,6 +9,7 @@ import {
   listCourseLessonParams,
   resolveLessonAlternateAvailability,
 } from '../../../../../lib/lessons-content'
+import { getCourseDetail } from '../../../../../lib/teaching-content'
 import '../../../../../styles/page-families.css'
 import '../../../../../styles/pf06-alignment.css'
 import '../../../../../styles/product-teaching.css'
@@ -30,6 +31,7 @@ if (model.status === 'unavailable') {
   return new Response(null, { status: 404, statusText: 'Not Found' })
 }
 
+const course = await getCourseDetail(locale, courseSlug)
 const alternateAvailable = await resolveLessonAlternateAvailability(
   locale,
   courseSlug,
@@ -47,5 +49,5 @@ const detailSeo = pickDetailSeo(model.lesson.seo)
   description={detailSeo.description}
   socialImage={detailSeo.socialImage}
 >
-  <LessonDetailContent locale={locale} model={model} />
+  <LessonDetailContent locale={locale} model={model} course={course} />
 </SiteLayout>

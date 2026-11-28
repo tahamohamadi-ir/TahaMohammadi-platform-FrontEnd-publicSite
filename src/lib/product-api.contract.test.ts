@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 const testDir = path.dirname(fileURLToPath(import.meta.url))
 const repositoryRoot = path.resolve(testDir, '..', '..')
 const acceptedPublicSchemaSha256 =
-  '1c841e832cb5a0640320abdadc2c9645e4629f763d01944b1ddea8fee2e93bd5'
+  'd5ab05c2b586577de0766086f75dba5fd2f4969c79d24454e13c4ce3b1a079ed'
 const generatedPath = path.join(
   repositoryRoot,
   'src',
