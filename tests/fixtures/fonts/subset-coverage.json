@@ -19,9 +19,7 @@
         "0xc9",
         "0xe9"
       ],
-      "variationAxesKept": [
-        "wght"
-      ],
+      "variationAxesKept": ["wght"],
       "phase0Instance": "wght 400-700, opsz pinned 14"
     },
     {
@@ -32,16 +30,8 @@
       "bytes": 44452,
       "sha256": "779d9ba754ac7f46dcc25c337ec97d53ed13c7de995cc27d548fab477f7ec2a7",
       "fullBytes": 111152,
-      "verifiedProbes": [
-        "0x20ac",
-        "0x41",
-        "0x7a",
-        "0xc9",
-        "0xe9"
-      ],
-      "variationAxesKept": [
-        "wght"
-      ]
+      "verifiedProbes": ["0x20ac", "0x41", "0x7a", "0xc9", "0xe9"],
+      "variationAxesKept": ["wght"]
     },
     {
       "path": "/fonts/vazirmatn/Vazirmatn-Variable-arabic.woff2",
@@ -62,9 +52,7 @@
         "0xfb8b",
         "0xfef4"
       ],
-      "variationAxesKept": [
-        "wght"
-      ]
+      "variationAxesKept": ["wght"]
     }
   ],
   "phase0Note": "2026-11-09 Phase 0: Inter latin, Newsreader latin and Estedad arabic regenerated deterministically with scripts/subset-fonts-core.py (fonttools 4.64.0, axis-limited instance; Inter/Newsreader keep only default-rendering layout features) so every declared face is <= 45 KB. Full binaries are no longer declared in fonts.css. 2026-11-14: Newsreader and Estedad were retired with design system v4."
