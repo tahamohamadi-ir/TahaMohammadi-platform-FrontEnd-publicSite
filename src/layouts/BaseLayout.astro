@@ -132,9 +132,9 @@ const {
           return { requested, resolved }
         }
 
-        let storedTheme = 'dark'
+        let storedTheme = 'system'
         try {
-          storedTheme = localStorage.getItem(storageKey) || 'dark'
+          storedTheme = localStorage.getItem(storageKey) || 'system'
         } catch {
           /* localStorage unavailable */
         }
@@ -144,7 +144,7 @@ const {
         window.__tmThemeStorageKey = storageKey
         document.addEventListener(
           'DOMContentLoaded',
-          () => updateControls(root.dataset.themeRequested || 'dark'),
+          () => updateControls(root.dataset.themeRequested || 'system'),
           { once: true },
         )
         window
@@ -155,7 +155,7 @@ const {
         document.addEventListener('click', (event) => {
           if (!(event.target instanceof Element)) return
           if (!event.target.closest('[data-theme-toggle]')) return
-          const current = root.dataset.themeRequested || 'dark'
+          const current = root.dataset.themeRequested || 'system'
           const next = modes[(modes.indexOf(current) + 1) % modes.length]
           try {
             localStorage.setItem(storageKey, next)

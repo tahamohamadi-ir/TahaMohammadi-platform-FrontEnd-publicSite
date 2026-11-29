@@ -1,100 +1,202 @@
 ---
+/**
+ * Language gateway at `/`: two halves, each set in its own script and
+ * direction, each a link into that language. One signal trace runs across
+ * both halves; the half under the pointer lights its stretch of the line.
+ * Names and thesis lines come from the CMS (site settings + the home page
+ * hero) in each language; nothing personal is hardcoded here.
+ */
 import BaseLayout from '../layouts/BaseLayout.astro'
-import ThemeToggle from '../components/ThemeToggle.astro'
-import { Sun, Moon, Monitor } from 'lucide-astro'
+import { Monitor, Moon, Sun } from 'lucide-astro'
 import { fetchLocalizedSiteSettings } from '../lib/site-settings-content'
-const settings = await fetchLocalizedSiteSettings('en')
-const copy = settings?.contentCopy ?? {}
-const name = settings?.brandName ?? ''
-// Operational gateway labels from the existing siteconfig public-copy seed.
-// They do not supply a missing personal identity or professional claim.
-const prompt = copy['gateway.prompt'] ?? 'Choose your language'
+import { fetchPage } from '../lib/pages-content'
 import '../styles/gateway.css'
+
+const [settingsEn, settingsFa, homeEn, homeFa] = await Promise.all([
+  fetchLocalizedSiteSettings('en'),
+  fetchLocalizedSiteSettings('fa'),
+  fetchPage('en', 'home'),
+  fetchPage('fa', 'home'),
+])
+const copy = settingsEn?.contentCopy ?? {}
+const copyFa = settingsFa?.contentCopy ?? {}
+const heroTitle = (page: typeof homeEn) => {
+  const hero = page?.sections.find((s) => s.type === 'page_hero')
+  const title = (hero?.settings as Record<string, unknown> | undefined)?.title
+  return typeof title === 'string' ? title : ''
+}
+
+// Operational labels from the public-copy seed, with neutral fallbacks.
+const halves = [
+  {
+    locale: 'en',
+    dir: 'ltr',
+    href: '/en/',
+    name: settingsEn?.brandName ?? '',
+    line: settingsEn?.tagline || heroTitle(homeEn),
+    tag: 'English',
+    cta: copy['gateway.en'] ?? 'Continue in English',
+    suggested: copy['gateway.suggested'] ?? 'Suggested',
+  },
+  {
+    locale: 'fa',
+    dir: 'rtl',
+    href: '/fa/',
+    name: settingsFa?.brandName ?? '',
+    line: settingsFa?.tagline || heroTitle(homeFa),
+    tag: 'فارسی',
+    cta: copyFa['gateway.fa'] ?? 'ادامه به فارسی',
+    suggested: copyFa['gateway.suggested'] ?? 'پیشنهادی',
+  },
+] as const
+const name = halves[0].name || halves[1].name
+const prompt = copy['gateway.prompt'] ?? 'Choose your language'
+const promptFa = copyFa['gateway.prompt'] ?? 'زبان را انتخاب کنید'
+
+// A calm, deterministic signal: a few sines plus two sharp events per
+// period. Two periods side by side so the trace can scroll seamlessly.
+const W = 1200
+const H = 120
+function trace(): string {
+  const pts: string[] = []
+  for (let x = 0; x <= W * 2; x += 8) {
+    const t = (x % W) / W
+    let y =
+      Math.sin(t * Math.PI * 2 * 3) * 9 +
+      Math.sin(t * Math.PI * 2 * 7 + 1.3) * 5 +
+      Math.sin(t * Math.PI * 2 * 13 + 0.4) * 2.5
+    for (const c of [0.27, 0.71]) {
+      const d = (t - c) * 90
+      y -= Math.exp(-d * d) * 38 - Math.exp(-(d - 1.2) * (d - 1.2)) * 16
+    }
+    pts.push(`${x === 0 ? 'M' : 'L'}${x} ${(H / 2 + y).toFixed(1)}`)
+  }
+  return pts.join(' ')
+}
+const path = trace()
 ---
 
 <BaseLayout
-  title={settings?.seo?.title ||
-    copy['gateway.title'] ||
-    name ||
-    'Language gateway'}
+  title={settingsEn?.seo?.title || copy['gateway.title'] || name || prompt}
   lang="en"
   dir="ltr"
   gateway
 >
   <div class="gw">
-    <header class="gw__toolbar">
-      {
-        copy['theme.toggle'] ? (
-          <ThemeToggle />
-        ) : (
-          <button
-            type="button"
-            class="theme-toggle theme-toggle--shell"
-            data-theme-toggle
-            data-theme-mode="system"
-            aria-label="Toggle color theme"
-            aria-pressed="mixed"
-          >
-            <span
-              class="theme-toggle__icon theme-toggle__icon--system"
-              aria-hidden="true"
-            >
-              <Monitor size={18} />
-            </span>
-            <span
-              class="theme-toggle__icon theme-toggle__icon--light"
-              aria-hidden="true"
-            >
-              <Sun size={18} />
-            </span>
-            <span
-              class="theme-toggle__icon theme-toggle__icon--dark"
-              aria-hidden="true"
-            >
-              <Moon size={18} />
-            </span>
-          </button>
-        )
-      }
+    <header class="gw__bar">
+      <p class="gw__prompt">
+        {
+          name ? (
+            <span>{prompt}</span>
+          ) : (
+            <h1 id="gateway-prompt" class="gw__prompt-title">
+              {prompt}
+            </h1>
+          )
+        }
+        <span class="gw__sep" aria-hidden="true">·</span>
+        <span lang="fa" dir="rtl">{promptFa}</span>
+      </p>
+      <button
+        type="button"
+        class="theme-toggle theme-toggle--shell gw__theme"
+        data-theme-toggle
+        data-theme-mode="system"
+        aria-label={copy['theme.toggle'] ?? 'Toggle color theme'}
+        aria-pressed="mixed"
+      >
+        <span
+          class="theme-toggle__icon theme-toggle__icon--system"
+          aria-hidden="true"><Monitor size={18} /></span
+        >
+        <span
+          class="theme-toggle__icon theme-toggle__icon--light"
+          aria-hidden="true"><Sun size={18} /></span
+        >
+        <span
+          class="theme-toggle__icon theme-toggle__icon--dark"
+          aria-hidden="true"><Moon size={18} /></span
+        >
+      </button>
     </header>
 
-    <main
-      class="gw__hero"
-      aria-labelledby={name ? 'gateway-name' : 'gateway-prompt'}
-    >
+    <main class="gw__halves" aria-label={prompt}>
       {
-        name && (
-          <h1 id="gateway-name" class="gw__title">
-            {name}
-          </h1>
-        )
+        halves.map((h, i) => (
+          <a
+            class={`gw__half gw__half--${h.locale}`}
+            href={h.href}
+            lang={h.locale}
+            dir={h.dir}
+            data-locale={h.locale}
+            style={`--i:${i}`}
+          >
+            <span class="gw__tag">
+              {h.tag}
+              <span class="gw__suggested" hidden>
+                {h.suggested}
+              </span>
+            </span>
+            {h.name &&
+              (i === 0 ? (
+                <h1 id="gateway-name" class="gw__title">
+                  {h.name}
+                </h1>
+              ) : (
+                <p class="gw__title" role="presentation">
+                  {h.name}
+                </p>
+              ))}
+            {h.line && <span class="gw__line">{h.line}</span>}
+            <span class="gw__cta">
+              {h.cta}
+              <span class="gw__arrow" aria-hidden="true">
+                →
+              </span>
+            </span>
+          </a>
+        ))
       }
-      {settings?.tagline && <p class="gw__roles">{settings.tagline}</p>}
+      {
+        ['base', 'en', 'fa'].map((layer) => (
+          <div class={`gw__signal gw__signal--${layer}`} aria-hidden="true">
+            <svg viewBox={`0 0 ${W * 2} ${H}`} preserveAspectRatio="none">
+              <path d={path} />
+            </svg>
+          </div>
+        ))
+      }
+      <span class="gw__node" aria-hidden="true"></span>
     </main>
-
-    <footer class="gw__footer">
-      {
-        name ? (
-          <p id="gateway-prompt" class="gw__prompt">
-            {prompt}
-          </p>
-        ) : (
-          <h1 id="gateway-prompt" class="gw__prompt">
-            {prompt}
-          </h1>
-        )
-      }
-      <nav
-        aria-label={copy['gateway.selection'] ?? 'Language selection'}
-        class="gw__nav"
-      >
-        <a href="/en/" class="gw__locale" lang="en"
-          >{copy['gateway.en'] ?? 'English'}</a
-        >
-        <a href="/fa/" class="gw__locale" lang="fa"
-          >{copy['gateway.fa'] ?? 'فارسی'}</a
-        >
-      </nav>
-    </footer>
   </div>
+
+  <script is:inline>
+    ;(function () {
+      let stored = ''
+      try {
+        stored = localStorage.getItem('tm-lang') || ''
+      } catch {
+        /* storage unavailable */
+      }
+      const langs = (navigator.languages || [navigator.language || '']).join(
+        ',',
+      )
+      const pick = stored || (/^fa|,fa/i.test(langs) ? 'fa' : 'en')
+      const half = document.querySelector('.gw__half--' + pick)
+      if (half) {
+        half.classList.add('is-suggested')
+        const s = half.querySelector('.gw__suggested')
+        if (s) s.hidden = false
+      }
+      document.querySelectorAll('.gw__half').forEach(function (a) {
+        a.addEventListener('click', function () {
+          try {
+            localStorage.setItem('tm-lang', a.getAttribute('data-locale'))
+          } catch {
+            /* storage unavailable */
+          }
+        })
+      })
+    })()
+  </script>
 </BaseLayout>

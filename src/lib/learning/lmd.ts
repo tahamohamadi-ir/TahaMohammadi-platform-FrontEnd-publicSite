@@ -31,6 +31,14 @@ import {
   C_MIN,
   C_STEP,
 } from '../../learning/widgets/vectors-model'
+import {
+  eqText,
+  normalizeLines,
+  renderLinesSvg,
+  solveLines,
+  A_RANGE,
+  C_RANGE,
+} from '../../learning/widgets/lines-model'
 
 export interface LmdMedia {
   url: string
@@ -558,6 +566,7 @@ class Compiler {
     name: string,
     raw: Record<string, unknown>,
   ): string {
+    if (name === 'lines') return this.lines(node, raw)
     if (name !== 'vectors') {
       this.issue(
         node,
@@ -601,6 +610,41 @@ class Compiler {
       `<div class="lx-vectors__sliders" dir="ltr" hidden>${slider(0)}${slider(1)}</div>` +
       `<div class="lx-vectors__foot"><div class="lx-readout" dir="ltr">${readoutHtml(cfg, c)}</div><p class="lx-status${statusClass}" aria-live="polite">${esc(status)}</p></div>` +
       `</lx-vectors>`
+    )
+  }
+
+  private lines(node: MdNode, raw: Record<string, unknown>): string {
+    if (!raw || typeof raw !== 'object' || !raw.id) {
+      this.issue(node, 'widget-missing-id', 'widget needs an id')
+      return ''
+    }
+    this.widgets.add('lines')
+    const cfg = normalizeLines(raw)
+    const t = this.t
+    const [e1, e2] = cfg.eqs
+    const r = solveLines(cfg.eqs)
+    const status =
+      r.kind === 'one'
+        ? fmt(t.linesOne, { p: `(${num(r.x)}, ${num(r.y)})` })
+        : r.kind === 'none'
+          ? t.linesNone
+          : t.linesMany
+    const statusClass =
+      r.kind === 'one' ? ' is-ok' : r.kind === 'none' ? ' is-off' : ''
+    const slider = (
+      k: 'a' | 'c',
+      range: [number, number, number],
+      value: number,
+      label: string,
+    ) =>
+      `<div class="lx-slider"><label for="lx-${esc(cfg.id)}-${k}">${label}</label><input id="lx-${esc(cfg.id)}-${k}" data-k="${k}" type="range" min="${range[0]}" max="${range[1]}" step="${range[2]}" value="${value}"><output>${num(value)}</output></div>`
+    return (
+      `<lx-lines class="lx-vectors lx-lines" id="lx-${esc(cfg.id)}">` +
+      `<script type="application/json">${JSON.stringify(cfg)}</script>` +
+      `<div class="lx-vectors__plane" dir="ltr">${renderLinesSvg(cfg, `${eqText(e1)}; ${eqText(e2)}`)}</div>` +
+      `<div class="lx-vectors__sliders" dir="ltr" hidden>${slider('a', A_RANGE, e2[0], 'a₂')}${slider('c', C_RANGE, e2[2], 'c₂')}</div>` +
+      `<div class="lx-vectors__foot"><div class="lx-readout" dir="ltr"><span class="lx-l-key one"></span>${esc(eqText(e1))}&nbsp;&nbsp;<span class="lx-l-key two"></span>${esc(eqText(e2))}</div><p class="lx-status${statusClass}" aria-live="polite">${esc(status)}</p></div>` +
+      `</lx-lines>`
     )
   }
 

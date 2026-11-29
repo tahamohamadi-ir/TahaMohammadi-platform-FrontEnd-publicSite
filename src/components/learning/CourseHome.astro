@@ -1,7 +1,8 @@
 ---
-/** Course home: source, chapters and their lessons, local progress (Learning plan §6.2). */
+/** Course home: emblem header, chapters as cards, every lesson row clickable (Learning plan §6.2). */
 import { localePath, type Locale } from '../../lib/navigation'
 import { compileInlineLmd } from '../../lib/learning/lmd'
+import { courseEmblem } from '../../lib/learning/emblem'
 import { fmt, learningStrings, localNumber } from '../../lib/learning/strings'
 import type { CourseDetailOut } from '../../lib/teaching-content'
 import '../../styles/vendor/katex.css'
@@ -29,47 +30,106 @@ const source = [
 ]
   .filter(Boolean)
   .join(' · ')
+const cover = course.cover as { url?: string; alt?: string } | null | undefined
+const emblem = courseEmblem(
+  course.slug,
+  `${course.title} ${course.source_title ?? ''}`,
+  course.title,
+)
+const lessonTotal = chapters.reduce((n, ch) => n + ch.lessons.length, 0)
+const first = chapters[0]?.lessons[0]
+const number = (chPos: number, l: { position: number }) =>
+  chPos
+    ? `${localNumber(locale, chPos)}.${localNumber(locale, l.position + 1)}`
+    : localNumber(locale, l.position + 1)
 ---
 
 <div class="lx-wrap lx-course" data-lx-course={course.slug}>
   <header class="lx-course__head">
-    <nav class="lx-crumbs" aria-label="breadcrumb">
-      <a href={educationHref}>{locale === 'fa' ? 'آموزش' : 'Education'}</a>
-    </nav>
-    <h1 class="lx-course__title">{course.title}</h1>
-    {
-      course.description ? (
-        <p class="lx-course__desc">{course.description}</p>
-      ) : null
-    }
-    <p class="lx-meta" style="margin-block-start: var(--s3)">
-      {source ? <span dir="ltr">{source}</span> : null}
-      {course.institution ? <span>{course.institution}</span> : null}
-      {course.term ? <span>{course.term}</span> : null}
-    </p>
+    <div class="lx-course__intro">
+      <nav class="lx-crumbs" aria-label="breadcrumb">
+        <a href={educationHref}>{locale === 'fa' ? 'آموزش' : 'Education'}</a>
+      </nav>
+      <h1 class="lx-course__title">{course.title}</h1>
+      {
+        course.description ? (
+          <p class="lx-course__desc">{course.description}</p>
+        ) : null
+      }
+      <p class="lx-meta">
+        {source ? <span dir="ltr">{source}</span> : null}
+        {course.institution ? <span>{course.institution}</span> : null}
+        {course.term ? <span>{course.term}</span> : null}
+        {
+          lessonTotal ? (
+            <span>
+              {fmt(t.lessonsCount, { n: localNumber(locale, lessonTotal) })}
+            </span>
+          ) : null
+        }
+      </p>
+      {
+        first ? (
+          <a
+            class="lx-btn lx-btn--primary lx-course__start"
+            href={`${courseHref}lessons/${first.slug}/`}
+            data-lx-continue
+            data-continue-label={t.continue}
+          >
+            <span>{t.startCourse}</span>
+            <span class="lx-arrow" aria-hidden="true">
+              →
+            </span>
+          </a>
+        ) : null
+      }
+    </div>
+    <div class="lx-course__media">
+      {
+        cover?.url ? (
+          <img
+            src={cover.url}
+            alt={cover.alt ?? ''}
+            loading="eager"
+            decoding="async"
+          />
+        ) : (
+          <Fragment set:html={emblem} />
+        )
+      }
+    </div>
   </header>
 
   <div class="lx-chapters">
     {
       chapters.map((ch) => (
-        <section class="lx-chapter" id={ch.slug || 'lessons'}>
-          {ch.title ? (
-            <h2 class="lx-chapter__title">{ch.title}</h2>
-          ) : (
-            <h2 class="lx-chapter__title">{t.otherLessons}</h2>
-          )}
-          {ch.summary ? (
-            <div
-              class="lx-chapter__summary"
-              set:html={compileInlineLmd(ch.summary, { locale })}
-            />
-          ) : null}
+        <section
+          class="lx-chapter"
+          id={ch.slug || 'lessons'}
+          aria-labelledby={`ch-${ch.slug || 'other'}`}
+        >
+          <header class="lx-chapter__head">
+            {ch.slug ? (
+              <p class="lx-label">
+                {t.chapter} {localNumber(locale, ch.position)}
+              </p>
+            ) : null}
+            <h2 class="lx-chapter__title" id={`ch-${ch.slug || 'other'}`}>
+              {ch.title || t.otherLessons}
+            </h2>
+            {ch.summary ? (
+              <div
+                class="lx-chapter__summary"
+                set:html={compileInlineLmd(ch.summary, { locale })}
+              />
+            ) : null}
+          </header>
           <ol class="lx-lessons">
             {ch.lessons.map((l) => (
               <li data-lesson={l.slug}>
                 <a href={`${courseHref}lessons/${l.slug}/`}>
-                  <span class="n">{localNumber(locale, l.position)}</span>
-                  <span>
+                  <span class="n">{number(ch.slug ? ch.position : 0, l)}</span>
+                  <span class="lx-lessons__text">
                     <span class="t">{l.title}</span>
                     {l.summary ? <span class="s">{l.summary}</span> : null}
                   </span>
@@ -82,6 +142,9 @@ const source = [
                     ]
                       .filter(Boolean)
                       .join(' · ')}
+                  </span>
+                  <span class="lx-lessons__go lx-arrow" aria-hidden="true">
+                    →
                   </span>
                 </a>
               </li>
@@ -100,9 +163,20 @@ const source = [
   if (root) {
     const store = load()
     const course = root.dataset.lxCourse
-    root.querySelectorAll<HTMLElement>('[data-lesson]').forEach((li) => {
-      if (store.lessons[`${course}/${li.dataset.lesson}`]?.done)
-        li.classList.add('is-done')
+    const rows = [...root.querySelectorAll<HTMLElement>('[data-lesson]')]
+    let next: HTMLElement | undefined
+    rows.forEach((li) => {
+      const done = store.lessons[`${course}/${li.dataset.lesson}`]?.done
+      if (done) li.classList.add('is-done')
+      else next ??= li
     })
+    const cta = root.querySelector<HTMLAnchorElement>('[data-lx-continue]')
+    const link = next?.querySelector('a')
+    if (cta && link && next !== rows[0]) {
+      cta.href = link.href
+      const label = cta.querySelector('span')
+      if (label)
+        label.textContent = cta.dataset.continueLabel ?? label.textContent
+    }
   }
 </script>

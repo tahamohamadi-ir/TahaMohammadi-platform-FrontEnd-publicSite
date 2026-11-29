@@ -1,4 +1,13 @@
 @layer base {
+  /* Running text is justified in both languages; components that centre or
+   * align text set their own text-align, which wins over this base layer. */
+  main p,
+  main li {
+    text-align: justify;
+    text-justify: inter-word;
+    hyphens: auto;
+  }
+
   html {
     font-family: var(--font-body);
     color: var(--text);
