@@ -215,13 +215,6 @@
   .gw__signal svg {
     animation: gw-scroll 28s linear infinite;
   }
-  .gw__half > * {
-    animation: gw-rise 700ms var(--ease) both;
-    animation-delay: calc(var(--i) * 90ms + 120ms);
-  }
-  .gw__signal--base {
-    animation: gw-fade 1200ms var(--ease) 300ms both;
-  }
   .gw__node {
     animation: gw-pulse 2.6s ease-in-out infinite;
   }
@@ -229,17 +222,6 @@
 @keyframes gw-scroll {
   to {
     transform: translateX(-50%);
-  }
-}
-@keyframes gw-rise {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-}
-@keyframes gw-fade {
-  from {
-    opacity: 0;
   }
 }
 @keyframes gw-pulse {
