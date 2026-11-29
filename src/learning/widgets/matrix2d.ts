@@ -47,18 +47,27 @@ class LxMatrix2d extends HTMLElement {
     const ctl = document.createElement('div')
     ctl.className = 'lx-m2__ctl'
     ctl.innerHTML =
-      `<div class="lx-slider" dir="ltr"><label for="${this.id}-t">${t.m2t}</label><input id="${this.id}-t" type="range" min="0" max="1" step="0.05" value="1"><output>1</output></div>` +
-      (cfg.presets.length
-        ? `<div class="lx-m2__presets">${cfg.presets
-            .map(
-              (p, i) =>
-                `<button type="button" class="lx-btn" data-preset="${i}">${p.label}</button>`,
-            )
-            .join('')}</div>`
-        : '')
-    foot.before(ctl)
+      '<div class="lx-slider" dir="ltr"><label></label><input type="range" min="0" max="1" step="0.05" value="1"><output>1</output></div>'
     const tIn = ctl.querySelector<HTMLInputElement>('input')!
     const tOut = ctl.querySelector('output')!
+    const tLabel = ctl.querySelector('label')!
+    tIn.id = this.id + '-t'
+    tLabel.htmlFor = tIn.id
+    tLabel.textContent = t.m2t
+    if (cfg.presets.length) {
+      const presets = document.createElement('div')
+      presets.className = 'lx-m2__presets'
+      cfg.presets.forEach(({ label }, index) => {
+        const button = document.createElement('button')
+        button.type = 'button'
+        button.className = 'lx-btn'
+        button.dataset.preset = String(index)
+        button.textContent = label
+        presets.append(button)
+      })
+      ctl.append(presets)
+    }
+    foot.before(ctl)
 
     const render = () => {
       const m = lerpM(a, tt)
