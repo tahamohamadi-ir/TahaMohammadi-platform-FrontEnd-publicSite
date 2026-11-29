@@ -71,5 +71,5 @@ jobs:
           ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o StrictHostKeyChecking=yes \
             -o ServerAliveInterval=30 -o ServerAliveCountMax=10 \
             -p "$PROD_SSH_PORT" "$PROD_SSH_USER@$PROD_SSH_HOST" \
-            "COMPONENTS='$COMPONENTS' BACKEND_REF='$BACKEND_REF' ADMIN_REF='$ADMIN_REF' SEED_LEARNING='$SEED_LEARNING' bash -s" \
+            "COMPONENTS='$COMPONENTS' BACKEND_REF='$BACKEND_REF' ADMIN_REF='$ADMIN_REF' bash -s" \
             < deploy/deploy-platform.sh
