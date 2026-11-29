@@ -131,6 +131,7 @@ jobs:
             -f src/deploy/Dockerfile.prod \
             --build-arg PUBLIC_SITE_URL=https://tahamohamadi.ir \
             --build-arg PUBLIC_API_BASE_URL=https://tahamohamadi.ir \
+            --build-arg CONTENT_BUILD_ID="$(date -u +%Y%m%dT%H%M%SZ)" 
             -t "taha-web-prod:${release_id}" src
 
           # 3. Sync the fresh static build into the persistent volume the
