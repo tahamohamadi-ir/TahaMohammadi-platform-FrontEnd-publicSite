@@ -1,0 +1,40 @@
+{
+  "seo": {
+    "title": "Visual Political Communication Research",
+    "description": "Comparative study of Reformist and Principlist visual discourse in Iranian presidential campaigns from 1997 to 2017. Corpus of 80 images and 33 campaign films; 18 purposively selected discursive prototypes for intensive analysis. Methodology combined Barthesian visual semiotics, Laclau/Mouffe discourse theory, a structured codebook, Excel-based coding matrices, and intra-coder reliability checks.",
+    "image": null
+  },
+  "alternates": [
+    {
+      "locale": "fa",
+      "slug": "visual-political-communication",
+      "routeFamily": "research",
+      "courseSlug": null
+    }
+  ],
+  "relatedRecords": [],
+  "locale": "en",
+  "slug": "visual-political-communication",
+  "title": "Visual Political Communication Research",
+  "summary": "Comparative study of Reformist and Principlist visual discourse in Iranian presidential campaigns from 1997 to 2017. Corpus of 80 images and 33 campaign films; 18 purposively selected discursive prototypes for intensive analysis. Methodology combined Barthesian visual semiotics, Laclau/Mouffe discourse theory, a structured codebook, Excel-based coding matrices, and intra-coder reliability checks.",
+  "published_at": "2026-08-16T11:59:33.020Z",
+  "updated_at": "2026-08-17T11:59:33.136Z",
+  "motivation": "Comparative study of Reformist and Principlist visual discourse in Iranian presidential campaigns from 1997 to 2017.",
+  "problems": "",
+  "research_questions": "",
+  "methods": "Corpus of 80 images and 33 campaign films; 18 purposively selected discursive prototypes for intensive analysis. Methodology combined Barthesian visual semiotics, Laclau/Mouffe discourse theory, a structured codebook, Excel-based coding matrices, and intra-coder reliability checks.",
+  "future_directions": "",
+  "story": null,
+  "projects": [
+    {
+      "slug": "visual-political-communication",
+      "title": "Visual Political Communication Research"
+    }
+  ],
+  "publications": [
+    {
+      "slug": "visual-discourse-presidential-elections",
+      "title": "A Comparative Analysis of Reformist and Principlist Visual Discourses in Presidential Elections (1997–2017)"
+    }
+  ]
+}

@@ -1,0 +1,674 @@
+/**
+ * Lesson Markdown (LMD v1) → static HTML, at build time (Learning plan §4, P-L01).
+ *
+ * Markdown + GFM + LaTeX ($…$, $$…$$) + directives (remark-directive) + fenced
+ * YAML blocks (quiz, cards, widget, conceptmap). Raw HTML in the source is
+ * dropped. Math is rendered by KaTeX here, so pages need no math script.
+ * Interactive pieces are custom elements (`lx-*`) whose markup is complete and
+ * readable without JavaScript.
+ */
+import rehypeKatex from 'rehype-katex'
+import rehypeStringify from 'rehype-stringify'
+import remarkDirective from 'remark-directive'
+import remarkGfm from 'remark-gfm'
+import remarkMath from 'remark-math'
+import remarkParse from 'remark-parse'
+import remarkRehype from 'remark-rehype'
+import { unified } from 'unified'
+import { parse as parseYaml } from 'yaml'
+import type { Locale } from '../navigation'
+import { fmt, learningStrings, type LearningStrings } from './strings'
+import {
+  formula,
+  normalizeConfig,
+  readoutHtml,
+  reaches,
+  renderVectorsSvg,
+  targetOnSpan,
+  det,
+  num,
+  C_MAX,
+  C_MIN,
+  C_STEP,
+} from '../../learning/widgets/vectors-model'
+
+export interface LmdMedia {
+  url: string
+  alt?: string
+  altFa?: string
+  altEn?: string
+}
+
+export interface LmdContext {
+  locale: Locale
+  glossaryHref?: string
+  glossary?: Record<string, { term: string; definition: string }>
+  media?: Record<string, LmdMedia>
+}
+
+export interface LmdIssue {
+  line: number
+  code: string
+  message: string
+}
+
+export interface LmdStep {
+  id: string
+  title: string
+  titleHtml: string
+  html: string
+  stageHtml: string
+  core: boolean
+}
+
+export interface QuizSpec {
+  id: string
+  type: string
+  points: number
+  tags: string[]
+}
+
+export interface CardSpec {
+  id: string
+  kind: string
+}
+
+export interface LmdResult {
+  introHtml: string
+  steps: LmdStep[]
+  quizzes: QuizSpec[]
+  cards: CardSpec[]
+  widgets: string[]
+  issues: LmdIssue[]
+}
+
+interface MdNode {
+  type: string
+  children?: MdNode[]
+  name?: string
+  attributes?: Record<string, string | null | undefined> | null
+  value?: string
+  lang?: string | null
+  meta?: string | null
+  depth?: number
+  ordered?: boolean
+  data?: Record<string, unknown>
+  position?: { start: { line: number } }
+}
+
+const BOXES = new Set([
+  'intuition',
+  'definition',
+  'theorem',
+  'example',
+  'pitfall',
+  'note',
+  'summary',
+  'xray',
+  'exercise',
+  'feynman',
+])
+const NON_CORE = new Set(['intuition', 'example', 'note', 'proof', 'depth'])
+const ICON: Record<string, string> = {
+  intuition: 'int',
+  definition: 'def',
+  theorem: 'rule',
+  example: 'ex',
+  pitfall: 'pit',
+  note: 'ex',
+  summary: 'sum',
+  xray: 'sum',
+  exercise: 'task',
+  feynman: 'int',
+}
+const KATEX_MACROS = {
+  '\\R': '\\mathbb{R}',
+  '\\rank': '\\operatorname{rank}',
+  '\\nullity': '\\operatorname{nullity}',
+  '\\proj': '\\operatorname{proj}',
+}
+
+const parser = unified()
+  .use(remarkParse)
+  .use(remarkGfm)
+  .use(remarkMath)
+  .use(remarkDirective)
+const toHtml = unified()
+  .use(remarkRehype)
+  .use(rehypeKatex, {
+    macros: KATEX_MACROS,
+    throwOnError: false,
+    strict: false,
+  })
+  .use(rehypeStringify)
+
+const esc = (s: string) =>
+  s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+
+function plainText(nodes: MdNode[] | undefined): string {
+  return (nodes ?? [])
+    .map((n) => (n.value ?? '') + plainText(n.children))
+    .join('')
+    .trim()
+}
+
+function line(node: MdNode, offset: number): number {
+  return (node.position?.start.line ?? 1) + offset
+}
+
+class Compiler {
+  readonly t: LearningStrings
+  readonly issues: LmdIssue[] = []
+  readonly quizzes: QuizSpec[] = []
+  readonly cards: CardSpec[] = []
+  readonly widgets = new Set<string>()
+  private slots: string[] = []
+
+  constructor(
+    readonly ctx: LmdContext,
+    private readonly lineOffset = 0,
+  ) {
+    this.t = learningStrings[ctx.locale]
+  }
+
+  issue(node: MdNode, code: string, message: string) {
+    this.issues.push({ line: line(node, this.lineOffset), code, message })
+  }
+
+  /** Render a list of top-level mdast nodes to HTML. */
+  render(children: MdNode[]): string {
+    this.slots = []
+    const root: MdNode = {
+      type: 'root',
+      children: children
+        .map((c) => this.transform(c))
+        .filter(Boolean) as MdNode[],
+    }
+    const hast = toHtml.runSync(root as never)
+    const html = String(toHtml.stringify(hast as never))
+    return html.replace(
+      /<lx-slot data-slot="(\d+)"><\/lx-slot>/g,
+      (_, i: string) => this.slots[Number(i)] ?? '',
+    )
+  }
+
+  /** Inline LMD (quiz prompts, choices, card text) → HTML without the wrapping <p>. */
+  inline(text: string): string {
+    const tree = parser.parse(String(text ?? '')) as MdNode
+    const saved = this.slots
+    const html = this.render(tree.children ?? [])
+    this.slots = saved
+    const m = html.match(/^<p>([\s\S]*)<\/p>$/)
+    return m ? m[1] : html
+  }
+
+  private slot(html: string): MdNode {
+    this.slots.push(html)
+    return {
+      type: 'lxSlot',
+      data: {
+        hName: 'lx-slot',
+        hProperties: { dataSlot: String(this.slots.length - 1) },
+      },
+    }
+  }
+
+  private icon(name: string): MdNode {
+    return {
+      type: 'lxIcon',
+      data: {
+        hName: 'svg',
+        hProperties: {
+          className: ['lx-icon'],
+          ariaHidden: 'true',
+          viewBox: '0 0 14 14',
+        },
+        hChildren: [
+          {
+            type: 'element',
+            tagName: 'use',
+            properties: { href: `#lx-i-${ICON[name] ?? 'ex'}` },
+            children: [],
+          },
+        ],
+      },
+    }
+  }
+
+  private takeLabel(node: MdNode): MdNode[] | null {
+    const first = node.children?.[0]
+    if (first && first.type === 'paragraph' && first.data?.directiveLabel) {
+      node.children = node.children!.slice(1)
+      return first.children ?? []
+    }
+    return null
+  }
+
+  transform(node: MdNode): MdNode | null {
+    switch (node.type) {
+      case 'containerDirective':
+        return this.container(node)
+      case 'leafDirective':
+        return this.leaf(node)
+      case 'textDirective':
+        return this.textDirective(node)
+      case 'code':
+        return this.fence(node)
+      case 'html':
+        return null
+      case 'heading':
+        if (node.depth === 1) {
+          this.issue(node, 'heading-h1', 'use ## for steps')
+          node.depth = 2
+        }
+        break
+    }
+    if (node.children)
+      node.children = node.children
+        .map((c) => this.transform(c))
+        .filter(Boolean) as MdNode[]
+    return node
+  }
+
+  private container(node: MdNode): MdNode {
+    const name = node.name ?? ''
+    const label = this.takeLabel(node)
+    node.children = (node.children ?? [])
+      .map((c) => this.transform(c))
+      .filter(Boolean) as MdNode[]
+    const t = this.t as unknown as Record<string, string>
+
+    if (name === 'solution' || name === 'proof' || name === 'hint') {
+      const ordered =
+        node.children.length === 1 &&
+        node.children[0].type === 'list' &&
+        node.children[0].ordered
+      if (ordered)
+        node.children[0].data = { hProperties: { className: ['lx-steps'] } }
+      const summary = label ? plainText(label) : t[name]
+      node.data = {
+        hName: 'details',
+        hProperties: {
+          className: [`lx-${name}`],
+          ...(ordered ? { dataSteps: '1' } : {}),
+        },
+      }
+      node.children.unshift({
+        type: 'lxSummary',
+        data: {
+          hName: 'summary',
+          hChildren: [{ type: 'text', value: summary }],
+        },
+      })
+      return node
+    }
+    if (name === 'depth') {
+      node.data = {
+        hName: 'lx-depth',
+        hProperties: { className: ['lx-depth'], dataCore: '0' },
+      }
+      return node
+    }
+    if (name === 'level') {
+      const text = label ? plainText(label) : ''
+      node.data = {
+        hName: 'section',
+        hProperties: { className: ['lx-depth__panel'], dataLabel: text },
+      }
+      node.children.unshift({
+        type: 'paragraph',
+        data: { hProperties: { className: ['lx-depth__label'] } },
+        children: [{ type: 'text', value: text }],
+      })
+      return node
+    }
+    if (!BOXES.has(name)) {
+      if (name !== 'stage')
+        this.issue(node, 'unknown-directive', `unknown box ':::${name}'`)
+      node.data = { hName: 'div', hProperties: { className: ['lx-box'] } }
+      return node
+    }
+    node.data = {
+      hName: 'aside',
+      hProperties: {
+        className: ['lx-box', `lx-box--${name}`],
+        dataCore: NON_CORE.has(name) ? '0' : '1',
+      },
+    }
+    node.children.unshift({
+      type: 'paragraph',
+      data: { hProperties: { className: ['lx-box__label'] } },
+      children: [
+        this.icon(name),
+        ...(label ?? [{ type: 'text', value: t[name] ?? name }]),
+      ],
+    })
+    return node
+  }
+
+  private leaf(node: MdNode): MdNode | null {
+    if (node.name !== 'figure') {
+      this.issue(node, 'unknown-directive', `unknown block '::${node.name}'`)
+      return null
+    }
+    const attrs = node.attributes ?? {}
+    const media = attrs.media
+      ? this.ctx.media?.[String(attrs.media)]
+      : undefined
+    if (!media) {
+      this.issue(
+        node,
+        'media-missing',
+        `media ${attrs.media ?? '(none)'} is not available`,
+      )
+      return null
+    }
+    const alt =
+      attrs.alt ??
+      (this.ctx.locale === 'fa' ? media.altFa : media.altEn) ??
+      media.alt ??
+      ''
+    const caption = attrs.caption ?? ''
+    return this.slot(
+      `<figure class="lx-figure"><img src="${esc(media.url)}" alt="${esc(alt)}" loading="lazy" decoding="async">${
+        caption ? `<figcaption>${this.inline(caption)}</figcaption>` : ''
+      }</figure>`,
+    )
+  }
+
+  private textDirective(node: MdNode): MdNode {
+    node.children = (node.children ?? [])
+      .map((c) => this.transform(c))
+      .filter(Boolean) as MdNode[]
+    if (node.name === 'en') {
+      node.data = { hName: 'bdi', hProperties: { lang: 'en', dir: 'ltr' } }
+    } else if (node.name === 'term') {
+      const id =
+        node.attributes?.id ||
+        plainText(node.children).toLowerCase().replace(/\s+/g, '-')
+      const entry = this.ctx.glossary?.[id]
+      node.data = {
+        hName: 'a',
+        hProperties: {
+          className: ['lx-term'],
+          href: `${this.ctx.glossaryHref ?? ''}#${id}`,
+          ...(entry ? { title: entry.definition.replace(/\$/g, '') } : {}),
+        },
+      }
+    } else {
+      this.issue(
+        node,
+        'unknown-directive',
+        `unknown inline ':${node.name}[...]'`,
+      )
+      node.data = { hName: 'span' }
+    }
+    return node
+  }
+
+  private fence(node: MdNode): MdNode {
+    const lang = (node.lang ?? '').toLowerCase()
+    if (!['quiz', 'cards', 'widget', 'conceptmap'].includes(lang)) return node
+    let data: unknown
+    try {
+      data = parseYaml(node.value ?? '')
+    } catch (err) {
+      this.issue(node, 'yaml-error', (err as Error).message.split('\n')[0])
+      return this.slot('')
+    }
+    if (lang === 'quiz')
+      return this.slot(this.quiz(node, data as Record<string, unknown>))
+    if (lang === 'cards') return this.slot(this.cardList(node, data))
+    if (lang === 'widget')
+      return this.slot(
+        this.widget(
+          node,
+          (node.meta ?? '').trim().split(/\s+/)[0],
+          data as Record<string, unknown>,
+        ),
+      )
+    return this.slot(this.conceptmap(data as Record<string, unknown>))
+  }
+
+  private quiz(node: MdNode, q: Record<string, unknown>): string {
+    if (!q || typeof q !== 'object' || !q.id || !q.type || !q.prompt) {
+      this.issue(node, 'quiz-missing-field', 'quiz needs id, type and prompt')
+      return ''
+    }
+    const id = String(q.id)
+    const type = String(q.type)
+    const t = this.t
+    this.quizzes.push({
+      id,
+      type,
+      points: typeof q.points === 'number' ? q.points : 1,
+      tags: Array.isArray(q.tags) ? q.tags.map(String) : [],
+    })
+    this.widgets.add('quiz')
+    const domId = `lx-${id}`
+    const choices = Array.isArray(q.choices)
+      ? q.choices.map((c) => this.inline(String(c)))
+      : []
+    let body = ''
+    let answerText = ''
+    if (type === 'mcq' || type === 'multi' || type === 'tf') {
+      const opts =
+        type === 'tf' && !choices.length
+          ? [this.t.tfTrue, this.t.tfFalse]
+          : choices
+      const input = type === 'multi' ? 'checkbox' : 'radio'
+      body = `<div class="lx-choices">${opts
+        .map(
+          (c, i) =>
+            `<label class="lx-choice"><input type="${input}" name="${domId}" value="${i}"><span>${c}</span></label>`,
+        )
+        .join('')}</div>`
+      const answers = Array.isArray(q.answer) ? q.answer : [q.answer]
+      answerText = answers.map((a) => opts[Number(a)] ?? '').join('، ')
+    } else if (type === 'numeric' || type === 'vector' || type === 'matrix') {
+      const expected = Array.isArray(q.answer) ? q.answer.flat() : [q.answer]
+      const labels = Array.isArray(q.labels)
+        ? q.labels.map(String)
+        : expected.map((_, i) => (expected.length > 1 ? `x${i + 1}` : ''))
+      body = `<div class="lx-fields">${expected
+        .map(
+          (_, i) =>
+            `<span class="lx-field">${labels[i] ? `<label for="${domId}-${i}">${esc(labels[i])} =</label>` : ''}<input id="${domId}-${i}" inputmode="decimal" autocomplete="off" dir="ltr"${labels[i] ? '' : ` aria-label="${esc(t.answer)}"`}></span>`,
+        )
+        .join('')}</div>`
+      answerText = expected
+        .map(
+          (v, i) =>
+            `${labels[i] ? `${esc(labels[i])} = ` : ''}${esc(String(v))}`,
+        )
+        .join('، ')
+    } else if (type === 'text') {
+      body = `<textarea class="lx-textarea" rows="4" aria-label="${esc(t.answer)}"></textarea>`
+      answerText = this.inline(String(q.model_answer ?? ''))
+    } else {
+      this.issue(
+        node,
+        'quiz-bad-type',
+        `quiz type '${type}' is not rendered yet`,
+      )
+    }
+    const config = {
+      type,
+      answer: q.answer,
+      tol: typeof q.tol === 'number' ? q.tol : 1e-9,
+      drawOn: q.draw_on ? `lx-${String(q.draw_on)}` : '',
+      explain: q.explain ? this.inline(String(q.explain)) : '',
+      hint: q.hint ? this.inline(String(q.hint)) : '',
+    }
+    const explain = config.explain ? `<p>${config.explain}</p>` : ''
+    return (
+      `<lx-quiz class="lx-quiz" id="${domId}" data-type="${esc(type)}">` +
+      `<script type="application/json">${JSON.stringify(config).replace(/</g, '\\u003c')}</script>` +
+      `<p class="lx-quiz__q">${this.inline(String(q.prompt))}</p>${body}` +
+      `<div class="lx-quiz__row" hidden><button type="button" class="lx-btn lx-btn--primary" data-check>${esc(t.check)}</button></div>` +
+      `<p class="lx-feedback" aria-live="polite"></p>` +
+      (config.hint
+        ? `<p class="lx-quiz__hint" hidden>${config.hint}</p>`
+        : '') +
+      `<details class="lx-reveal"><summary>${esc(t.answer)}</summary><p>${answerText}</p>${explain}</details>` +
+      `</lx-quiz>`
+    )
+  }
+
+  private cardList(node: MdNode, data: unknown): string {
+    if (!Array.isArray(data)) {
+      this.issue(node, 'yaml-error', 'cards must be a list')
+      return ''
+    }
+    const t = this.t
+    const kindLabel: Record<string, string> = {
+      why: t.cardWhy,
+      cloze: t.cardCloze,
+      apply: t.cardApply,
+    }
+    this.widgets.add('cards')
+    const items = data
+      .filter(
+        (c): c is Record<string, unknown> =>
+          !!c && typeof c === 'object' && !!(c as Record<string, unknown>).id,
+      )
+      .map((c) => {
+        const id = String(c.id)
+        const kind = String(c.kind ?? 'why')
+        this.cards.push({ id, kind })
+        const q = String(c.q ?? '')
+        const cloze = q.match(/\{\{(.+?)\}\}/)
+        const qHtml = this.inline(q.replace(/\{\{(.+?)\}\}/g, '____'))
+        const aHtml = c.a ? this.inline(String(c.a)) : esc(cloze?.[1] ?? '')
+        return (
+          `<article class="lx-card" data-card="${esc(id)}"><p class="lx-card__kind">${esc(kindLabel[kind] ?? kind)}</p>` +
+          `<p class="lx-card__q">${qHtml}</p><details class="lx-card__a"><summary>${esc(t.show)}</summary><p>${aHtml}</p></details></article>`
+        )
+      })
+      .join('')
+    return `<lx-cards class="lx-cards"><h3 class="lx-cards__title">${esc(t.cardsTitle)}</h3><div class="lx-cards__grid">${items}</div></lx-cards>`
+  }
+
+  private widget(
+    node: MdNode,
+    name: string,
+    raw: Record<string, unknown>,
+  ): string {
+    if (name !== 'vectors') {
+      this.issue(
+        node,
+        'unknown-widget',
+        `widget '${name}' is not available yet`,
+      )
+      return ''
+    }
+    if (!raw || typeof raw !== 'object' || !raw.id) {
+      this.issue(node, 'widget-missing-id', 'widget needs an id')
+      return ''
+    }
+    this.widgets.add('vectors')
+    const cfg = normalizeConfig(raw)
+    const c = cfg.c ?? [1, 1]
+    const t = this.t
+    const label = `${formula(c)} = (${
+      readoutHtml(cfg, c)
+        .replace(/<[^>]+>/g, '')
+        .split('= ')[1] ?? ''
+    }`
+    let status = det(cfg) ? t.dragHint : t.parallel
+    let statusClass = ''
+    if (cfg.target) {
+      const w = `w (${num(cfg.target[0])}, ${num(cfg.target[1])})`
+      if (!targetOnSpan(cfg)) {
+        status = fmt(t.offLine, { w })
+        statusClass = ' is-off'
+      } else if (reaches(cfg, c)) {
+        status = fmt(t.reached, { f: `w = ${formula(c)}` })
+        statusClass = ' is-ok'
+      } else status = fmt(t.notYet, { w })
+    }
+    const slider = (k: number) =>
+      `<div class="lx-slider"><label for="lx-${esc(cfg.id)}-c${k + 1}">c${k === 0 ? '₁' : '₂'}</label><input id="lx-${esc(cfg.id)}-c${k + 1}" type="range" min="${C_MIN}" max="${C_MAX}" step="${C_STEP}" value="${c[k]}"><output>${num(c[k])}</output></div>`
+    return (
+      `<lx-vectors class="lx-vectors" id="lx-${esc(cfg.id)}">` +
+      `<script type="application/json">${JSON.stringify(cfg)}</script>` +
+      `<div class="lx-vectors__head"><span class="lx-vectors__legend" dir="ltr"><span><i></i>u</span><span><i class="dash"></i>v</span><span><i class="acc"></i>${esc(t.result)}</span>${cfg.target ? '<span><i class="flag"></i>w</span>' : ''}</span></div>` +
+      `<div class="lx-vectors__plane" dir="ltr">${renderVectorsSvg(cfg, c, label)}</div>` +
+      `<div class="lx-vectors__sliders" dir="ltr" hidden>${slider(0)}${slider(1)}</div>` +
+      `<div class="lx-vectors__foot"><div class="lx-readout" dir="ltr">${readoutHtml(cfg, c)}</div><p class="lx-status${statusClass}" aria-live="polite">${esc(status)}</p></div>` +
+      `</lx-vectors>`
+    )
+  }
+
+  private conceptmap(data: Record<string, unknown>): string {
+    const nodes = Array.isArray(data?.nodes)
+      ? (data.nodes as Record<string, unknown>[])
+      : []
+    const edges = Array.isArray(data?.edges) ? (data.edges as unknown[][]) : []
+    const label = new Map(
+      nodes.map((n) => [String(n.id), String(n.label ?? n.id)]),
+    )
+    return `<figure class="lx-conceptmap"><ul>${edges
+      .map(
+        (e) =>
+          `<li>${this.inline(label.get(String(e[0])) ?? '')} <span aria-hidden="true">→</span> ${this.inline(label.get(String(e[1])) ?? '')}</li>`,
+      )
+      .join('')}</ul></figure>`
+  }
+}
+
+/** Compile one lesson's LMD into steps (split at `##`) and an optional intro. */
+export function compileLmd(source: string, ctx: LmdContext): LmdResult {
+  const c = new Compiler(ctx)
+  const tree = parser.parse(source ?? '') as MdNode
+  const intro: MdNode[] = []
+  const raw: { heading: MdNode; nodes: MdNode[] }[] = []
+  for (const node of tree.children ?? []) {
+    if (node.type === 'heading' && (node.depth === 2 || node.depth === 1))
+      raw.push({ heading: node, nodes: [] })
+    else if (raw.length) raw[raw.length - 1].nodes.push(node)
+    else intro.push(node)
+  }
+  const steps = raw.map(({ heading, nodes }, i) => {
+    const stage = nodes.filter(
+      (n) => n.type === 'containerDirective' && n.name === 'stage',
+    )
+    const body = nodes.filter((n) => !stage.includes(n))
+    const core = body.some(
+      (n) =>
+        !(
+          n.type === 'containerDirective' &&
+          (NON_CORE.has(n.name ?? '') || n.name === 'depth')
+        ),
+    )
+    return {
+      id: `step-${i + 1}`,
+      title: plainText(heading.children),
+      titleHtml: c.render(heading.children ?? []).replace(/^<p>|<\/p>$/g, ''),
+      html: c.render(body),
+      stageHtml: stage.length
+        ? c.render(stage.flatMap((s) => s.children ?? []))
+        : '',
+      core,
+    }
+  })
+  return {
+    introHtml: intro.length ? c.render(intro) : '',
+    steps,
+    quizzes: c.quizzes,
+    cards: c.cards,
+    widgets: [...c.widgets],
+    issues: c.issues,
+  }
+}
+
+/** Short inline LMD (chapter summaries, glossary definitions). */
+export function compileInlineLmd(source: string, ctx: LmdContext): string {
+  const c = new Compiler(ctx)
+  const tree = parser.parse(source ?? '') as MdNode
+  return c.render(tree.children ?? [])
+}

@@ -1,0 +1,39 @@
+---
+import SectionHead from './SectionHead.astro'
+import { fetchPublicSiteSettings } from '../../lib/site-settings-content'
+import { safeHref, str } from '../../lib/pages-content'
+interface Props {
+  settings: Record<string, unknown>
+}
+const { settings } = Astro.props
+const contact = (await fetchPublicSiteSettings())?.contact
+const links = [
+  contact?.email && { label: contact.email, href: `mailto:${contact.email}` },
+  contact?.linkedin && {
+    label: contact.linkedin,
+    href: safeHref(contact.linkedin),
+  },
+  contact?.orcid && { label: contact.orcid, href: safeHref(contact.orcid) },
+  contact?.location && { label: contact.location, href: '' },
+].filter(Boolean) as { label: string; href: string }[]
+---
+
+{
+  links.length > 0 && (
+    <section class="pg-section">
+      <div class="pg-container">
+        <SectionHead
+          heading={str(settings.heading)}
+          lead={str(settings.lead)}
+        />
+        <ul class="pg-links">
+          {links.map((link) => (
+            <li>
+              {link.href ? <a href={link.href}>{link.label}</a> : link.label}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}

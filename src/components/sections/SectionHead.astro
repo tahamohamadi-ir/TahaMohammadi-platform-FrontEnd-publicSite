@@ -1,0 +1,28 @@
+---
+import { safeHref, str } from '../../lib/pages-content'
+interface Props {
+  heading?: string
+  lead?: string
+  moreLabel?: string
+  moreUrl?: string
+}
+const { heading = '', lead = '', moreLabel = '', moreUrl = '' } = Astro.props
+const href = safeHref(moreUrl)
+---
+
+{
+  (heading || lead) && (
+    <div class="pg-section__head">
+      {heading && <h2 class="pg-section__title">{heading}</h2>}
+      {href && str(moreLabel) && (
+        <a class="pg-section__more" href={href}>
+          {moreLabel}{' '}
+          <span class="pg-arrow" aria-hidden="true">
+            →
+          </span>
+        </a>
+      )}
+      {lead && <p class="pg-section__lead">{lead}</p>}
+    </div>
+  )
+}

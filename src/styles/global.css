@@ -5,6 +5,13 @@
 @import './utilities.css';
 
 @theme inline {
+  --color-bg: var(--bg);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-accent-ink: var(--accent-ink);
+  --color-flag: var(--flag);
   --color-canvas: var(--color-canvas);
   --color-surface: var(--color-surface);
   --color-surface-muted: var(--color-surface-muted);

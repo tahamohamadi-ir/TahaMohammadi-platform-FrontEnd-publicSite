@@ -1,0 +1,48 @@
+{
+  "seo": {
+    "title": "Visual Political Communication Research",
+    "description": "Comparative study of Reformist and Principlist visual discourse in Iranian presidential campaigns from 1997 to 2017.",
+    "image": null
+  },
+  "alternates": [],
+  "relatedRecords": [],
+  "locale": "en",
+  "slug": "visual-political-communication",
+  "title": "Visual Political Communication Research",
+  "project_type": "research",
+  "objective": "Comparative study of Reformist and Principlist visual discourse in Iranian presidential campaigns from 1997 to 2017.",
+  "license": "all-rights-reserved",
+  "code_availability": "not_applicable",
+  "data_availability": "not_applicable",
+  "demo_availability": "not_applicable",
+  "published_at": "2026-08-16T11:59:33.020Z",
+  "updated_at": "2026-08-17T11:59:33.301Z",
+  "has_case_study": false,
+  "case_study_depth": null,
+  "methods_summary": "Methodology combined Barthesian visual semiotics, Laclau/Mouffe discourse theory, a structured codebook, Excel-based coding matrices, and intra-coder reliability checks.",
+  "role": "",
+  "start_date": null,
+  "end_date": null,
+  "code_url": "",
+  "data_url": "",
+  "demo_url": "",
+  "story": null,
+  "topics": [
+    {
+      "slug": "visual-political-communication",
+      "title": "Visual Political Communication Research"
+    }
+  ],
+  "publications": [
+    {
+      "slug": "visual-discourse-presidential-elections",
+      "title": "A Comparative Analysis of Reformist and Principlist Visual Discourses in Presidential Elections (1997–2017)"
+    }
+  ],
+  "evidence": [],
+  "collaborators": [],
+  "funding": [],
+  "case_study": null,
+  "diagrams": [],
+  "screenshots": []
+}

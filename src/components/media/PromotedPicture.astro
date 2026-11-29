@@ -41,6 +41,7 @@ const resolvedFetchPriority = fetchPriority ?? media.transform.fetchPriority
   alt={alt}
   widths={[...media.transform.widths]}
   formats={[...media.transform.formats]}
+  fallbackFormat="webp"
   sizes={media.transform.sizes}
   fit={media.transform.fit}
   loading={resolvedLoading}

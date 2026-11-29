@@ -2,7 +2,7 @@
   "synthetic": true,
   "description": "PU-SYNC-graph synthetic contract fixture for GET /api/v1/records/{locale}/resolve. Contains purely synthetic records for testing contract shapes and ordering; no real profile claims.",
   "contractSection": "I04",
-  "sourceOpenApiSha256": "bead273e13a6296030e3255b4a527e956cac8c09ccfff6b2c056df61bbf42139",
+  "sourceOpenApiSha256": "d5ab05c2b586577de0766086f75dba5fd2f4969c79d24454e13c4ce3b1a079ed",
   "scenarios": {
     "resolveBatchSuccess": {
       "description": "200 OK batch resolution with multiple content families, preserved request order, and unresolved items.",

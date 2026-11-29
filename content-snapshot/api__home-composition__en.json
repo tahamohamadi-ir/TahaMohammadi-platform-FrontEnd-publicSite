@@ -1,0 +1,37 @@
+{
+  "revision": "2026-09-09T18:20:13.901122+00:00",
+  "modules": [
+    {
+      "key": "identity",
+      "order": 0
+    },
+    {
+      "key": "graph",
+      "order": 1
+    },
+    {
+      "key": "research-fit",
+      "order": 2
+    },
+    {
+      "key": "journey",
+      "order": 3
+    },
+    {
+      "key": "projects",
+      "order": 4
+    },
+    {
+      "key": "publications",
+      "order": 5
+    },
+    {
+      "key": "previews",
+      "order": 6
+    },
+    {
+      "key": "cta",
+      "order": 7
+    }
+  ]
+}

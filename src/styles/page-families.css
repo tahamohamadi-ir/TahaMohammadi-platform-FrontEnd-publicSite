@@ -5628,3 +5628,13 @@ html[data-theme='dark'] .creative-page--detail-shell {
     flex-wrap: nowrap;
   }
 }
+
+/* v4: typographic family hero — no decorative media. */
+.pf-index-hero {
+  grid-template-columns: minmax(0, 1fr);
+  padding-block: clamp(2rem, 6vw, 4.5rem) clamp(1rem, 3vw, 2rem);
+  border-block-end: 1px solid var(--line);
+}
+.pf-index-hero__lead.ui-section-lead {
+  max-inline-size: 44rem;
+}

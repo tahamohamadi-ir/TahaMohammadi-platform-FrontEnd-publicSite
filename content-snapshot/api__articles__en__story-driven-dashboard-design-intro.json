@@ -1,0 +1,23 @@
+{
+  "seo": {
+    "title": "Story-Driven Dashboard Design: From KPI Panels to Narrative Decisions",
+    "description": "A design-science framework for transforming static KPI panels into narrative decision-support systems — applied in national public-administration dashboard programmes.",
+    "image": null
+  },
+  "alternates": [],
+  "relatedRecords": [],
+  "locale": "en",
+  "slug": "story-driven-dashboard-design-intro",
+  "title": "Story-Driven Dashboard Design: From KPI Panels to Narrative Decisions",
+  "excerpt": "A design-science framework for transforming static KPI panels into narrative decision-support systems — applied in national public-administration dashboard programmes.",
+  "license": "cc-by-nc-4",
+  "reading_time_minutes": 1,
+  "published_at": "2026-08-16T13:18:19.026Z",
+  "updated_at": "2026-08-17T13:18:19.134Z",
+  "topic_tags": [],
+  "series": [],
+  "featured_image": null,
+  "body": "<p>Design-science framework for transforming static KPI panels into narrative decision-support systems. Integrates data storytelling, DIKW, SMART/GQM/GQMD, data architecture, visual perception, cognitive load, HCI, interaction, evaluation, training, governance, and AI-enhanced analytics.</p><p>Applied in a national public-administration case with nine organizational dashboard suites.</p>",
+  "accessibility_notes": "",
+  "story": null
+}

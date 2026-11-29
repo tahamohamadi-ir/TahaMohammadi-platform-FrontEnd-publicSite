@@ -872,6 +872,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pages/{locale}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Published pages of a locale
+         * @description Fail-closed: 404 for an unknown locale; drafts never appear.
+         */
+        get: operations["apps_api_api_list_pages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pages/{locale}/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One published page as ordered sections
+         * @description Fail-closed: 404 unless the page exists, matches the locale and is published.
+         */
+        get: operations["apps_api_api_get_page"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/records/{locale}/resolve": {
         parameters: {
             query?: never;
@@ -1145,6 +1185,40 @@ export interface components {
             trade_offs: string;
         };
         /**
+         * ChapterOut
+         * @description Course chapter with its published lessons (Learning plan B-L03).
+         */
+        ChapterOut: {
+            /** Lessons */
+            lessons?: components["schemas"]["LessonCardOut"][];
+            /**
+             * Position
+             * @default 0
+             */
+            position: number;
+            /** Slug */
+            slug: string;
+            /**
+             * Source Ref
+             * @default
+             */
+            source_ref: string;
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
+            /** Title */
+            title: string;
+        };
+        /** ChapterRefOut */
+        ChapterRefOut: {
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+        };
+        /**
          * CollaboratorOut
          * @description Approved collaborator credit only.
          */
@@ -1226,8 +1300,20 @@ export interface components {
             availability: string;
             /** Body */
             body: string;
+            /**
+             * Chapter Count
+             * @default 0
+             */
+            chapter_count: number;
+            /** Chapters */
+            chapters?: components["schemas"]["ChapterOut"][];
             /** Course Format */
             course_format: string;
+            /**
+             * Course Kind
+             * @default teaching
+             */
+            course_kind: string;
             /** Course Language */
             course_language: string;
             /** Cover */
@@ -1236,8 +1322,20 @@ export interface components {
             } | null;
             /** Description */
             description: string;
+            /** Glossary */
+            glossary?: components["schemas"]["GlossaryTermOut"][];
+            /**
+             * Institution
+             * @default
+             */
+            institution: string;
             /** Last Updated */
             last_updated: string | null;
+            /**
+             * Lesson Count
+             * @default 0
+             */
+            lesson_count: number;
             /** Level */
             level: string;
             /** License */
@@ -1255,7 +1353,27 @@ export interface components {
             seo?: components["schemas"]["PublicSeoOut"] | null;
             /** Slug */
             slug: string;
+            /**
+             * Source Authors
+             * @default
+             */
+            source_authors: string;
+            /**
+             * Source Edition
+             * @default
+             */
+            source_edition: string;
+            /**
+             * Source Title
+             * @default
+             */
+            source_title: string;
             story?: components["schemas"]["StoryDocumentOut"] | null;
+            /**
+             * Term
+             * @default
+             */
+            term: string;
             /** Title */
             title: string;
             /** Updated At */
@@ -1265,14 +1383,34 @@ export interface components {
         CourseListOut: {
             /** Availability */
             availability: string;
+            /**
+             * Chapter Count
+             * @default 0
+             */
+            chapter_count: number;
             /** Course Format */
             course_format: string;
+            /**
+             * Course Kind
+             * @default teaching
+             */
+            course_kind: string;
             /** Course Language */
             course_language: string;
             /** Description */
             description: string;
+            /**
+             * Institution
+             * @default
+             */
+            institution: string;
             /** Last Updated */
             last_updated: string | null;
+            /**
+             * Lesson Count
+             * @default 0
+             */
+            lesson_count: number;
             /** Level */
             level: string;
             /** License */
@@ -1283,6 +1421,26 @@ export interface components {
             published_at: string | null;
             /** Slug */
             slug: string;
+            /**
+             * Source Authors
+             * @default
+             */
+            source_authors: string;
+            /**
+             * Source Edition
+             * @default
+             */
+            source_edition: string;
+            /**
+             * Source Title
+             * @default
+             */
+            source_title: string;
+            /**
+             * Term
+             * @default
+             */
+            term: string;
             /** Title */
             title: string;
             /** Updated At */
@@ -1541,6 +1699,23 @@ export interface components {
             /** Url */
             url: string;
         };
+        /** GlossaryTermOut */
+        GlossaryTermOut: {
+            /**
+             * Definition
+             * @default
+             */
+            definition: string;
+            /** Slug */
+            slug: string;
+            /** Term */
+            term: string;
+            /**
+             * Term Alt
+             * @default
+             */
+            term_alt: string;
+        };
         /**
          * GraphEdgePublicOut
          * @description Public edge - camelCase mapping of GraphEdge (blank explanation omitted).
@@ -1699,10 +1874,22 @@ export interface components {
          * @description Public lesson card projection for course lesson list (§I05).
          */
         LessonCardOut: {
+            /**
+             * Chapterslug
+             * @default
+             */
+            chapterSlug: string;
             /** Courseslug */
             courseSlug: string;
+            /**
+             * Lessonkind
+             * @default lesson
+             */
+            lessonKind: string;
             /** Locale */
             locale: string;
+            /** Minutes */
+            minutes?: number | null;
             /** Position */
             position: number;
             /** Slug */
@@ -1719,11 +1906,21 @@ export interface components {
         LessonDetailOut: {
             /** Alternates */
             alternates?: components["schemas"]["AlternateLocaleOut"][];
+            chapter?: components["schemas"]["ChapterRefOut"] | null;
             /** Courseslug */
             courseSlug: string;
+            /**
+             * Lessonkind
+             * @default lesson
+             */
+            lessonKind: string;
             /** Locale */
             locale: string;
+            /** Minutes */
+            minutes?: number | null;
             next?: components["schemas"]["WorkRefOut"] | null;
+            /** Objectives */
+            objectives?: string[];
             /** Position */
             position: number;
             previous?: components["schemas"]["WorkRefOut"] | null;
@@ -1732,6 +1929,11 @@ export interface components {
             seo?: components["schemas"]["PublicSeoOut"] | null;
             /** Slug */
             slug: string;
+            /**
+             * Sourceref
+             * @default
+             */
+            sourceRef: string;
             story?: components["schemas"]["StoryDocumentOut"] | null;
             /** Summary */
             summary: string;
@@ -1852,6 +2054,67 @@ export interface components {
             tagline: string;
             /** Updatedat */
             updatedAt: string;
+        };
+        /**
+         * PageDocumentOut
+         * @description Published page document.
+         */
+        PageDocumentOut: {
+            /** Locale */
+            locale: string;
+            meta: components["schemas"]["PageMetaOut"];
+            /** Sections */
+            sections?: components["schemas"]["PageSectionOut"][];
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Updatedat */
+            updatedAt: string;
+        };
+        /**
+         * PageListItemOut
+         * @description One published page of a locale.
+         */
+        PageListItemOut: {
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Updatedat */
+            updatedAt: string;
+        };
+        /**
+         * PageMetaOut
+         * @description Head metadata lifted from the page's ``page_meta`` block.
+         */
+        PageMetaOut: {
+            /**
+             * Seodescription
+             * @default
+             */
+            seoDescription: string;
+            /**
+             * Seotitle
+             * @default
+             */
+            seoTitle: string;
+            /** Socialimage */
+            socialImage?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
+         * PageSectionOut
+         * @description One visual section: its type and the public projection of its settings.
+         */
+        PageSectionOut: {
+            /** Settings */
+            settings?: {
+                [key: string]: unknown;
+            };
+            /** Type */
+            type: string;
         };
         /** PagedArticleListOut */
         PagedArticleListOut: {
@@ -3805,6 +4068,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LessonDetailOut"];
+                };
+            };
+        };
+    };
+    apps_api_api_list_pages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                locale: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageListItemOut"][];
+                };
+            };
+        };
+    };
+    apps_api_api_get_page: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                locale: string;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageDocumentOut"];
                 };
             };
         };

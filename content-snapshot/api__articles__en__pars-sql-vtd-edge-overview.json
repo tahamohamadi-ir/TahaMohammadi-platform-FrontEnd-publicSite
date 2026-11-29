@@ -1,0 +1,23 @@
+{
+  "seo": {
+    "title": "PARS-SQL / VTD-Edge: Privacy-First Persian NLP-to-SQL",
+    "description": "Why local, privacy-first Persian Text-to-SQL matters for mental-health and lifestyle analytics — and how PARS-SQL / VTD-Edge approaches robustness, safety, and edge deployment.",
+    "image": null
+  },
+  "alternates": [],
+  "relatedRecords": [],
+  "locale": "en",
+  "slug": "pars-sql-vtd-edge-overview",
+  "title": "PARS-SQL / VTD-Edge: Privacy-First Persian NLP-to-SQL",
+  "excerpt": "Why local, privacy-first Persian Text-to-SQL matters for mental-health and lifestyle analytics — and how PARS-SQL / VTD-Edge approaches robustness, safety, and edge deployment.",
+  "license": "cc-by-nc-4",
+  "reading_time_minutes": 1,
+  "published_at": "2026-08-16T13:18:19.026Z",
+  "updated_at": "2026-08-17T13:18:19.118Z",
+  "topic_tags": [],
+  "series": [],
+  "featured_image": null,
+  "body": "<p>Local, privacy-first Persian Text-to-SQL system for mental-health and lifestyle analytics. Supports colloquial Persian, typos, Finglish, mixed Persian-English, Jalali date expressions, ambiguity handling, unsafe-query routing, validation, abstention, and explainable output.</p><h2>Shared core</h2><p>Research runtime and edge runtime share a common normalization, linking, validation, execution, and formatting core.</p><h2>Evaluation priorities</h2><p>Reliability, safety, robustness, latency, memory, dataset documentation, human agreement, and reproducibility.</p>",
+  "accessibility_notes": "",
+  "story": null
+}
