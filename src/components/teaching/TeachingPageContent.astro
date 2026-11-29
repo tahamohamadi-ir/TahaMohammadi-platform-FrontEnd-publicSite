@@ -10,7 +10,10 @@ import {
   type TeachingIndexModel,
 } from '../../lib/teaching-content'
 import { localePath, type Locale } from '../../lib/navigation'
-import { fmt, learningStrings, localNumber } from '../../lib/learning/strings'
+import { learningStrings } from '../../lib/learning/strings'
+import CourseCard from '../learning/CourseCard.astro'
+import { courseEmblem } from '../../lib/learning/emblem'
+import '../../styles/learning.css'
 
 interface Props {
   locale: Locale
@@ -20,6 +23,7 @@ interface Props {
 const { locale, model } = Astro.props
 const emptyCopy = getTeachingUnavailableCopy(locale)
 const t = learningStrings[locale]
+const heroEmblem = courseEmblem('education', 'linear algebra', '')
 const courses = model.status === 'ready' ? model.courses : []
 const courseGroups = [
   {
@@ -50,13 +54,20 @@ const courseGroups = [
     </div>
   ) : (
     <EditorialIndexTemplate class="teaching-page">
-      <PageFamilyIndexHero
-        slot="lead"
-        locale={locale}
-        family="teaching"
-        eyebrow={locale === 'en' ? 'Courses & talks' : 'دوره‌ها و سخنرانی‌ها'}
-        title={getTeachingRouteTitle(locale)}
-      />
+      <div slot="lead" class="lx-edu-hero">
+        <PageFamilyIndexHero
+          locale={locale}
+          family="teaching"
+          eyebrow={locale === 'en' ? 'Courses & talks' : 'دوره‌ها و سخنرانی‌ها'}
+          title={getTeachingRouteTitle(locale)}
+          summary={t.learningLead}
+        />
+        <div
+          class="lx-edu-hero__media"
+          aria-hidden="true"
+          set:html={heroEmblem}
+        />
+      </div>
 
       <div slot="records" class="teaching-page__sections">
         {courseGroups.map((group) => (
@@ -70,41 +81,19 @@ const courseGroups = [
             >
               {group.title}
             </h2>
-            <ul class="teaching-page__list">
+            <div class="lx-ccards">
               {group.courses.map((course) => (
-                <li>
-                  <article class="teaching-page__card">
-                    <h3 class="teaching-page__card-title">
-                      <a
-                        href={localePath(locale, `education/${course.slug}`)}
-                        class="teaching-page__card-link"
-                      >
-                        {course.title}
-                      </a>
-                    </h3>
-                    {course.description ? (
-                      <p class="teaching-page__card-summary">
-                        {course.description}
-                      </p>
-                    ) : null}
-                    <p class="teaching-page__card-meta">
-                      {course.course_kind === 'study'
-                        ? [
-                            course.source_title,
-                            course.lesson_count
-                              ? fmt(t.lessonsCount, {
-                                  n: localNumber(locale, course.lesson_count),
-                                })
-                              : '',
-                          ]
-                            .filter(Boolean)
-                            .join(' · ')
-                        : formatCourseCardMeta(course, locale)}
-                    </p>
-                  </article>
-                </li>
+                <CourseCard
+                  locale={locale}
+                  course={course}
+                  meta={
+                    course.course_kind === 'study'
+                      ? undefined
+                      : formatCourseCardMeta(course, locale)
+                  }
+                />
               ))}
-            </ul>
+            </div>
           </section>
         ))}
 

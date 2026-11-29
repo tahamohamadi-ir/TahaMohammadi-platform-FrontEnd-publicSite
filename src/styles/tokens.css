@@ -70,6 +70,25 @@ html[data-theme='light'] {
   --danger: #b3261e;
 }
 
+/* Without JavaScript the theme still follows the system setting. */
+@media (prefers-color-scheme: light) {
+  html:not([data-theme]) {
+    color-scheme: light;
+    --bg: #f7f8fa;
+    --surface: #ffffff;
+    --surface-2: #f1f3f6;
+    --line: #e1e5eb;
+    --line-strong: #c3cad4;
+    --text: #10151b;
+    --muted: #5a6574;
+    --accent: #0c8a75;
+    --accent-hover: #0a7261;
+    --accent-ink: #ffffff;
+    --flag: #b7791f;
+    --danger: #b3261e;
+  }
+}
+
 html[lang='fa'] {
   --font-body: 'Vazirmatn Variable', Tahoma, sans-serif;
   --weight-head: 700;

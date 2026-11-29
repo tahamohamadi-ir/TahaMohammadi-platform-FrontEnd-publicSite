@@ -9,6 +9,7 @@ import { fmt, strings, type Strings } from './reader-strings'
 const loaders: Record<string, () => Promise<unknown>> = {
   'lx-quiz': () => import('./widgets/quiz'),
   'lx-vectors': () => import('./widgets/vectors'),
+  'lx-lines': () => import('./widgets/lines'),
   'lx-cards': () => import('./widgets/cards'),
   'lx-depth': () => import('./widgets/depth'),
 }

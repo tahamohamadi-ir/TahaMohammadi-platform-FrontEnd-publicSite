@@ -1213,6 +1213,11 @@ export interface components {
         };
         /** ChapterRefOut */
         ChapterRefOut: {
+            /**
+             * Position
+             * @default 0
+             */
+            position: number;
             /** Slug */
             slug: string;
             /** Title */

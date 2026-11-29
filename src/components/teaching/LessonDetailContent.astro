@@ -74,7 +74,11 @@ const courseHref = lesson
   : educationHref
 const hasStage = steps.some((s) => s.stageHtml)
 const lessonNo = lesson
-  ? fmt(t.lesson, { n: localNumber(locale, lesson.position + 1) })
+  ? fmt(t.lesson, {
+      n: lesson.chapter?.position
+        ? `${localNumber(locale, lesson.chapter.position)}.${localNumber(locale, lesson.position + 1)}`
+        : localNumber(locale, lesson.position + 1),
+    })
   : ''
 const kindLabel: Record<string, string> = {
   review: t.kindReview,

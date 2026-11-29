@@ -1,0 +1,59 @@
+---
+/** A course on the education index: emblem, title, summary; the whole card is the link. */
+import { localePath, type Locale } from '../../lib/navigation'
+import { courseEmblem } from '../../lib/learning/emblem'
+import { fmt, learningStrings, localNumber } from '../../lib/learning/strings'
+import type { CourseListOut } from '../../lib/teaching-content'
+import '../../styles/learning.css'
+
+interface Props {
+  locale: Locale
+  course: CourseListOut
+  meta?: string
+}
+
+const { locale, course, meta } = Astro.props
+const t = learningStrings[locale]
+const href = localePath(locale, `education/${course.slug}`)
+const emblem = courseEmblem(
+  course.slug,
+  `${course.title} ${course.source_title ?? ''}`,
+  course.title,
+)
+const counts = [
+  course.chapter_count
+    ? fmt(t.chaptersCount, { n: localNumber(locale, course.chapter_count) })
+    : '',
+  course.lesson_count
+    ? fmt(t.lessonsCount, { n: localNumber(locale, course.lesson_count) })
+    : '',
+]
+  .filter(Boolean)
+  .join(' · ')
+---
+
+<article class="lx-ccard">
+  <div class="lx-ccard__media" set:html={emblem} />
+  <div class="lx-ccard__body">
+    {counts ? <p class="lx-label">{counts}</p> : null}
+    <h3 class="lx-ccard__title">
+      <a href={href} class="lx-ccard__link">{course.title}</a>
+    </h3>
+    {
+      course.description ? (
+        <p class="lx-ccard__desc">{course.description}</p>
+      ) : null
+    }
+    {
+      meta || course.source_title ? (
+        <p class="lx-ccard__meta" dir="auto">
+          {meta || course.source_title}
+        </p>
+      ) : null
+    }
+    <span class="lx-ccard__cta" aria-hidden="true">
+      {t.startCourse}
+      <span class="lx-arrow">→</span>
+    </span>
+  </div>
+</article>
