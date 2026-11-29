@@ -41,6 +41,29 @@ describe('compileLmd', () => {
     expect(out.widgets.sort()).toEqual(['cards', 'quiz', 'vectors'])
   })
 
+  it('shows a scene caption with inline math', () => {
+    const r = compileLmd(
+      [
+        '## S',
+        '',
+        ':::stage',
+        '```widget vectors',
+        'id: s1',
+        'u: [1, 0]',
+        'v: [0, 1]',
+        String.raw`caption: "The plane $\\mathbb{R}^2$"`,
+        '```',
+        ':::',
+        '',
+      ].join('\n'),
+      { locale: 'en', glossaryHref: '/g/' },
+    )
+    expect(r.issues).toEqual([])
+    const html = r.steps.map((s) => s.html + s.stageHtml).join('')
+    expect(html).toContain('class="lx-widget-caption"')
+    expect(html).toContain('class="katex"')
+  })
+
   it('drops raw HTML and reports unknown directives', () => {
     const r = compileLmd(
       '## A\n\n<script>alert(1)</script>\n\n:::nope\nx\n:::\n\n::chart\n',

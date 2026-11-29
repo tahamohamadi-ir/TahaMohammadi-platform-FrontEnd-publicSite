@@ -619,8 +619,17 @@ class Compiler {
       `<div class="lx-vectors__plane" dir="ltr">${renderVectorsSvg(cfg, c, label)}</div>` +
       `<div class="lx-vectors__sliders" dir="ltr" hidden>${slider(0)}${slider(1)}</div>` +
       `<div class="lx-vectors__foot"><div class="lx-readout" dir="ltr">${readoutHtml(cfg, c)}</div><p class="lx-status${statusClass}" aria-live="polite">${esc(status)}</p></div>` +
-      `</lx-vectors>`
+      `</lx-vectors>` +
+      this.widgetCaption(raw)
     )
+  }
+
+  /** Optional `caption` under a scene (inline LMD; math allowed). */
+  private widgetCaption(raw: Record<string, unknown>): string {
+    const caption = typeof raw.caption === 'string' ? raw.caption.trim() : ''
+    return caption
+      ? `<p class="lx-widget-caption">${this.inline(caption)}</p>`
+      : ''
   }
 
   private lines(node: MdNode, raw: Record<string, unknown>): string {
@@ -654,7 +663,8 @@ class Compiler {
       `<div class="lx-vectors__plane" dir="ltr">${renderLinesSvg(cfg, `${eqText(e1)}; ${eqText(e2)}`)}</div>` +
       `<div class="lx-vectors__sliders" dir="ltr" hidden>${slider('a', A_RANGE, e2[0], 'a₂')}${slider('c', C_RANGE, e2[2], 'c₂')}</div>` +
       `<div class="lx-vectors__foot"><div class="lx-readout" dir="ltr"><span class="lx-l-key one"></span>${esc(eqText(e1))}&nbsp;&nbsp;<span class="lx-l-key two"></span>${esc(eqText(e2))}</div><p class="lx-status${statusClass}" aria-live="polite">${esc(status)}</p></div>` +
-      `</lx-lines>`
+      `</lx-lines>` +
+      this.widgetCaption(raw)
     )
   }
 
