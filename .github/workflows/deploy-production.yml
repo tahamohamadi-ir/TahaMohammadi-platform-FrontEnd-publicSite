@@ -7,13 +7,18 @@ name: Deploy production
 #
 # Every push to main runs verify only (lint/test/build/validate). The
 # deploy job requires a manual "Run workflow" dispatch — matching the
-# existing deploy-staging.yml pattern — so nothing reaches the live site
-# without someone deliberately triggering it.
+# existing deploy-staging.yml pattern — or a `content-published` dispatch
+# from the CMS after the owner publishes — so nothing reaches the live site
+# without someone deliberately publishing or triggering it.
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Learning v2 O1-01: the CMS asks for a rebuild after a course or lesson is
+  # published or unpublished (apps/rebuild/github_dispatch.py in Back-End).
+  repository_dispatch:
+    types: [content-published]
 
 concurrency:
   group: deploy-production-public-site
@@ -60,7 +65,7 @@ jobs:
   deploy:
     name: Deploy public site to production
     needs: verify
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'repository_dispatch'
     runs-on: ubuntu-latest
     environment: production
     env:

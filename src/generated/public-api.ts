@@ -1912,6 +1912,8 @@ export interface components {
             /** Alternates */
             alternates?: components["schemas"]["AlternateLocaleOut"][];
             chapter?: components["schemas"]["ChapterRefOut"] | null;
+            /** Concepts */
+            concepts?: string[];
             /** Courseslug */
             courseSlug: string;
             /**
@@ -1929,6 +1931,8 @@ export interface components {
             /** Position */
             position: number;
             previous?: components["schemas"]["WorkRefOut"] | null;
+            /** Requires */
+            requires?: string[];
             /** Resources */
             resources?: components["schemas"]["WorkRefOut"][];
             seo?: components["schemas"]["PublicSeoOut"] | null;
