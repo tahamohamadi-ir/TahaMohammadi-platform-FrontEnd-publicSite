@@ -12,7 +12,9 @@
 #   BACKEND_REF   git ref of TahaMohammadi-platform-backEnd   (default: main)
 #   ADMIN_REF     git ref of TahaMohammadi-platform-FrontEnd-adminPanel (default: main)
 #   COMPONENTS    "cms admin" (default), "cms" or "admin"
-#   SEED_LEARNING 1 to run `manage.py seed_learning` after migrating
+#
+# Lessons are never seeded here (Learning v2 C1-04): they are edited in the
+# admin or imported as LMD bundles (manage.py lmd_bundle_import, drafts only).
 set -euo pipefail
 
 BACKEND_REF="${BACKEND_REF:-main}"
@@ -68,9 +70,6 @@ if [[ " $COMPONENTS " == *" cms "* ]]; then
   # 3. Migrate with the new image, then switch the running service.
   previous=$(getenv CMS_RELEASE_ID)
   CMS_RELEASE_ID="$tag" dc run --rm --no-deps -T cms python manage.py migrate --noinput < /dev/null
-  if [ "${SEED_LEARNING:-0}" = "1" ]; then
-    CMS_RELEASE_ID="$tag" dc run --rm --no-deps -T cms python manage.py seed_learning < /dev/null
-  fi
   setenv CMS_RELEASE_ID "$tag"
   dc up -d --no-deps --force-recreate cms
   for i in $(seq 1 30); do

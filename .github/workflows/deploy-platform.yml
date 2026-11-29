@@ -22,10 +22,6 @@ on:
       admin_ref:
         description: Admin git ref (branch, tag or SHA)
         default: main
-      seed_learning:
-        description: Run seed_learning after migrating (creates the pilot lesson as drafts if missing)
-        type: boolean
-        default: false
 
 concurrency:
   group: deploy-production-platform
@@ -48,7 +44,6 @@ jobs:
       COMPONENTS: ${{ inputs.components }}
       BACKEND_REF: ${{ inputs.backend_ref }}
       ADMIN_REF: ${{ inputs.admin_ref }}
-      SEED_LEARNING: ${{ inputs.seed_learning && '1' || '0' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
