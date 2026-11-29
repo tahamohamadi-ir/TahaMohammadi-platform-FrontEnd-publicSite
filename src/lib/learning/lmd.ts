@@ -476,13 +476,23 @@ class Compiler {
         )
         .join('')}</div>`
       const answers = Array.isArray(q.answer) ? q.answer : [q.answer]
-      answerText = answers.map((a) => opts[Number(a)] ?? '').join('، ')
+      answerText = answers
+        .map(
+          (a) => opts[typeof a === 'boolean' ? (a ? 0 : 1) : Number(a)] ?? '',
+        )
+        .join('، ')
     } else if (type === 'numeric' || type === 'vector' || type === 'matrix') {
       const expected = Array.isArray(q.answer) ? q.answer.flat() : [q.answer]
       const labels = Array.isArray(q.labels)
         ? q.labels.map(String)
         : expected.map((_, i) => (expected.length > 1 ? `x${i + 1}` : ''))
-      body = `<div class="lx-fields">${expected
+      const cols =
+        type === 'matrix' &&
+        Array.isArray(q.answer) &&
+        Array.isArray(q.answer[0])
+          ? (q.answer[0] as unknown[]).length
+          : 0
+      body = `<div class="lx-fields${cols ? ' lx-fields--matrix' : ''}"${cols ? ` style="--cols:${cols}"` : ''}>${expected
         .map(
           (_, i) =>
             `<span class="lx-field">${labels[i] ? `<label for="${domId}-${i}">${esc(labels[i])} =</label>` : ''}<input id="${domId}-${i}" inputmode="decimal" autocomplete="off" dir="ltr"${labels[i] ? '' : ` aria-label="${esc(t.answer)}"`}></span>`,
@@ -514,7 +524,7 @@ class Compiler {
     }
     const explain = config.explain ? `<p>${config.explain}</p>` : ''
     return (
-      `<lx-quiz class="lx-quiz" id="${domId}" data-type="${esc(type)}">` +
+      `<lx-quiz class="lx-quiz" id="${domId}" data-type="${esc(type)}" data-loading="${esc(t.loading)}">` +
       `<script type="application/json">${JSON.stringify(config).replace(/</g, '\\u003c')}</script>` +
       `<p class="lx-quiz__q">${this.inline(String(q.prompt))}</p>${body}` +
       `<div class="lx-quiz__row" hidden><button type="button" class="lx-btn lx-btn--primary" data-check>${esc(t.check)}</button></div>` +
@@ -603,7 +613,7 @@ class Compiler {
     const slider = (k: number) =>
       `<div class="lx-slider"><label for="lx-${esc(cfg.id)}-c${k + 1}">c${k === 0 ? '₁' : '₂'}</label><input id="lx-${esc(cfg.id)}-c${k + 1}" type="range" min="${C_MIN}" max="${C_MAX}" step="${C_STEP}" value="${c[k]}"><output>${num(c[k])}</output></div>`
     return (
-      `<lx-vectors class="lx-vectors" id="lx-${esc(cfg.id)}">` +
+      `<lx-vectors class="lx-vectors" id="lx-${esc(cfg.id)}" data-loading="${esc(t.loading)}">` +
       `<script type="application/json">${JSON.stringify(cfg)}</script>` +
       `<div class="lx-vectors__head"><span class="lx-vectors__legend" dir="ltr"><span><i></i>u</span><span><i class="dash"></i>v</span><span><i class="acc"></i>${esc(t.result)}</span>${cfg.target ? '<span><i class="flag"></i>w</span>' : ''}</span></div>` +
       `<div class="lx-vectors__plane" dir="ltr">${renderVectorsSvg(cfg, c, label)}</div>` +
@@ -639,7 +649,7 @@ class Compiler {
     ) =>
       `<div class="lx-slider"><label for="lx-${esc(cfg.id)}-${k}">${label}</label><input id="lx-${esc(cfg.id)}-${k}" data-k="${k}" type="range" min="${range[0]}" max="${range[1]}" step="${range[2]}" value="${value}"><output>${num(value)}</output></div>`
     return (
-      `<lx-lines class="lx-vectors lx-lines" id="lx-${esc(cfg.id)}">` +
+      `<lx-lines class="lx-vectors lx-lines" id="lx-${esc(cfg.id)}" data-loading="${esc(t.loading)}">` +
       `<script type="application/json">${JSON.stringify(cfg)}</script>` +
       `<div class="lx-vectors__plane" dir="ltr">${renderLinesSvg(cfg, `${eqText(e1)}; ${eqText(e2)}`)}</div>` +
       `<div class="lx-vectors__sliders" dir="ltr" hidden>${slider('a', A_RANGE, e2[0], 'a₂')}${slider('c', C_RANGE, e2[2], 'c₂')}</div>` +

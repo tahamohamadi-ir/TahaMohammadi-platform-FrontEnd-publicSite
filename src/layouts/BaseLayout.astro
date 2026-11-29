@@ -87,6 +87,37 @@ const {
         const storageKey = 'tm-theme'
         const root = document.documentElement
         root.classList.add('js')
+        // Page loading bar: shown until the window has loaded, and again as
+        // soon as an internal link starts a navigation.
+        root.classList.add('tm-loading')
+        window.addEventListener('load', () =>
+          root.classList.remove('tm-loading'),
+        )
+        window.addEventListener('pageshow', (e) => {
+          if (e.persisted) root.classList.remove('tm-loading')
+        })
+        document.addEventListener('click', (event) => {
+          const link =
+            event.target instanceof Element
+              ? event.target.closest('a[href]')
+              : null
+          if (
+            !link ||
+            event.defaultPrevented ||
+            event.button !== 0 ||
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey ||
+            link.target === '_blank' ||
+            link.hasAttribute('download')
+          )
+            return
+          const url = new URL(link.href, location.href)
+          if (url.origin !== location.origin) return
+          if (url.pathname === location.pathname && url.hash) return
+          root.classList.add('tm-loading')
+        })
         const modes = ['dark', 'light', 'system']
 
         /**
@@ -174,6 +205,7 @@ const {
       !gateway && 'site-body',
     ]}
   >
+    <div class="tm-loadbar" aria-hidden="true"></div>
     <slot />
   </body>
 </html>

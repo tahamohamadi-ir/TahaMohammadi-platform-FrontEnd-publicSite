@@ -1586,3 +1586,83 @@ html.js .lx-lesson.has-stage {
     font-size: var(--text-2xl);
   }
 }
+
+/* matrix answers sit in a grid shaped like the matrix, between brackets */
+.lx-fields--matrix {
+  display: inline-grid;
+  grid-template-columns: repeat(var(--cols, 2), max-content);
+  gap: var(--s2) var(--s3);
+  padding: var(--s2) var(--s3);
+  border-inline: 2px solid var(--muted);
+  border-radius: 6px;
+}
+.lx-fields--matrix .lx-field label {
+  min-width: 2.2em;
+}
+
+/* Widgets whose script has not arrived yet show a spinner and a label. */
+html.js :is(lx-vectors, lx-lines):not(:defined) {
+  position: relative;
+}
+html.js :is(lx-vectors, lx-lines):not(:defined)::before {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--s3) + 7px);
+  inset-inline-end: calc(var(--s3) + 12px);
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--line);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: lx-spin 0.8s linear infinite;
+}
+html.js :is(lx-vectors, lx-lines):not(:defined)::after {
+  content: attr(data-loading);
+  position: absolute;
+  z-index: 1;
+  top: var(--s3);
+  inset-inline-end: var(--s3);
+  padding-block: 5px;
+  padding-inline: 14px 38px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+html.js :is(lx-vectors, lx-lines):not(:defined) .lx-vectors__plane {
+  opacity: 0.55;
+}
+html.js lx-quiz:not(:defined)::after {
+  content: attr(data-loading);
+  display: block;
+  margin-block-start: var(--s3);
+  font-size: var(--text-xs);
+  color: var(--muted);
+  animation: lx-blink 1.2s ease-in-out infinite;
+}
+.lx-spin {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--line);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: lx-spin 0.8s linear infinite;
+}
+@keyframes lx-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes lx-blink {
+  50% {
+    opacity: 0.4;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.js lx-quiz:not(:defined)::after {
+    animation: none;
+  }
+}
