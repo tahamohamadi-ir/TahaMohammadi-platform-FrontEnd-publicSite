@@ -871,10 +871,14 @@ html.js .lx-vectors__sliders[hidden] {
   border-radius: var(--radius-sm);
   border: 1px solid var(--line);
 }
-.lx-figure figcaption {
+.lx-figure figcaption,
+.lx-widget-caption {
   font-size: var(--text-sm);
   color: var(--muted);
   margin-block-start: var(--s2);
+}
+main p.lx-widget-caption {
+  text-align: center;
 }
 .lx-conceptmap ul {
   list-style: none;

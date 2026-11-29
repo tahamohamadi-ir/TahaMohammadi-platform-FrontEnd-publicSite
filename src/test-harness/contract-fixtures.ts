@@ -24,11 +24,11 @@ export const OPENAPI_HASH_PIN_PATH = path.join(
 /** Accepted hash recorded at PS-05 (CRLF-encoded bytes), re-pinned for
  * Task 19 (Knowledge Atlas Plan A): the two Atlas public routes joined the snapshot. */
 export const ACCEPTED_PUBLIC_OPENAPI_SHA256 =
-  'd1c497b0490ee6e214bea6068d4c6836c6edae095a8a6fffb83fb76d8f581b82'
+  'b64803d2e9c35c0aa47912fbfcad069a86ebba48b9577592716f992f65f80f49'
 
 /** Canonical LF hash of the accepted public OpenAPI artifact (BACKEND-140). */
 export const CANONICAL_PUBLIC_OPENAPI_LF_SHA256 =
-  'c12dbb27e6c4fabf3f6570a6a7f10ebe55ece750bfa924e7819142ef9763cc0a'
+  'fece0bb86272fb20ac9c99c78ba07214a41e256e2a8c12084bd5d4c22c3ed709'
 
 export const CONSUMER_RESPONSES_DIR = path.join(
   repositoryRoot,
