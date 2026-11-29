@@ -1,4 +1,5 @@
 /** <lx-quiz>: checks an answer in place; numeric answers can be drawn on a stage. */
+import { emit } from '../events'
 import { lesson as lessonProgress, save } from '../progress'
 import { fmt, strings } from '../reader-strings'
 
@@ -9,7 +10,15 @@ interface QuizConfig {
   drawOn: string
   explain: string
   hint: string
+  tags?: string[]
+  predict?: boolean
+  feedback?: Record<string, string>
 }
+
+/** Choice-like answers: one checked radio per question. */
+const CHOICE = new Set(['mcq', 'tf', 'multi', 'spot'])
+/** Answers that are an ordered list of indices. */
+const SEQUENCE = new Set(['order', 'match', 'sort'])
 
 const DIGITS = /[۰-۹٠-٩]/g
 
@@ -43,7 +52,13 @@ export function isCorrect(
     const want = answer.map(Number).sort().join(',')
     return given.map(Number).sort().join(',') === want
   }
-  if (cfg.type === 'mcq' || cfg.type === 'tf') {
+  if (SEQUENCE.has(cfg.type)) {
+    return (
+      answer.length === given.length &&
+      answer.every((a, i) => Number(a) === Number(given[i]))
+    )
+  }
+  if (cfg.type === 'mcq' || cfg.type === 'tf' || cfg.type === 'spot') {
     const want =
       cfg.type === 'tf' && typeof answer[0] === 'boolean'
         ? answer[0]
@@ -88,9 +103,40 @@ class LxQuiz extends HTMLElement {
       ? `${lessonEl.dataset.course}/${lessonEl.dataset.lesson}`
       : ''
 
+    const order = this.querySelector<HTMLOListElement>('.lx-order')
+    if (order) {
+      order
+        .querySelectorAll<HTMLElement>('.lx-order__btns')
+        .forEach((b) => (b.hidden = false))
+      order.addEventListener('click', (e) => {
+        const btn = (e.target as HTMLElement).closest('button')
+        const li = btn?.closest('li')
+        if (!btn || !li) return
+        if (btn.hasAttribute('data-up') && li.previousElementSibling)
+          li.parentElement!.insertBefore(li, li.previousElementSibling)
+        if (btn.hasAttribute('data-down') && li.nextElementSibling)
+          li.parentElement!.insertBefore(li.nextElementSibling, li)
+        btn.focus()
+      })
+    }
+
     const check = () => {
       let given: (number | string)[]
-      if (cfg.type === 'mcq' || cfg.type === 'tf' || cfg.type === 'multi') {
+      if (cfg.type === 'order') {
+        given = [...(order?.querySelectorAll<HTMLElement>('li') ?? [])].map(
+          (li) => Number(li.dataset.i),
+        )
+      } else if (cfg.type === 'match' || cfg.type === 'sort') {
+        const groups = [
+          ...this.querySelectorAll<HTMLElement>('.lx-pair[data-group]'),
+        ]
+        given = groups.map((g) => {
+          const c = g.querySelector<HTMLInputElement>('input:checked')
+          return c ? Number(c.value) : NaN
+        })
+        if (given.some((n) => Number.isNaN(n)))
+          return this.say(fb, t.pickAll, false)
+      } else if (CHOICE.has(cfg.type)) {
         given = [
           ...this.querySelectorAll<HTMLInputElement>(
             '.lx-choices input:checked',
@@ -124,8 +170,28 @@ class LxQuiz extends HTMLElement {
             this.tries >= 2 ? hint : null,
           )
       }
+      const note = !ok ? cfg.feedback?.[given.join(',')] : ''
       if (ok) this.say(fb, `${t.correct} ${cfg.explain}`, true)
-      else this.say(fb, t.incorrect, false, this.tries >= 2 ? hint : null)
+      else
+        this.say(
+          fb,
+          note ? `${t.incorrect} ${note}` : t.incorrect,
+          false,
+          this.tries >= 2 ? hint : null,
+        )
+      const qid = this.id.replace(/^lx-/, '')
+      emit(
+        cfg.predict ? 'predict-answered' : 'quiz-answered',
+        {
+          lesson: key,
+          id: qid,
+          ok,
+          tries: this.tries,
+          type: cfg.type,
+          tags: cfg.tags ?? [],
+        } as never,
+        this,
+      )
       if (key) {
         const p = lessonProgress(key)
         const id = this.id.replace(/^lx-/, '')
