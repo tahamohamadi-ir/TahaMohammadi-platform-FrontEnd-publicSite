@@ -7,6 +7,7 @@
  * Interactive pieces are custom elements (`lx-*`) whose markup is complete and
  * readable without JavaScript.
  */
+import katex from 'katex'
 import rehypeKatex from 'rehype-katex'
 import rehypeStringify from 'rehype-stringify'
 import remarkDirective from 'remark-directive'
@@ -39,6 +40,22 @@ import {
   A_RANGE,
   C_RANGE,
 } from '../../learning/widgets/lines-model'
+import {
+  apply as applyRowOp,
+  changedRows,
+  determinant,
+  matrixHtml,
+  opLabel,
+  parseOp,
+  toMatrix,
+  type RowOp,
+} from '../../learning/widgets/rowops-model'
+import {
+  normalizeMatrix2d,
+  readoutHtml as m2Readout,
+  renderMatrix2dSvg,
+} from '../../learning/widgets/matrix2d-model'
+import { normalizeDiagram, renderDiagramSvg, SYM_COLOR } from './diagram'
 
 export interface LmdMedia {
   url: string
@@ -141,14 +158,35 @@ const parser = unified()
   .use(remarkGfm)
   .use(remarkMath)
   .use(remarkDirective)
+const KATEX_OPTIONS = {
+  macros: KATEX_MACROS,
+  throwOnError: false,
+  strict: false,
+  // Only \htmlClass, which \cl and \hl expand to (Learning v2 P3-06, P3-08).
+  trust: (ctx: { command: string }) => ctx.command === '\\htmlClass',
+} as const
 const toHtml = unified()
   .use(remarkRehype)
-  .use(rehypeKatex, {
-    macros: KATEX_MACROS,
-    throwOnError: false,
-    strict: false,
-  })
+  .use(rehypeKatex, KATEX_OPTIONS)
   .use(rehypeStringify)
+
+/** `\cl{name}{tex}` → coloured symbol, `\hl{tex}` → highlighted part. */
+export function preprocessTex(tex: string): string {
+  return tex
+    .replace(/\\cl\{([\w-]+)\}\{/g, (_, name: string) => {
+      const n = /^[1-4]$/.test(name) ? Number(name) : (SYM_COLOR[name] ?? 1)
+      const sym = /^[1-4]$/.test(name) ? '' : ` lx-sym-${name}`
+      return `\\htmlClass{lx-c-${n}${sym}}{`
+    })
+    .replace(/\\hl\{/g, '\\htmlClass{lx-hl}{')
+}
+
+function renderTex(tex: string, display: boolean): string {
+  return katex.renderToString(preprocessTex(tex), {
+    ...KATEX_OPTIONS,
+    displayMode: display,
+  })
+}
 
 const esc = (s: string) =>
   s
@@ -175,6 +213,7 @@ class Compiler {
   readonly cards: CardSpec[] = []
   readonly widgets = new Set<string>()
   private slots: string[] = []
+  private inPredict = 0
 
   constructor(
     readonly ctx: LmdContext,
@@ -268,6 +307,14 @@ class Compiler {
         return this.fence(node)
       case 'html':
         return null
+      case 'math':
+      case 'inlineMath':
+        if (node.value && /\\(cl|hl)\{/.test(node.value)) {
+          node.value = preprocessTex(node.value)
+          const kids = node.data?.hChildren as { value?: string }[] | undefined
+          if (kids?.[0]) kids[0].value = node.value
+        }
+        return node
       case 'heading':
         if (node.depth === 1) {
           this.issue(node, 'heading-h1', 'use ## for steps')
@@ -285,10 +332,45 @@ class Compiler {
   private container(node: MdNode): MdNode {
     const name = node.name ?? ''
     const label = this.takeLabel(node)
+    if (name === 'predict') this.inPredict += 1
     node.children = (node.children ?? [])
       .map((c) => this.transform(c))
       .filter(Boolean) as MdNode[]
+    if (name === 'predict') this.inPredict -= 1
     const t = this.t as unknown as Record<string, string>
+
+    if (name === 'predict') {
+      // Learning v2 P3-02: a guess (one quiz), then a hidden result.
+      this.widgets.add('predict')
+      node.data = {
+        hName: 'lx-predict',
+        hProperties: { className: ['lx-predict'] },
+      }
+      node.children.unshift({
+        type: 'paragraph',
+        data: { hProperties: { className: ['lx-predict__label'] } },
+        children: [
+          this.icon('intuition'),
+          { type: 'text', value: `${t.predict}: ` },
+          ...(label ?? []),
+        ],
+      })
+      return node
+    }
+    if (name === 'reveal') {
+      node.data = {
+        hName: 'div',
+        hProperties: { className: ['lx-predict__reveal'], dataReveal: '1' },
+      }
+      node.children.unshift({
+        type: 'paragraph',
+        data: { hProperties: { className: ['lx-box__label'] } },
+        children: [
+          { type: 'text', value: label ? plainText(label) : t.revealTitle },
+        ],
+      })
+      return node
+    }
 
     if (name === 'solution' || name === 'proof' || name === 'hint') {
       const ordered =
@@ -420,7 +502,12 @@ class Compiler {
 
   private fence(node: MdNode): MdNode {
     const lang = (node.lang ?? '').toLowerCase()
-    if (!['quiz', 'cards', 'widget', 'conceptmap'].includes(lang)) return node
+    if (
+      !['quiz', 'cards', 'widget', 'conceptmap', 'diagram', 'derive'].includes(
+        lang,
+      )
+    )
+      return node
     let data: unknown
     try {
       data = parseYaml(node.value ?? '')
@@ -431,6 +518,10 @@ class Compiler {
     if (lang === 'quiz')
       return this.slot(this.quiz(node, data as Record<string, unknown>))
     if (lang === 'cards') return this.slot(this.cardList(node, data))
+    if (lang === 'diagram')
+      return this.slot(this.diagram(node, data as Record<string, unknown>))
+    if (lang === 'derive')
+      return this.slot(this.derive(node, data as Record<string, unknown>))
     if (lang === 'widget')
       return this.slot(
         this.widget(
@@ -443,7 +534,13 @@ class Compiler {
   }
 
   private quiz(node: MdNode, q: Record<string, unknown>): string {
-    if (!q || typeof q !== 'object' || !q.id || !q.type || !q.prompt) {
+    if (
+      !q ||
+      typeof q !== 'object' ||
+      !q.id ||
+      !q.type ||
+      (!q.prompt && !this.inPredict)
+    ) {
       this.issue(node, 'quiz-missing-field', 'quiz needs id, type and prompt')
       return ''
     }
@@ -507,6 +604,98 @@ class Compiler {
     } else if (type === 'text') {
       body = `<textarea class="lx-textarea" rows="4" aria-label="${esc(t.answer)}"></textarea>`
       answerText = this.inline(String(q.model_answer ?? ''))
+    } else if (type === 'spot') {
+      // Learning v2 P3-01: find the wrong line of a worked solution.
+      const lines = Array.isArray(q.lines) ? q.lines.map(String) : []
+      body = `<ol class="lx-choices lx-spot">${lines
+        .map(
+          (l, i) =>
+            `<li><label class="lx-choice"><input type="radio" name="${domId}" value="${i}"><span>${this.inline(l)}</span></label></li>`,
+        )
+        .join('')}</ol>`
+      answerText = lines[Number(q.answer)]
+        ? `${Number(q.answer) + 1}. ${this.inline(lines[Number(q.answer)])}`
+        : ''
+    } else if (type === 'order') {
+      const items = Array.isArray(q.items) ? q.items.map(String) : []
+      const answer = Array.isArray(q.answer) ? q.answer.map(Number) : []
+      body = `<p class="lx-quiz__hint-line">${esc(t.orderHint)}</p><ol class="lx-order">${items
+        .map(
+          (it, i) =>
+            `<li data-i="${i}"><span class="lx-order__item">${this.inline(it)}</span>` +
+            `<span class="lx-order__btns" hidden><button type="button" class="lx-btn" data-up aria-label="${esc(t.up)}">↑</button><button type="button" class="lx-btn" data-down aria-label="${esc(t.down)}">↓</button></span></li>`,
+        )
+        .join('')}</ol>`
+      answerText = `<ol>${answer.map((i) => `<li>${this.inline(items[i] ?? '')}</li>`).join('')}</ol>`
+    } else if (type === 'match' || type === 'sort') {
+      // match: left[i] ↔ right[answer]; sort: items[i] → bins[answer]
+      const left = (
+        type === 'match'
+          ? Array.isArray(q.left)
+            ? q.left
+            : []
+          : Array.isArray(q.items)
+            ? q.items
+            : []
+      ).map(String)
+      const right = (
+        type === 'match'
+          ? Array.isArray(q.right)
+            ? q.right
+            : []
+          : Array.isArray(q.bins)
+            ? q.bins
+            : []
+      ).map(String)
+      const rightHtml = right.map((r) => this.inline(r))
+      const want: number[] =
+        type === 'match' && Array.isArray(q.answer)
+          ? left.map((_, i) => {
+              const pair = (q.answer as unknown[]).find(
+                (p) => Array.isArray(p) && Number(p[0]) === i,
+              ) as unknown[] | undefined
+              return pair ? Number(pair[1]) : -1
+            })
+          : Array.isArray(q.answer)
+            ? q.answer.map(Number)
+            : []
+      q = { ...q, answer: want }
+      body = `<div class="lx-pairs">${left
+        .map(
+          (l, i) =>
+            `<fieldset class="lx-pair" data-group="${i}"><legend>${this.inline(l)}</legend><div class="lx-pair__opts">${rightHtml
+              .map(
+                (r, k) =>
+                  `<label class="lx-chip"><input type="radio" name="${domId}-${i}" value="${k}"><span>${r}</span></label>`,
+              )
+              .join('')}</div></fieldset>`,
+        )
+        .join('')}</div>`
+      answerText = `<ul>${left
+        .map(
+          (l, i) => `<li>${this.inline(l)} → ${rightHtml[want[i]] ?? ''}</li>`,
+        )
+        .join('')}</ul>`
+    } else if (type === 'fill') {
+      // \square slots in a formula become numbered boxes with an input each.
+      const tex = String(q.tex ?? '')
+      let k = 0
+      const shown = tex.replace(
+        /\\square/g,
+        () => `\\boxed{\\scriptstyle ${++k}}`,
+      )
+      const expected = Array.isArray(q.answer) ? q.answer.flat() : [q.answer]
+      body =
+        `<div class="lx-fill__tex" dir="ltr">${renderTex(shown, true)}</div>` +
+        `<div class="lx-fields">${expected
+          .map(
+            (_, i) =>
+              `<span class="lx-field"><label for="${domId}-${i}">${i + 1} =</label><input id="${domId}-${i}" inputmode="decimal" autocomplete="off" dir="ltr"></span>`,
+          )
+          .join('')}</div>`
+      answerText = expected
+        .map((v, i) => `${i + 1} = ${esc(String(v))}`)
+        .join('، ')
     } else {
       this.issue(
         node,
@@ -521,12 +710,26 @@ class Compiler {
       drawOn: q.draw_on ? `lx-${String(q.draw_on)}` : '',
       explain: q.explain ? this.inline(String(q.explain)) : '',
       hint: q.hint ? this.inline(String(q.hint)) : '',
+      tags: Array.isArray(q.tags) ? q.tags.map(String) : [],
+      predict: this.inPredict > 0,
+      // Learning v2 P3-01: wrong answer (as "i" or "i,j") → targeted note.
+      feedback:
+        q.feedback && typeof q.feedback === 'object'
+          ? Object.fromEntries(
+              Object.entries(q.feedback as Record<string, unknown>).map(
+                ([k, v]) => [k, this.inline(String(v))],
+              ),
+            )
+          : {},
     }
     const explain = config.explain ? `<p>${config.explain}</p>` : ''
     return (
       `<lx-quiz class="lx-quiz" id="${domId}" data-type="${esc(type)}" data-loading="${esc(t.loading)}">` +
       `<script type="application/json">${JSON.stringify(config).replace(/</g, '\\u003c')}</script>` +
-      `<p class="lx-quiz__q">${this.inline(String(q.prompt))}</p>${body}` +
+      (q.prompt
+        ? `<p class="lx-quiz__q">${this.inline(String(q.prompt))}</p>`
+        : '') +
+      body +
       `<div class="lx-quiz__row" hidden><button type="button" class="lx-btn lx-btn--primary" data-check>${esc(t.check)}</button></div>` +
       `<p class="lx-feedback" aria-live="polite"></p>` +
       (config.hint
@@ -577,6 +780,8 @@ class Compiler {
     raw: Record<string, unknown>,
   ): string {
     if (name === 'lines') return this.lines(node, raw)
+    if (name === 'rowops') return this.rowops(node, raw)
+    if (name === 'matrix2d') return this.matrix2d(node, raw)
     if (name !== 'vectors') {
       this.issue(
         node,
@@ -664,6 +869,141 @@ class Compiler {
       `<div class="lx-vectors__sliders" dir="ltr" hidden>${slider('a', A_RANGE, e2[0], 'a₂')}${slider('c', C_RANGE, e2[2], 'c₂')}</div>` +
       `<div class="lx-vectors__foot"><div class="lx-readout" dir="ltr"><span class="lx-l-key one"></span>${esc(eqText(e1))}&nbsp;&nbsp;<span class="lx-l-key two"></span>${esc(eqText(e2))}</div><p class="lx-status${statusClass}" aria-live="polite">${esc(status)}</p></div>` +
       `</lx-lines>` +
+      this.widgetCaption(raw)
+    )
+  }
+
+  /** Learning v2 P3-09: static SVG figure, no script. */
+  private diagram(node: MdNode, raw: Record<string, unknown>): string {
+    if (!raw || typeof raw !== 'object') {
+      this.issue(node, 'yaml-error', 'diagram must be a mapping')
+      return ''
+    }
+    const spec = normalizeDiagram(raw)
+    if (!spec.items.length) {
+      this.issue(node, 'diagram-empty', 'diagram needs items')
+      return ''
+    }
+    const caption = typeof raw.caption === 'string' ? raw.caption : ''
+    return (
+      `<figure class="lx-diagram"${raw.id ? ` id="lx-${esc(String(raw.id))}"` : ''}>${renderDiagramSvg(spec)}` +
+      (caption ? `<figcaption>${this.inline(caption)}</figcaption>` : '') +
+      `</figure>`
+    )
+  }
+
+  /** Learning v2 P3-08: a derivation shown one line at a time. */
+  private derive(node: MdNode, raw: Record<string, unknown>): string {
+    const steps = Array.isArray(raw?.steps)
+      ? (raw.steps as Record<string, unknown>[]).filter(
+          (s) => s && typeof s.tex === 'string',
+        )
+      : []
+    if (!steps.length) {
+      this.issue(node, 'derive-empty', 'derive needs steps with tex')
+      return ''
+    }
+    this.widgets.add('derive')
+    const t = this.t
+    const items = steps
+      .map(
+        (s, i) =>
+          `<li class="lx-derive__step" data-i="${i}"><div class="lx-derive__tex" dir="ltr">${renderTex(String(s.tex), true)}</div>` +
+          (s.note
+            ? `<p class="lx-derive__note">${this.inline(String(s.note))}</p>`
+            : '') +
+          `</li>`,
+      )
+      .join('')
+    return (
+      `<lx-derive class="lx-derive"${raw.id ? ` id="lx-${esc(String(raw.id))}"` : ''} data-loading="${esc(t.loading)}">` +
+      `<ol class="lx-derive__steps">${items}</ol>` +
+      `<div class="lx-derive__ctl" hidden><button type="button" class="lx-btn lx-btn--primary" data-next>${esc(t.deriveNext)}</button>` +
+      `<button type="button" class="lx-btn" data-all>${esc(t.deriveAll)}</button>` +
+      `<button type="button" class="lx-btn" data-restart>${esc(t.deriveRestart)}</button>` +
+      `<span class="lx-derive__count" aria-live="polite"></span></div>` +
+      `</lx-derive>`
+    )
+  }
+
+  /** Learning v2 P3-04: exact row operations on a matrix. */
+  private rowops(node: MdNode, raw: Record<string, unknown>): string {
+    if (!raw?.id) {
+      this.issue(node, 'widget-missing-id', 'widget needs an id')
+      return ''
+    }
+    let m
+    const ops: RowOp[] = []
+    try {
+      m = toMatrix(raw.matrix)
+      for (const line of Array.isArray(raw.script) ? raw.script : [])
+        ops.push(parseOp(String(line), m.length))
+    } catch (err) {
+      this.issue(node, 'widget-config', (err as Error).message)
+      return ''
+    }
+    this.widgets.add('rowops')
+    const t = this.t
+    const augment = raw.augment === true
+    const square = m.every((r) => r.length === m.length)
+    const goal = ['ref', 'rref', 'det', 'none'].includes(String(raw.goal))
+      ? String(raw.goal)
+      : 'none'
+    const cfg = {
+      id: String(raw.id),
+      matrix: m.map((r) => r.map(String)),
+      goal,
+      script: ops.length ? (raw.script as unknown[]).map(String) : [],
+      trackDet: raw.track_det === true && square,
+      augment,
+      maxMoves: typeof raw.max_moves === 'number' ? raw.max_moves : 0,
+    }
+    // No-JS view: the start and, for a script, every step in order.
+    let fallback = `<div class="lx-rowops__start">${matrixHtml(m, [], augment)}</div>`
+    if (ops.length) {
+      let cur = m
+      fallback += `<ol class="lx-rowops__script">${ops
+        .map((op) => {
+          cur = applyRowOp(cur, op)
+          return `<li><p class="lx-rowops__op" dir="ltr">${esc(opLabel(op))}</p>${matrixHtml(cur, changedRows(op), augment)}</li>`
+        })
+        .join('')}</ol>`
+    }
+    const det =
+      goal === 'det' && square
+        ? `<p class="lx-rowops__det" dir="ltr">${esc(fmt(t.rowDet, { d: String(determinant(m)) }))}</p>`
+        : ''
+    return (
+      `<lx-rowops class="lx-rowops" id="lx-${esc(cfg.id)}" data-loading="${esc(t.loading)}">` +
+      `<script type="application/json">${JSON.stringify(cfg).replace(/</g, '\\u003c')}</script>` +
+      `<div class="lx-rowops__static">${fallback}${det}</div>` +
+      `</lx-rowops>` +
+      this.widgetCaption(raw)
+    )
+  }
+
+  /** Learning v2 P3-05: a 2×2 matrix acting on the plane. */
+  private matrix2d(node: MdNode, raw: Record<string, unknown>): string {
+    if (!raw?.id) {
+      this.issue(node, 'widget-missing-id', 'widget needs an id')
+      return ''
+    }
+    this.widgets.add('matrix2d')
+    const cfg = normalizeMatrix2d(raw)
+    const t = this.t
+    const alt =
+      typeof raw.alt === 'string'
+        ? raw.alt
+        : typeof raw.caption === 'string'
+          ? raw.caption.replace(/\$/g, '')
+          : 'matrix'
+    return (
+      `<lx-matrix2d class="lx-m2" id="lx-${esc(cfg.id)}" data-loading="${esc(t.loading)}">` +
+      `<script type="application/json">${JSON.stringify(cfg).replace(/</g, '\\u003c')}</script>` +
+      `<div class="lx-m2__plane" dir="ltr">${renderMatrix2dSvg(cfg, cfg.matrix, alt)}</div>` +
+      `<div class="lx-m2__foot"><div class="lx-m2__readout">${m2Readout(cfg.matrix, cfg.show.includes('det'))}</div>` +
+      `<p class="lx-status" aria-live="polite"></p></div>` +
+      `</lx-matrix2d>` +
       this.widgetCaption(raw)
     )
   }
