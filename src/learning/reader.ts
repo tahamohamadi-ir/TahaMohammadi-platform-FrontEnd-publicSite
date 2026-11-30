@@ -16,6 +16,7 @@ const loaders: Record<string, () => Promise<unknown>> = {
   'lx-derive': () => import('./widgets/derive'),
   'lx-rowops': () => import('./widgets/rowops'),
   'lx-matrix2d': () => import('./widgets/matrix2d'),
+  'lx-exam': () => import('./widgets/exam'),
 }
 
 function loadWidgets(): void {

@@ -55,6 +55,7 @@ import {
   readoutHtml as m2Readout,
   renderMatrix2dSvg,
 } from '../../learning/widgets/matrix2d-model'
+import { normalizeChart, renderChartSvg } from './chart'
 import { normalizeDiagram, renderDiagramSvg, SYM_COLOR } from './diagram'
 
 export interface LmdMedia {
@@ -96,6 +97,8 @@ export interface QuizSpec {
 export interface CardSpec {
   id: string
   kind: string
+  qHtml: string
+  aHtml: string
 }
 
 export interface LmdResult {
@@ -503,9 +506,15 @@ class Compiler {
   private fence(node: MdNode): MdNode {
     const lang = (node.lang ?? '').toLowerCase()
     if (
-      !['quiz', 'cards', 'widget', 'conceptmap', 'diagram', 'derive'].includes(
-        lang,
-      )
+      ![
+        'quiz',
+        'cards',
+        'widget',
+        'conceptmap',
+        'diagram',
+        'derive',
+        'chart',
+      ].includes(lang)
     )
       return node
     let data: unknown
@@ -520,6 +529,8 @@ class Compiler {
     if (lang === 'cards') return this.slot(this.cardList(node, data))
     if (lang === 'diagram')
       return this.slot(this.diagram(node, data as Record<string, unknown>))
+    if (lang === 'chart')
+      return this.slot(this.chart(node, data as Record<string, unknown>))
     if (lang === 'derive')
       return this.slot(this.derive(node, data as Record<string, unknown>))
     if (lang === 'widget')
@@ -760,11 +771,11 @@ class Compiler {
       .map((c) => {
         const id = String(c.id)
         const kind = String(c.kind ?? 'why')
-        this.cards.push({ id, kind })
         const q = String(c.q ?? '')
         const cloze = q.match(/\{\{(.+?)\}\}/)
         const qHtml = this.inline(q.replace(/\{\{(.+?)\}\}/g, '____'))
         const aHtml = c.a ? this.inline(String(c.a)) : esc(cloze?.[1] ?? '')
+        this.cards.push({ id, kind, qHtml, aHtml })
         return (
           `<article class="lx-card" data-card="${esc(id)}"><p class="lx-card__kind">${esc(kindLabel[kind] ?? kind)}</p>` +
           `<p class="lx-card__q">${qHtml}</p><details class="lx-card__a"><summary>${esc(t.show)}</summary><p>${aHtml}</p></details></article>`
@@ -887,6 +898,25 @@ class Compiler {
     const caption = typeof raw.caption === 'string' ? raw.caption : ''
     return (
       `<figure class="lx-diagram"${raw.id ? ` id="lx-${esc(String(raw.id))}"` : ''}>${renderDiagramSvg(spec)}` +
+      (caption ? `<figcaption>${this.inline(caption)}</figcaption>` : '') +
+      `</figure>`
+    )
+  }
+
+  /** Learning v2 P5-01: a data chart, drawn as SVG at build time. */
+  private chart(node: MdNode, raw: Record<string, unknown>): string {
+    if (!raw || typeof raw !== 'object') {
+      this.issue(node, 'yaml-error', 'chart must be a mapping')
+      return ''
+    }
+    const spec = normalizeChart(raw)
+    if (!spec.series.length) {
+      this.issue(node, 'chart-empty', 'chart needs series with numeric values')
+      return ''
+    }
+    const caption = typeof raw.caption === 'string' ? raw.caption : ''
+    return (
+      `<figure class="lx-chart"${spec.id ? ` id="lx-${esc(spec.id)}"` : ''}>${renderChartSvg(spec)}` +
       (caption ? `<figcaption>${this.inline(caption)}</figcaption>` : '') +
       `</figure>`
     )

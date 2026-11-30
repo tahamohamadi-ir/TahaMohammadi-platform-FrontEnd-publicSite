@@ -11,6 +11,8 @@ export interface LxStore {
   prefs: { mode?: 'step' | 'full'; core?: boolean }
   lessons: Record<string, LessonProgress>
   cards: Record<string, { box: number; due: number }>
+  /** Chapter exams: last result per `course/chapter` (Learning v2 P5-02). */
+  exams?: Record<string, { score: number; max: number; at: number }>
 }
 
 const KEY = 'lx:v1'

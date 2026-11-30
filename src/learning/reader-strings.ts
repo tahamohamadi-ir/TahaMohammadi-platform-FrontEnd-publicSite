@@ -23,3 +23,15 @@ export function fmt(
     String(values[k] ?? ''),
   )
 }
+
+/** Number in the page's script (Persian digits on /fa/). */
+export function num(n: number): string {
+  try {
+    return new Intl.NumberFormat(
+      document.documentElement.lang === 'fa' ? 'fa-IR' : 'en',
+      { maximumFractionDigits: 2 },
+    ).format(n)
+  } catch {
+    return String(n)
+  }
+}
