@@ -25,6 +25,12 @@ function localPromotedMediaPath(urlPath) {
   }
 }
 
+/**
+ * Learning reader stylesheets (they carry KaTeX) are the only ones served as
+ * an external file; every other stylesheet stays inline (see build below).
+ */
+const isLearningCss = (content) => String(content).includes('.katex')
+
 const site = process.env.PUBLIC_SITE_URL ?? 'http://127.0.0.1:4321'
 const designAtlasEnabled = process.env.DESIGN_ATLAS === '1'
 const apiProxyTarget =
@@ -33,9 +39,13 @@ const apiProxyTarget =
 // https://astro.build/config
 export default defineConfig({
   site,
-  // Phase 0 resilience: each page carries its own CSS so a stalled or
-  // dropped stylesheet request can no longer leave the page unstyled.
-  build: { inlineStylesheets: 'always' },
+  // Phase 0 resilience: pages carry their own CSS so a stalled or dropped
+  // stylesheet request can no longer leave the page unstyled. The learning
+  // reader's stylesheet (with KaTeX) is the exception: inlined, it pushed
+  // every lesson page over the 45 KB response budget, so it is served as one
+  // content-hashed file cached for a year (deploy/nginx-public.conf) and
+  // crosses the network once instead of on every lesson.
+  build: { inlineStylesheets: 'auto' },
   integrations: [
     pagefindIntegration(),
     sitemap({
@@ -81,6 +91,10 @@ export default defineConfig({
     },
   },
   vite: {
+    build: {
+      assetsInlineLimit: (file, content) =>
+        file.endsWith('.css') ? !isLearningCss(content) : undefined,
+    },
     define: {
       __TM_DESIGN_ATLAS__: JSON.stringify(designAtlasEnabled),
     },
