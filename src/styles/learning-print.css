@@ -1,0 +1,79 @@
+/* Printable chapter handout (Learning v2 P5-07). */
+.lx-print {
+  padding-block: var(--s5);
+  max-width: 860px;
+}
+.lx-print__note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  align-items: center;
+  color: var(--muted);
+}
+.lx-print__toc {
+  columns: 2;
+  margin-block: var(--s4);
+}
+.lx-print__lesson {
+  border-top: 2px solid var(--line);
+  padding-top: var(--s4);
+  margin-top: var(--s5);
+}
+.lx-print__title {
+  font-size: 1.5rem;
+}
+.lx-print__step {
+  margin-block: var(--s4);
+}
+.lx-print__stage {
+  margin-block: var(--s3);
+}
+/* Interactive controls have no meaning on paper. */
+.lx-print button:not([data-print]),
+.lx-print .lx-quiz__row,
+.lx-print .lx-fields,
+.lx-print .lx-status {
+  display: none !important;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 18mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  header.site-header,
+  footer.site-footer,
+  nav:not(.lx-print__toc),
+  .lx-print__screen,
+  [data-js-only] {
+    display: none !important;
+  }
+  .lx-print {
+    max-width: none;
+    padding: 0;
+  }
+  .lx-print__lesson {
+    break-before: page;
+    border: 0;
+    margin-top: 0;
+  }
+  .lx-print__step,
+  .lx-diagram,
+  .lx-chart,
+  figure,
+  table {
+    break-inside: avoid;
+  }
+  .lx-print a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .katex-display {
+    overflow: visible;
+  }
+}

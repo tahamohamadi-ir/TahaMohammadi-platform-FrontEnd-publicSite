@@ -14,7 +14,11 @@ import {
 } from '../../lib/lessons-content'
 import { localePath, type Locale } from '../../lib/navigation'
 import { workRefToHref } from '../../lib/hero-graph-content'
-import { compileLmd, type LmdStep } from '../../lib/learning/lmd'
+import type { LmdStep } from '../../lib/learning/lmd'
+import {
+  compileLesson,
+  loadCourseLessons,
+} from '../../lib/learning/course-lessons'
 import { fmt, learningStrings, localNumber } from '../../lib/learning/strings'
 import type { CourseDetailOut } from '../../lib/teaching-content'
 import '../../styles/vendor/katex.css'
@@ -30,44 +34,10 @@ const { locale, model, course } = Astro.props
 const t = learningStrings[locale]
 const educationHref = localePath(locale, 'education')
 
-let steps: LmdStep[] = []
-let introHtml = ''
-if (model.status === 'ready') {
-  const blocks = (model.lesson.story?.sections ?? []).flatMap(
-    (s) => s.blocks ?? [],
-  )
-  const lmdBlocks = blocks.filter(
-    (b) => b.blockType === 'lesson_text' && typeof b.settings?.lmd === 'string',
-  )
-  const glossary = Object.fromEntries(
-    (
-      (course?.glossary ?? []) as {
-        slug: string
-        term: string
-        definition: string
-      }[]
-    ).map((g) => [g.slug, { term: g.term, definition: g.definition }]),
-  )
-  for (const block of lmdBlocks) {
-    const out = compileLmd(String(block.settings.lmd), {
-      locale,
-      glossaryHref: `${educationHref}${model.lesson.courseSlug}/glossary/`,
-      glossary,
-      media: (block.settings.media ?? {}) as Record<
-        string,
-        { url: string; alt?: string }
-      >,
-    })
-    for (const issue of out.issues)
-      console.warn(
-        `[lmd] ${model.lesson.courseSlug}/${model.lesson.slug} line ${issue.line}: ${issue.code}: ${issue.message}`,
-      )
-    introHtml += out.introHtml
-    steps = steps.concat(
-      out.steps.map((s, i) => ({ ...s, id: `step-${steps.length + i + 1}` })),
-    )
-  }
-}
+const compiled =
+  model.status === 'ready' ? compileLesson(model.lesson, locale, course) : null
+const steps: LmdStep[] = compiled?.steps ?? []
+const introHtml = compiled?.introHtml ?? ''
 const lesson = model.status === 'ready' ? model.lesson : null
 const courseHref = lesson
   ? `${educationHref}${lesson.courseSlug}/`
@@ -84,6 +54,31 @@ const kindLabel: Record<string, string> = {
   review: t.kindReview,
   exam: t.kindExam,
   lab: t.kindLab,
+}
+const isExam =
+  !!lesson &&
+  ['exam', 'review'].includes(lesson.lessonKind ?? '') &&
+  (compiled?.quizzes.length ?? 0) > 1
+let examConfig = ''
+let examPoints = 0
+if (isExam && lesson && compiled) {
+  const chapterSlug = lesson.chapter?.slug ?? ''
+  const chapterCards = course
+    ? (await loadCourseLessons(locale, course))
+        .filter((l) => l.chapterSlug === chapterSlug)
+        .flatMap((l) => l.compiled.cards.map((c) => c.id))
+    : compiled.cards.map((c) => c.id)
+  examPoints = compiled.quizzes.reduce((n, q) => n + q.points, 0)
+  examConfig = JSON.stringify({
+    chapter: chapterSlug,
+    minutes: lesson.minutes ?? 0,
+    quizzes: compiled.quizzes.map(({ id, points, tags }) => ({
+      id,
+      points,
+      tags,
+    })),
+    cards: [...new Set(chapterCards)],
+  }).replace(/</g, '\\u003c')
 }
 const clientStrings = JSON.stringify(t).replace(/</g, '\\u003c')
 ---
@@ -282,6 +277,32 @@ const clientStrings = JSON.stringify(t).replace(/</g, '\\u003c')
 
       <footer class="lx-end">
         <div class="lx-wrap">
+          {isExam && compiled ? (
+            <lx-exam class="lx-exam" data-js-only>
+              <script type="application/json" set:html={examConfig} />
+              <h2 class="lx-cards__title">
+                {kindLabel[lesson.lessonKind ?? ''] ?? t.kindExam}
+              </h2>
+              <p class="lx-label">
+                {lesson.minutes
+                  ? fmt(t.examIntro, {
+                      n: localNumber(locale, compiled.quizzes.length),
+                      p: localNumber(locale, examPoints),
+                      m: localNumber(locale, lesson.minutes),
+                    })
+                  : fmt(t.examIntroNoTime, {
+                      n: localNumber(locale, compiled.quizzes.length),
+                      p: localNumber(locale, examPoints),
+                    })}
+              </p>
+              <p class="lx-exam__how">{t.examHow}</p>
+              <p class="lx-exam__bar">
+                <span data-exam-status />
+                <span class="lx-label" data-exam-timer />
+              </p>
+              <div class="lx-exam__result" data-exam-result hidden />
+            </lx-exam>
+          ) : null}
           <div class="lx-finish" data-js-only>
             <button type="button" class="lx-btn lx-btn--primary" data-finish>
               {t.finish}

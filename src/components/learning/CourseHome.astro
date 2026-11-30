@@ -3,6 +3,10 @@
 import { localePath, type Locale } from '../../lib/navigation'
 import { compileInlineLmd } from '../../lib/learning/lmd'
 import { courseEmblem } from '../../lib/learning/emblem'
+import {
+  courseGlossary,
+  loadCourseLessons,
+} from '../../lib/learning/course-lessons'
 import { fmt, learningStrings, localNumber } from '../../lib/learning/strings'
 import type { CourseDetailOut } from '../../lib/teaching-content'
 import '../../styles/vendor/katex.css'
@@ -36,6 +40,23 @@ const emblem = courseEmblem(
   `${course.title} ${course.source_title ?? ''}`,
   course.title,
 )
+const compiled = await loadCourseLessons(locale, course)
+const chapterQuizzes = (slug: string) =>
+  JSON.stringify(
+    Object.fromEntries(
+      compiled
+        .filter((l) => l.chapterSlug === slug && l.compiled.quizzes.length)
+        .map((l) => [l.slug, l.compiled.quizzes.map((q) => q.id)]),
+    ),
+  )
+const quizCount = (slug: string) =>
+  compiled
+    .filter((l) => l.chapterSlug === slug)
+    .reduce((n, l) => n + l.compiled.quizzes.length, 0)
+const cardTotal = new Set(
+  compiled.flatMap((l) => l.compiled.cards.map((c) => c.id)),
+).size
+const hasGlossary = courseGlossary(course).length > 0
 const lessonTotal = chapters.reduce((n, ch) => n + ch.lessons.length, 0)
 const first = chapters[0]?.lessons[0]
 const number = (chPos: number, l: { position: number }) =>
@@ -100,6 +121,24 @@ const number = (chPos: number, l: { position: number }) =>
     </div>
   </header>
 
+  <nav class="lx-tools" aria-label={t.courseTools}>
+    {
+      cardTotal ? (
+        <a class="lx-btn" href={`${courseHref}review/`} data-lx-review-link>
+          {t.reviewTitle}
+          <span class="lx-label" data-review-due />
+        </a>
+      ) : null
+    }
+    {
+      hasGlossary ? (
+        <a class="lx-btn" href={`${courseHref}glossary/`}>
+          {t.glossary}
+        </a>
+      ) : null
+    }
+  </nav>
+
   <div class="lx-chapters">
     {
       chapters.map((ch) => (
@@ -117,6 +156,33 @@ const number = (chPos: number, l: { position: number }) =>
             <h2 class="lx-chapter__title" id={`ch-${ch.slug || 'other'}`}>
               {ch.title || t.otherLessons}
             </h2>
+            {ch.slug && quizCount(ch.slug) ? (
+              <div
+                class="lx-mastery"
+                data-lx-mastery={chapterQuizzes(ch.slug)}
+                data-none={fmt(t.masteryNone, {
+                  n: localNumber(locale, quizCount(ch.slug)),
+                })}
+                data-label={t.masteryLabel}
+              >
+                <span class="lx-mastery__bar" aria-hidden="true">
+                  <span />
+                </span>
+                <span class="lx-label" data-mastery-text>
+                  {fmt(t.masteryNone, {
+                    n: localNumber(locale, quizCount(ch.slug)),
+                  })}
+                </span>
+              </div>
+            ) : null}
+            {ch.slug ? (
+              <a
+                class="lx-chapter__print lx-label"
+                href={`${courseHref}print/${ch.slug}/`}
+              >
+                {t.printChapter}
+              </a>
+            ) : null}
             {ch.summary ? (
               <div
                 class="lx-chapter__summary"
@@ -158,6 +224,8 @@ const number = (chPos: number, l: { position: number }) =>
 
 <script>
   import { load } from '../../learning/progress'
+  import { fmt, num } from '../../learning/reader-strings'
+  import { dueIds } from '../../learning/review-model'
 
   const root = document.querySelector<HTMLElement>('[data-lx-course]')
   if (root) {
@@ -170,6 +238,42 @@ const number = (chPos: number, l: { position: number }) =>
       if (done) li.classList.add('is-done')
       else next ??= li
     })
+    root.querySelectorAll<HTMLElement>('[data-lx-mastery]').forEach((el) => {
+      let map: Record<string, string[]>
+      try {
+        map = JSON.parse(el.dataset.lxMastery ?? '{}')
+      } catch {
+        return
+      }
+      let n = 0
+      let answered = 0
+      let right = 0
+      for (const [slug, ids] of Object.entries(map)) {
+        const quiz = store.lessons[`${course}/${slug}`]?.quiz ?? {}
+        for (const id of ids) {
+          n += 1
+          if (quiz[id]) answered += 1
+          if (quiz[id]?.ok) right += 1
+        }
+      }
+      if (!answered) return
+      const p = Math.round((100 * right) / n)
+      el.style.setProperty('--p', `${p}%`)
+      el.classList.add('is-on')
+      const text = el.querySelector('[data-mastery-text]')
+      if (text)
+        text.textContent = fmt(el.dataset.label ?? '', {
+          p: num(p),
+          a: num(right),
+          n: num(n),
+        })
+    })
+    const due = root.querySelector<HTMLElement>('[data-review-due]')
+    if (due) {
+      const ids = Object.keys(store.cards)
+      const n = dueIds(store.cards, new Set(ids), Date.now()).length
+      if (ids.length) due.textContent = `· ${num(n)}`
+    }
     const cta = root.querySelector<HTMLAnchorElement>('[data-lx-continue]')
     const link = next?.querySelector('a')
     if (cta && link && next !== rows[0]) {

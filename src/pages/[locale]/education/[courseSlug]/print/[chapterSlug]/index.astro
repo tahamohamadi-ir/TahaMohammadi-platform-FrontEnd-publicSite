@@ -1,0 +1,148 @@
+---
+/** Printable chapter handout (Learning v2 P5-07): every lesson in full, static widgets. */
+import SiteLayout from '../../../../../../layouts/SiteLayout.astro'
+import {
+  localeStaticPaths,
+  type Locale,
+} from '../../../../../../lib/locale-paths'
+import { brandedTitle, localePath } from '../../../../../../lib/navigation'
+import {
+  courseInOtherLocale,
+  listLearningCourses,
+  loadCourseLessons,
+} from '../../../../../../lib/learning/course-lessons'
+import {
+  fmt,
+  learningStrings,
+  localNumber,
+} from '../../../../../../lib/learning/strings'
+import { getCourseDetail } from '../../../../../../lib/teaching-content'
+import '../../../../../../styles/vendor/katex.css'
+import '../../../../../../styles/learning.css'
+import '../../../../../../styles/learning-print.css'
+
+export async function getStaticPaths() {
+  return localeStaticPaths(async (locale) =>
+    (await listLearningCourses(locale)).flatMap((c) =>
+      (c.chapters ?? [])
+        .filter((ch) => ch.slug && ch.lessons?.length)
+        .map((ch) => ({ courseSlug: c.slug, chapterSlug: ch.slug })),
+    ),
+  )
+}
+
+const locale = Astro.params.locale as Locale
+const courseSlug = Astro.params.courseSlug ?? ''
+const chapterSlug = Astro.params.chapterSlug ?? ''
+const course = await getCourseDetail(locale, courseSlug)
+const chapter = course?.chapters?.find((c) => c.slug === chapterSlug)
+if (!course || !chapter)
+  return new Response(null, { status: 404, statusText: 'Not Found' })
+
+const t = learningStrings[locale]
+const lessons = (await loadCourseLessons(locale, course)).filter(
+  (l) => l.chapterSlug === chapterSlug,
+)
+const courseHref = `${localePath(locale, 'education')}${course.slug}/`
+const numberLabel = (n: string) =>
+  n
+    .split('.')
+    .map((p) => localNumber(locale, Number(p)))
+    .join('.')
+const source = [
+  course.source_authors,
+  course.source_title,
+  course.source_edition ? `${course.source_edition}e` : '',
+]
+  .filter(Boolean)
+  .join(' · ')
+---
+
+<SiteLayout
+  title={brandedTitle(
+    locale,
+    `${fmt(t.printTitle, { n: localNumber(locale, chapter.position) })} · ${chapter.title}`,
+  )}
+  locale={locale}
+  pathSegment={`education/${course.slug}/print/${chapterSlug}`}
+  alternateAvailable={await courseInOtherLocale(locale, course.slug)}
+  robots="noindex"
+>
+  <article class="lx-wrap lx-print" data-lx-print>
+    <header class="lx-print__head">
+      <nav class="lx-crumbs lx-print__screen" aria-label="breadcrumb">
+        <a href={courseHref}>{course.title}</a>
+        <span class="sep">/</span>
+        <a href={`${courseHref}#${chapterSlug}`}>{chapter.title}</a>
+      </nav>
+      <p class="lx-label">
+        {fmt(t.printTitle, { n: localNumber(locale, chapter.position) })}
+      </p>
+      <h1 class="lx-course__title">{chapter.title}</h1>
+      <p class="lx-meta">
+        <span>{course.title}</span>
+        {source ? <span dir="ltr">{source}</span> : null}
+      </p>
+      <p class="lx-print__note lx-print__screen">
+        {t.printNote}
+        <button type="button" class="lx-btn lx-btn--primary" data-print>
+          {t.printButton}
+        </button>
+      </p>
+      <ol class="lx-print__toc">
+        {
+          lessons.map((l) => (
+            <li>
+              <a href={`#lesson-${l.slug}`}>
+                <span class="n">{numberLabel(l.number)}</span> {l.title}
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    </header>
+    {
+      lessons.map((l) => (
+        <section class="lx-print__lesson" id={`lesson-${l.slug}`}>
+          <h2 class="lx-print__title">
+            <span class="lx-label">
+              {fmt(t.lesson, { n: numberLabel(l.number) })}
+            </span>{' '}
+            {l.title}
+          </h2>
+          {l.detail?.objectives?.length ? (
+            <ul class="lx-goals">
+              {l.detail.objectives.map((o) => (
+                <li>{o}</li>
+              ))}
+            </ul>
+          ) : null}
+          {l.compiled.introHtml ? (
+            <div class="lx-step__body" set:html={l.compiled.introHtml} />
+          ) : null}
+          {l.compiled.steps.map((s) => (
+            <div class="lx-print__step">
+              <h3 class="lx-step__title" set:html={s.titleHtml} />
+              <div class="lx-step__body" set:html={s.html} />
+              {s.stageHtml ? (
+                <div class="lx-print__stage" set:html={s.stageHtml} />
+              ) : null}
+            </div>
+          ))}
+        </section>
+      ))
+    }
+  </article>
+</SiteLayout>
+
+<script>
+  document
+    .querySelector<HTMLButtonElement>('[data-print]')
+    ?.addEventListener('click', () => window.print())
+  // Open every collapsed answer and solution so the handout prints in full.
+  window.addEventListener('beforeprint', () =>
+    document
+      .querySelectorAll<HTMLDetailsElement>('[data-lx-print] details')
+      .forEach((d) => (d.open = true)),
+  )
+</script>
