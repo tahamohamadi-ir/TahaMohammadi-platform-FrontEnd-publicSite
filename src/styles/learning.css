@@ -2638,6 +2638,31 @@ html.js .lx-exam[data-js-only] {
   gap: var(--s2);
   align-items: center;
 }
+.lx-sync__code {
+  font-family: var(--font-mono);
+  font-size: var(--text-xl);
+  letter-spacing: 0.08em;
+  padding: 0.15em 0.5em;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.lx-sync input {
+  font: inherit;
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  inline-size: 17ch;
+  margin-inline-start: var(--s2);
+  padding: 0.4em 0.6em;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+}
+.lx-sync input::placeholder {
+  text-transform: none;
+  color: var(--muted);
+}
 .lx-me table {
   border-collapse: collapse;
   font-size: var(--text-sm);

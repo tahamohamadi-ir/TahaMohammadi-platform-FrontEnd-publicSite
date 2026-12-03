@@ -13,6 +13,15 @@ import {
 } from './game-model'
 import { exportProgress, importProgress, load, save } from './progress'
 import { fmt, num } from './reader-strings'
+import {
+  createCode,
+  formatCode,
+  linkCode,
+  syncNow,
+  syncState,
+  unlink,
+  type SyncResult,
+} from './sync'
 
 interface MeCourse {
   slug: string
@@ -205,4 +214,80 @@ export function mountMe(root: HTMLElement): void {
     }
   on('game-changed', draw)
   draw()
+  mountSync(root, t, me.locale)
+}
+
+/** The "sync across devices" section (P6-06). */
+function mountSync(
+  root: HTMLElement,
+  t: Record<string, string>,
+  locale: string,
+): void {
+  const $ = <T extends HTMLElement = HTMLElement>(k: string) =>
+    root.querySelector<T>(`[data-me="${k}"]`)
+  const off = $('sync-off')
+  const onBox = $('sync-on')
+  const note = $('sync-note')
+  if (!off || !onBox || !note) return
+  const say = (text: string) => (note.textContent = text)
+  const failText: Record<SyncResult, string> = {
+    ok: t.meSyncOk,
+    bad: t.meSyncBad,
+    gone: t.meSyncGone,
+    busy: t.meSyncBusy,
+    offline: t.meSyncOffline,
+  }
+  const show = () => {
+    const st = syncState()
+    off.hidden = !!st
+    onBox.hidden = !st
+    if (!st) return
+    $('sync-code')!.textContent = formatCode(st.code)
+    $('sync-at')!.textContent = fmt(t.meSyncAt, {
+      t: new Date(st.at).toLocaleString(locale === 'fa' ? 'fa-IR' : 'en-GB', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }),
+    })
+  }
+  // Busy guard: one action at a time, buttons disabled meanwhile.
+  const run = async (fn: () => Promise<SyncResult>, okText: string) => {
+    const buttons = root.querySelectorAll<HTMLButtonElement>('.lx-sync button')
+    buttons.forEach((b) => (b.disabled = true))
+    const res = await fn()
+    buttons.forEach((b) => (b.disabled = false))
+    say(res === 'ok' ? okText : failText[res])
+    show()
+  }
+  $('sync-new')?.addEventListener('click', () =>
+    run(createCode, t.meSyncCreated),
+  )
+  $<HTMLFormElement>('sync-link')?.addEventListener('submit', (e) => {
+    e.preventDefault()
+    const input = (e.currentTarget as HTMLFormElement).elements.namedItem(
+      'code',
+    ) as HTMLInputElement
+    void run(() => linkCode(input.value), t.meSyncLinked).then(() => {
+      if (syncState()) input.value = ''
+    })
+  })
+  $('sync-now')?.addEventListener('click', () => run(syncNow, t.meSyncOk))
+  $('sync-unlink')?.addEventListener('click', () =>
+    run(() => unlink(false), t.meSyncOff),
+  )
+  $('sync-delete')?.addEventListener('click', () => {
+    if (confirm(t.meSyncDeleteAsk))
+      void run(() => unlink(true), t.meSyncDeleted)
+  })
+  $('sync-copy')?.addEventListener('click', async () => {
+    const st = syncState()
+    if (!st) return
+    try {
+      await navigator.clipboard.writeText(formatCode(st.code))
+      say(t.meSyncCopied)
+    } catch {
+      /* clipboard blocked: the code is on screen to copy by hand */
+    }
+  })
+  show()
 }
