@@ -7,16 +7,14 @@ import {
   listLearningCourses,
   loadCourseLessons,
 } from '../../../../../lib/learning/course-lessons'
-import {
-  learningStrings,
-  localNumber,
-} from '../../../../../lib/learning/strings'
+import { localNumber } from '../../../../../lib/learning/strings'
 import {
   chapterXraySvg,
   hasXray,
   xrayLessons,
 } from '../../../../../lib/learning/xray'
 import { getCourseDetail } from '../../../../../lib/teaching-content'
+import { learningCopy } from '../../../../../lib/learning/learning-copy'
 
 export async function getStaticPaths() {
   return localeStaticPaths(async (locale) => {
@@ -54,7 +52,7 @@ export const GET: APIRoute = async ({ params }) => {
   const svg = chapterXraySvg(
     x,
     locale === 'fa',
-    learningStrings[locale].chXray,
+    (await learningCopy(locale)).chXray,
     params.chapterSlug,
   )
   return new Response(svg, {

@@ -9,6 +9,7 @@ import {
   listCourses,
   type CourseDetailOut,
 } from '../teaching-content'
+import { learningCopy } from './learning-copy'
 import { compileLmd, type CardSpec, type LmdStep, type QuizSpec } from './lmd'
 
 export interface CompiledLesson {
@@ -105,6 +106,7 @@ export function loadCourseLessons(
   let hit = cache.get(key)
   if (!hit) {
     hit = (async () => {
+      await learningCopy(locale) // the compiler reads the CMS text too
       const out: CourseLesson[] = []
       for (const ch of course.chapters ?? []) {
         for (const l of ch.lessons ?? []) {

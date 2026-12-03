@@ -1,8 +1,9 @@
 ---
+import { learningCopy } from '../../lib/learning/learning-copy'
 /** A course on the education index: emblem, title, summary; the whole card is the link. */
 import { localePath, type Locale } from '../../lib/navigation'
 import { courseEmblem } from '../../lib/learning/emblem'
-import { fmt, learningStrings, localNumber } from '../../lib/learning/strings'
+import { fmt, localNumber } from '../../lib/learning/strings'
 import type { CourseListOut } from '../../lib/teaching-content'
 import '../../styles/learning.css'
 
@@ -13,7 +14,7 @@ interface Props {
 }
 
 const { locale, course, meta } = Astro.props
-const t = learningStrings[locale]
+const t = await learningCopy(locale)
 const href = localePath(locale, `education/${course.slug}`)
 const emblem = courseEmblem(
   course.slug,

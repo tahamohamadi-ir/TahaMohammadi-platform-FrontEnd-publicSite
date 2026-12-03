@@ -28,7 +28,7 @@ export const ACCEPTED_PUBLIC_OPENAPI_SHA256 =
 
 /** Canonical LF hash of the accepted public OpenAPI artifact (BACKEND-140). */
 export const CANONICAL_PUBLIC_OPENAPI_LF_SHA256 =
-  '2a93e4e8e9210aa6fc1a09ce5319c4fea204e7cfddd2a8f18c77e13965285c68'
+  'c169303beed9e8329785fdfa0abb06fdff3cd684934c738f78c9d38e066f0fed'
 
 export const CONSUMER_RESPONSES_DIR = path.join(
   repositoryRoot,

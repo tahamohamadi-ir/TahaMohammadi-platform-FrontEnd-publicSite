@@ -1,4 +1,5 @@
 ---
+import { learningCopy } from '../../../lib/learning/learning-copy'
 /** My progress (Learning v2 P4-08): level, activity, streak, badges, mastery, exams, settings. */
 import SiteLayout from '../../../layouts/SiteLayout.astro'
 import GameBar from '../../../components/learning/GameBar.astro'
@@ -8,7 +9,6 @@ import {
   listLearningCourses,
   loadCourseLessons,
 } from '../../../lib/learning/course-lessons'
-import { learningStrings } from '../../../lib/learning/strings'
 import '../../../styles/learning.css'
 
 export async function getStaticPaths() {
@@ -16,7 +16,7 @@ export async function getStaticPaths() {
 }
 
 const locale = Astro.params.locale as Locale
-const t = learningStrings[locale]
+const t = await learningCopy(locale)
 const education = localePath(locale, 'education')
 const courses = []
 for (const course of await listLearningCourses(locale)) {
