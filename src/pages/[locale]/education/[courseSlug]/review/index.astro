@@ -1,4 +1,5 @@
 ---
+import { learningCopy } from '../../../../../lib/learning/learning-copy'
 /** Card review (Learning v2 P5-06): Leitner boxes over the course's cards. */
 import SiteLayout from '../../../../../layouts/SiteLayout.astro'
 import GameBar from '../../../../../components/learning/GameBar.astro'
@@ -9,11 +10,7 @@ import {
   listLearningCourses,
   loadCourseLessons,
 } from '../../../../../lib/learning/course-lessons'
-import {
-  fmt,
-  learningStrings,
-  localNumber,
-} from '../../../../../lib/learning/strings'
+import { fmt, localNumber } from '../../../../../lib/learning/strings'
 import { getCourseDetail } from '../../../../../lib/teaching-content'
 import '../../../../../styles/vendor/katex.css'
 import '../../../../../styles/learning.css'
@@ -29,7 +26,7 @@ const courseSlug = Astro.params.courseSlug ?? ''
 const course = await getCourseDetail(locale, courseSlug)
 if (!course) return new Response(null, { status: 404, statusText: 'Not Found' })
 
-const t = learningStrings[locale]
+const t = await learningCopy(locale)
 const lessons = await loadCourseLessons(locale, course)
 const seen = new Set<string>()
 const cards = lessons.flatMap((l) =>

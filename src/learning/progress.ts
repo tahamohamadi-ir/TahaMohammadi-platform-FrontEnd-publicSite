@@ -52,6 +52,13 @@ const OLD_KEY = 'lx:v1'
 let memory: LxStore | null = null
 const saveHooks: (() => void)[] = []
 
+/**
+ * The admin editor preview (P2-02) shares the site's origin; it sets this
+ * flag so answering a quiz there never touches the owner's real progress.
+ */
+const ephemeral = () =>
+  (globalThis as { __lxEphemeral?: boolean }).__lxEphemeral === true
+
 /** Run `fn` after every save (the sync module schedules an upload). */
 export function onSave(fn: () => void): void {
   saveHooks.push(fn)
@@ -144,6 +151,7 @@ export function normalize(raw: unknown): LxStore | null {
 
 export function load(): LxStore {
   if (memory) return memory
+  if (ephemeral()) return (memory = empty())
   try {
     const raw =
       localStorage.getItem(KEY) ?? localStorage.getItem(OLD_KEY) ?? 'null'
@@ -155,6 +163,7 @@ export function load(): LxStore {
 }
 
 export function save(): void {
+  if (ephemeral()) return
   try {
     localStorage.setItem(KEY, JSON.stringify(load()))
   } catch {

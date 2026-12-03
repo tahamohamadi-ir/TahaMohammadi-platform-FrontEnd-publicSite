@@ -1,4 +1,5 @@
 ---
+import { learningCopy } from '../../../../../../lib/learning/learning-copy'
 /** Printable chapter handout (Learning v2 P5-07): every lesson in full, static widgets. */
 import SiteLayout from '../../../../../../layouts/SiteLayout.astro'
 import {
@@ -11,11 +12,7 @@ import {
   listLearningCourses,
   loadCourseLessons,
 } from '../../../../../../lib/learning/course-lessons'
-import {
-  fmt,
-  learningStrings,
-  localNumber,
-} from '../../../../../../lib/learning/strings'
+import { fmt, localNumber } from '../../../../../../lib/learning/strings'
 import { getCourseDetail } from '../../../../../../lib/teaching-content'
 import '../../../../../../styles/vendor/katex.css'
 import '../../../../../../styles/learning.css'
@@ -39,7 +36,7 @@ const chapter = course?.chapters?.find((c) => c.slug === chapterSlug)
 if (!course || !chapter)
   return new Response(null, { status: 404, statusText: 'Not Found' })
 
-const t = learningStrings[locale]
+const t = await learningCopy(locale)
 const lessons = (await loadCourseLessons(locale, course)).filter(
   (l) => l.chapterSlug === chapterSlug,
 )

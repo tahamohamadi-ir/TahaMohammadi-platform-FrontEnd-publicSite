@@ -1,4 +1,5 @@
 ---
+import { learningCopy } from '../../lib/learning/learning-copy'
 /** Course home: emblem header, chapters as cards, every lesson row clickable (Learning plan §6.2). */
 import { localePath, type Locale } from '../../lib/navigation'
 import { compileInlineLmd } from '../../lib/learning/lmd'
@@ -10,7 +11,7 @@ import {
   courseGlossary,
   loadCourseLessons,
 } from '../../lib/learning/course-lessons'
-import { fmt, learningStrings, localNumber } from '../../lib/learning/strings'
+import { fmt, localNumber } from '../../lib/learning/strings'
 import type { CourseDetailOut } from '../../lib/teaching-content'
 import '../../styles/vendor/katex.css'
 import '../../styles/learning.css'
@@ -21,7 +22,7 @@ interface Props {
 }
 
 const { locale, course } = Astro.props
-const t = learningStrings[locale]
+const t = await learningCopy(locale)
 const educationHref = localePath(locale, 'education')
 const courseHref = `${educationHref}${course.slug}/`
 const chapters = course.chapters ?? []

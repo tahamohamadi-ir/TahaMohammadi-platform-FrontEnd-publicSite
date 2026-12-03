@@ -1,4 +1,5 @@
 ---
+import { learningCopy } from '../../lib/learning/learning-copy'
 /**
  * Game bar for learning pages (Learning v2 P4-06): level, XP, streak flame and
  * the daily-goal ring. Filled by `src/learning/game.ts`; hidden without JS.
@@ -6,7 +7,6 @@
  */
 import { localePath, type Locale } from '../../lib/navigation'
 import { loadGameConfig } from '../../lib/learning/game-config'
-import { learningStrings } from '../../lib/learning/strings'
 import type { ChapterQuizzes } from '../../learning/game-model'
 
 interface Props {
@@ -20,7 +20,7 @@ interface Props {
 }
 
 const { locale, course, chapters, barless = false, full = false } = Astro.props
-const t = learningStrings[locale]
+const t = await learningCopy(locale)
 const config = await loadGameConfig(locale)
 const meHref = `${localePath(locale, 'education')}me/`
 const data = JSON.stringify({

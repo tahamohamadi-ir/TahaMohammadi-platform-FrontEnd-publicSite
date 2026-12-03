@@ -1,4 +1,5 @@
 ---
+import { learningCopy } from '../../lib/learning/learning-copy'
 /**
  * Lesson reader (Learning plan §6.3). Lessons written as `lesson_text` (LMD)
  * are compiled at build time into steps with a sticky stage; lessons with
@@ -21,7 +22,7 @@ import {
   compileLesson,
   loadCourseLessons,
 } from '../../lib/learning/course-lessons'
-import { fmt, learningStrings, localNumber } from '../../lib/learning/strings'
+import { fmt, localNumber } from '../../lib/learning/strings'
 import type { CourseDetailOut } from '../../lib/teaching-content'
 import '../../styles/vendor/katex.css'
 import '../../styles/learning.css'
@@ -33,7 +34,7 @@ interface Props {
 }
 
 const { locale, model, course } = Astro.props
-const t = learningStrings[locale]
+const t = await learningCopy(locale)
 const educationHref = localePath(locale, 'education')
 
 const compiled =

@@ -30,7 +30,10 @@
     "review:visual": "node scripts/review-visual.mjs",
     "build:atlas": "set \"DESIGN_ATLAS=1\"&& astro build",
     "snapshot:refresh": "node scripts/refresh-content-snapshot.mjs",
-    "vendor:katex": "node scripts/vendor-katex.mjs"
+    "vendor:katex": "node scripts/vendor-katex.mjs",
+    "contracts:widgets": "node scripts/contracts-widgets.mjs",
+    "build:widgets": "vite build -c vite.widgets.config.ts && vite build -c vite.widgets.config.ts --mode lmd",
+    "contracts:copy": "node scripts/export-learning-copy.mjs"
   },
   "dependencies": {
     "astro": "^7.2.9",
