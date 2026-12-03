@@ -2648,3 +2648,54 @@ html.js .lx-exam[data-js-only] {
   border-bottom: 1px solid var(--line);
   text-align: start;
 }
+
+/* Chapter x-ray (P5-04) */
+.lx-xray {
+  margin: 0 0 var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.lx-xray > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s1) var(--s2);
+  padding: var(--s2) var(--s3);
+  cursor: pointer;
+  font-weight: 600;
+}
+.lx-xray > summary .lx-label {
+  font-weight: 400;
+}
+.lx-xray[aria-busy='true'] > summary {
+  cursor: progress;
+}
+.lx-xray__from {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s2);
+  margin: 0;
+  padding: 0 var(--s3) var(--s2);
+  font-size: var(--text-sm);
+}
+.lx-xray__from a {
+  color: var(--accent);
+}
+.lx-xray__body {
+  padding: 0 var(--s2) var(--s2);
+  overflow-x: auto;
+  font-size: var(--text-sm);
+}
+.lx-xray__body > a {
+  display: inline-block;
+  padding: var(--s1) var(--s2);
+  color: var(--accent);
+}
+.lx-xray__body svg {
+  display: block;
+  width: 100%;
+  min-width: 560px;
+  height: auto;
+  margin-inline: auto;
+}

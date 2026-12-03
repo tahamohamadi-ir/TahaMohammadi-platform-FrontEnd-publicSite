@@ -5,6 +5,7 @@ import { compileInlineLmd } from '../../lib/learning/lmd'
 import { courseEmblem } from '../../lib/learning/emblem'
 import { courseMapSvg } from '../../lib/learning/course-map'
 import GameBar from './GameBar.astro'
+import ChapterXray from './ChapterXray.astro'
 import {
   courseGlossary,
   loadCourseLessons,
@@ -214,6 +215,12 @@ const number = (chPos: number, l: { position: number }) =>
               />
             ) : null}
           </header>
+          <ChapterXray
+            locale={locale}
+            lessons={compiled}
+            chapterSlug={ch.slug}
+            courseHref={courseHref}
+          />
           {ch.slug && chapterMap(ch.slug) ? (
             <figure class="lx-mapfig" data-js-only>
               <Fragment set:html={chapterMap(ch.slug)} />

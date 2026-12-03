@@ -1,0 +1,63 @@
+---
+/**
+ * Chapter x-ray panel (Learning v2 P5-04). Collapsed by default; opening it
+ * fetches the chapter's static SVG and inlines it, so the diagram costs the
+ * page nothing until the reader asks for it.
+ */
+import type { Locale } from '../../lib/navigation'
+import type { CourseLesson } from '../../lib/learning/course-lessons'
+import { learningStrings, localNumber } from '../../lib/learning/strings'
+import { hasXray, outsideRequires, xrayLessons } from '../../lib/learning/xray'
+
+interface Props {
+  locale: Locale
+  lessons: CourseLesson[]
+  chapterSlug: string
+  courseHref: string
+}
+
+const { locale, lessons, chapterSlug, courseHref } = Astro.props
+const t = learningStrings[locale]
+const x = xrayLessons(lessons, chapterSlug, [], courseHref, (l) => l.number)
+const show = !!chapterSlug && hasXray(x)
+const num = (n: string) =>
+  n
+    .split('.')
+    .map((p) => localNumber(locale, Number(p)))
+    .join('.')
+const outside = show
+  ? outsideRequires(x)
+      .map((slug) => lessons.find((l) => l.slug === slug))
+      .filter((l): l is CourseLesson => !!l)
+  : []
+const src = `${courseHref}xray/${chapterSlug}.svg`
+---
+
+{
+  show ? (
+    <details class="lx-xray" data-xray-src={src}>
+      <summary>
+        <span>{t.chXray}</span>
+        <span class="lx-label">{t.chXrayHint}</span>
+      </summary>
+      {outside.length ? (
+        <p class="lx-xray__from">
+          <span class="lx-label">{t.chXrayFrom}</span>
+          {outside.map((l) => (
+            <a href={`${courseHref}lessons/${l.slug}/`}>
+              {num(l.number)} {l.title}
+            </a>
+          ))}
+        </p>
+      ) : null}
+      <div class="lx-xray__body" data-xray-body>
+        <a href={src}>{t.chXrayOpen}</a>
+      </div>
+    </details>
+  ) : null
+}
+
+<script>
+  import { mountXray } from '../../learning/xray-panel'
+  mountXray()
+</script>

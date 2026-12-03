@@ -108,7 +108,11 @@ export function loadCourseLessons(
       const out: CourseLesson[] = []
       for (const ch of course.chapters ?? []) {
         for (const l of ch.lessons ?? []) {
-          const detail = await getLessonDetail(locale, course.slug, l.slug)
+          // getLessonDetail turns any failure into null; one dropped request
+          // would silently empty this lesson in every course-wide view.
+          let detail = await getLessonDetail(locale, course.slug, l.slug)
+          for (let i = 0; !detail && i < 2; i++)
+            detail = await getLessonDetail(locale, course.slug, l.slug)
           out.push({
             chapterSlug: ch.slug,
             chapterTitle: ch.title,
