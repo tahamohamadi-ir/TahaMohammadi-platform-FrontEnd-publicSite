@@ -143,6 +143,55 @@ const meData = JSON.stringify({ courses, t: pick, locale }).replace(
           <span class="lx-label" data-me="note" aria-live="polite"></span>
         </p>
       </section>
+      <section class="lx-sync" data-me="sync">
+        <h2>{t.meSyncTitle}</h2>
+        <p>{t.meSyncIntro}</p>
+        <div data-me="sync-off">
+          <p class="lx-me__row">
+            <button type="button" class="lx-btn" data-me="sync-new"
+              >{t.meSyncNew}</button
+            >
+          </p>
+          <form class="lx-me__row" data-me="sync-link">
+            <label>
+              {t.meSyncEnter}
+              <input
+                name="code"
+                dir="ltr"
+                autocomplete="off"
+                autocapitalize="characters"
+                spellcheck="false"
+                maxlength="20"
+                placeholder="XXXX-XXXX-XXXX"
+              />
+            </label>
+            <button type="submit" class="lx-btn">{t.meSyncLink}</button>
+          </form>
+        </div>
+        <div data-me="sync-on" hidden>
+          <p class="lx-me__row">
+            {t.meSyncYourCode}
+            <code class="lx-sync__code" dir="ltr" data-me="sync-code"></code>
+            <button type="button" class="lx-btn" data-me="sync-copy"
+              >{t.meSyncCopy}</button
+            >
+          </p>
+          <p class="lx-label" data-me="sync-at"></p>
+          <p class="lx-me__row">
+            <button type="button" class="lx-btn" data-me="sync-now"
+              >{t.meSyncNow}</button
+            >
+            <button type="button" class="lx-btn" data-me="sync-unlink"
+              >{t.meSyncUnlink}</button
+            >
+            <button type="button" class="lx-btn" data-me="sync-delete"
+              >{t.meSyncDelete}</button
+            >
+          </p>
+        </div>
+        <p class="lx-label" data-me="sync-note" aria-live="polite"></p>
+        <p class="lx-label">{t.meSyncPrivacy}</p>
+      </section>
     </div>
   </div>
 </SiteLayout>

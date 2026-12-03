@@ -50,6 +50,12 @@ export interface LxStore {
 const KEY = 'lx:v2'
 const OLD_KEY = 'lx:v1'
 let memory: LxStore | null = null
+const saveHooks: (() => void)[] = []
+
+/** Run `fn` after every save (the sync module schedules an upload). */
+export function onSave(fn: () => void): void {
+  saveHooks.push(fn)
+}
 
 export function emptyGame(): GameState {
   return {
@@ -154,6 +160,13 @@ export function save(): void {
   } catch {
     /* private mode or blocked storage: keep progress in memory only */
   }
+  for (const fn of saveHooks) {
+    try {
+      fn()
+    } catch {
+      /* a hook must never break saving */
+    }
+  }
 }
 
 export function lesson(key: string): LessonProgress {
@@ -226,9 +239,14 @@ export function importProgress(text: string): boolean {
     return false
   }
   if (!other) return false
+  mergeIn(other)
+  return true
+}
+
+/** Merge another store (a file or another device) into this one and save. */
+export function mergeIn(other: LxStore): void {
   memory = merge(load(), other)
   save()
-  return true
 }
 
 /** Test hook: forget the in-memory copy. */
