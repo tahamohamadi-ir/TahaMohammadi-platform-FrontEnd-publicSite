@@ -5,6 +5,7 @@
  * step reader itself stays off and every step shows.
  */
 import '../../styles/tokens.css'
+import '../../styles/vendor/katex.css'
 import '../../styles/learning.css'
 import './preview-mode'
 import '../reader'
