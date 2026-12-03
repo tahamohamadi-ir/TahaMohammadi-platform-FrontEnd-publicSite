@@ -8,6 +8,7 @@ import ContentState from '../state/ContentState.astro'
 import StoryDocument from '../story/StoryDocument.astro'
 import LxIcons from '../learning/LxIcons.astro'
 import GameBar from '../learning/GameBar.astro'
+import ChapterXray from '../learning/ChapterXray.astro'
 import { hasStoryContent } from '../../lib/story-content'
 import {
   getLessonUnavailableCopy,
@@ -84,10 +85,15 @@ if (isExam && lesson && compiled) {
 const clientStrings = JSON.stringify(
   Object.fromEntries(
     Object.entries(t).filter(
-      ([k]) => !/^(me[A-Z]|game[A-Z]|courseMap|mapLegend)/.test(k),
+      ([k]) => !/^(me[A-Z]|game[A-Z]|courseMap|mapLegend|chXray)/.test(k),
     ),
   ),
 ).replace(/</g, '\\u003c')
+/** The chapter x-ray opens each chapter's first lesson (P5-04). */
+const xrayCourseLessons =
+  lesson?.chapter?.slug && lesson.position === 0 && course
+    ? await loadCourseLessons(locale, course)
+    : []
 const chapterQuizzes =
   lesson?.chapter && course
     ? {
@@ -215,6 +221,14 @@ const chapterQuizzes =
             </ul>
           ) : lesson.summary ? (
             <p class="lx-goals">{lesson.summary}</p>
+          ) : null}
+          {xrayCourseLessons.length ? (
+            <ChapterXray
+              locale={locale}
+              lessons={xrayCourseLessons}
+              chapterSlug={lesson?.chapter?.slug ?? ''}
+              courseHref={courseHref}
+            />
           ) : null}
           {steps.length > 1 ? (
             <div
