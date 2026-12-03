@@ -189,6 +189,7 @@ class LxQuiz extends HTMLElement {
           tries: this.tries,
           type: cfg.type,
           tags: cfg.tags ?? [],
+          exercise: !!this.closest('.lx-box--exercise'),
         } as never,
         this,
       )

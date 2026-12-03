@@ -1,0 +1,155 @@
+---
+/** My progress (Learning v2 P4-08): level, activity, streak, badges, mastery, exams, settings. */
+import SiteLayout from '../../../layouts/SiteLayout.astro'
+import GameBar from '../../../components/learning/GameBar.astro'
+import { localeStaticPaths, type Locale } from '../../../lib/locale-paths'
+import { brandedTitle, localePath } from '../../../lib/navigation'
+import {
+  listLearningCourses,
+  loadCourseLessons,
+} from '../../../lib/learning/course-lessons'
+import { learningStrings } from '../../../lib/learning/strings'
+import '../../../styles/learning.css'
+
+export async function getStaticPaths() {
+  return localeStaticPaths(async () => [{}])
+}
+
+const locale = Astro.params.locale as Locale
+const t = learningStrings[locale]
+const education = localePath(locale, 'education')
+const courses = []
+for (const course of await listLearningCourses(locale)) {
+  const lessons = await loadCourseLessons(locale, course)
+  courses.push({
+    slug: course.slug,
+    title: course.title,
+    href: `${education}${course.slug}/`,
+    lessons: lessons.map((l) => l.slug),
+    chapters: (course.chapters ?? [])
+      .filter((ch) => ch.slug)
+      .map((ch) => ({
+        slug: ch.slug,
+        title: ch.title,
+        quizzes: Object.fromEntries(
+          lessons
+            .filter(
+              (l) => l.chapterSlug === ch.slug && l.compiled.quizzes.length,
+            )
+            .map((l) => [l.slug, l.compiled.quizzes.map((q) => q.id)]),
+        ),
+      })),
+  })
+}
+const pick = Object.fromEntries(
+  Object.entries(t).filter(([k]) => /^(me[A-Z]|game[A-Z])/.test(k)),
+)
+const meData = JSON.stringify({ courses, t: pick, locale }).replace(
+  /</g,
+  '\\u003c',
+)
+---
+
+<SiteLayout
+  title={brandedTitle(locale, t.meTitle)}
+  locale={locale}
+  pathSegment="education/me"
+  alternateAvailable={true}
+  robots="noindex"
+>
+  <script type="application/json" id="lx-me" set:html={meData} />
+  <div class="lx-wrap lx-me" data-lx-me>
+    <nav class="lx-crumbs" aria-label="breadcrumb">
+      <a href={education}>{locale === 'fa' ? 'آموزش' : 'Education'}</a>
+    </nav>
+    <h1 class="lx-course__title">{t.meTitle}</h1>
+    <p class="lx-course__desc">{t.meIntro}</p>
+    <noscript>
+      <p class="lx-feedback is-no">
+        {t.meNoJs}
+        <a href={education}>{locale === 'fa' ? 'آموزش' : 'Education'}</a>
+      </p>
+    </noscript>
+    <GameBar
+      locale={locale}
+      barless
+      full
+      course={courses[0]?.slug}
+      chapters={courses[0]
+        ? Object.fromEntries(
+            courses[0].chapters.map((c) => [c.slug, c.quizzes]),
+          )
+        : undefined}
+    />
+    <div data-js-only>
+      <section>
+        <h2>{t.meLevel}</h2>
+        <div class="lx-me__stat">
+          <span class="lx-me__big" data-me="level"></span>
+          <span data-me="name"></span>
+          <span class="lx-label" data-me="xp" dir="ltr"></span>
+        </div>
+        <div class="lx-me__bar" aria-hidden="true">
+          <span data-me="bar"></span>
+        </div>
+        <p class="lx-label" data-me="next"></p>
+      </section>
+      <section>
+        <h2>{t.meStreak}</h2>
+        <p class="lx-me__row">
+          <span data-me="streak"></span>
+          <span class="lx-label" data-me="best"></span>
+          <span class="lx-label" data-me="today"></span>
+        </p>
+        <h3 class="lx-label">{t.meActivity}</h3>
+        <div data-me="heat"></div>
+      </section>
+      <section>
+        <h2>{t.meBadges}</h2>
+        <ul class="lx-badges" data-me="badges"></ul>
+      </section>
+      <section>
+        <h2>{t.meMastery}</h2>
+        <div data-me="mastery"></div>
+      </section>
+      <section>
+        <h2>{t.meExams}</h2>
+        <div data-me="exams"></div>
+      </section>
+      <section>
+        <h2>{t.meSettings}</h2>
+        <fieldset class="lx-me__row" data-me="goal">
+          <legend>{t.meGoal}</legend>
+        </fieldset>
+        <p>
+          <label class="lx-me__row">
+            <input type="checkbox" data-me="celebrate" />
+            {t.meCelebrate}
+          </label>
+        </p>
+        <p class="lx-me__row">
+          <button type="button" class="lx-btn" data-me="export"
+            >{t.meExport}</button
+          >
+          <label class="lx-btn">
+            {t.meImport}
+            <input
+              type="file"
+              accept="application/json,.json"
+              hidden
+              data-me="import"
+            />
+          </label>
+          <span class="lx-label" data-me="note" aria-live="polite"></span>
+        </p>
+      </section>
+    </div>
+  </div>
+</SiteLayout>
+
+<script>
+  import { mountMe } from '../../../learning/me'
+
+  const root = document.querySelector<HTMLElement>('[data-lx-me]')
+  if (root) mountMe(root)
+</script>

@@ -1,6 +1,7 @@
 ---
 /** Card review (Learning v2 P5-06): Leitner boxes over the course's cards. */
 import SiteLayout from '../../../../../layouts/SiteLayout.astro'
+import GameBar from '../../../../../components/learning/GameBar.astro'
 import { localeStaticPaths, type Locale } from '../../../../../lib/locale-paths'
 import { brandedTitle, localePath } from '../../../../../lib/navigation'
 import {
@@ -66,6 +67,7 @@ const clientStrings = JSON.stringify(t).replace(/</g, '\\u003c')
       <span class="sep">/</span>
       <a href={courseHref}>{course.title}</a>
     </nav>
+    <GameBar locale={locale} course={course.slug} />
     <h1 class="lx-course__title">{t.reviewTitle}</h1>
     <p class="lx-course__desc">{t.reviewIntro}</p>
     <noscript><p class="lx-feedback is-no">{t.reviewNeedJs}</p></noscript>

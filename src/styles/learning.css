@@ -2293,3 +2293,358 @@ html[data-theme='light'] {
 html.js .lx-exam[data-js-only] {
   display: block !important;
 }
+
+/* Learning v2 phase 4: game bar, celebrations, chapter map, progress page */
+.lx-course__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+.lx-gamebar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--text);
+  font-size: var(--text-sm);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.lx-gamebar[hidden] {
+  display: none;
+}
+.lx-gamebar:hover,
+.lx-gamebar:focus-visible {
+  border-color: var(--accent);
+}
+.lx-gamebar__lvl b {
+  font-weight: 700;
+}
+.lx-gamebar__lvl span {
+  color: var(--muted);
+  margin-inline-start: 4px;
+}
+.lx-gamebar__xp {
+  font-family: var(--font-mono);
+  color: var(--muted);
+}
+.lx-gamebar__streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.lx-gamebar__streak svg {
+  width: 15px;
+  height: 15px;
+  fill: var(--lx-c-2);
+}
+.lx-gamebar__ring {
+  width: 20px;
+  height: 20px;
+  transform: rotate(-90deg);
+}
+.lx-gamebar__ring circle {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 4;
+}
+.lx-gamebar__ring circle + circle {
+  stroke: var(--lx-c-3);
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  stroke-linecap: round;
+  transition: stroke-dashoffset var(--dur, 0.3s) var(--ease, ease);
+}
+.lx-gamebar.is-goal .lx-gamebar__ring circle + circle {
+  stroke: var(--accent);
+}
+
+.lx-toasts {
+  position: fixed;
+  inset-inline: 0;
+  bottom: var(--s4, 24px);
+  display: grid;
+  justify-items: center;
+  gap: var(--s2);
+  pointer-events: none;
+  z-index: 60;
+}
+.lx-toast {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: 10px 16px;
+  border-radius: var(--radius);
+  background: var(--text);
+  color: var(--surface);
+  font-weight: 600;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.2);
+  animation: lx-toast 4s var(--ease, ease) both;
+}
+.lx-toast__icon {
+  width: 22px;
+  height: 22px;
+  color: var(--lx-c-3);
+}
+@keyframes lx-toast {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  8%,
+  88% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.lx-burst {
+  position: absolute;
+  inset: 50% auto auto 50%;
+}
+.lx-burst b {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--lx-c-1);
+  animation: lx-burst 0.8s ease-out both;
+}
+.lx-burst b:nth-child(3n + 1) {
+  background: var(--lx-c-2);
+}
+.lx-burst b:nth-child(3n + 2) {
+  background: var(--lx-c-3);
+}
+.lx-burst b:nth-child(1) {
+  --a: 0deg;
+}
+.lx-burst b:nth-child(2) {
+  --a: 30deg;
+}
+.lx-burst b:nth-child(3) {
+  --a: 60deg;
+}
+.lx-burst b:nth-child(4) {
+  --a: 90deg;
+}
+.lx-burst b:nth-child(5) {
+  --a: 120deg;
+}
+.lx-burst b:nth-child(6) {
+  --a: 150deg;
+}
+.lx-burst b:nth-child(7) {
+  --a: 180deg;
+}
+.lx-burst b:nth-child(8) {
+  --a: 210deg;
+}
+.lx-burst b:nth-child(9) {
+  --a: 240deg;
+}
+.lx-burst b:nth-child(10) {
+  --a: 270deg;
+}
+.lx-burst b:nth-child(11) {
+  --a: 300deg;
+}
+.lx-burst b:nth-child(12) {
+  --a: 330deg;
+}
+@keyframes lx-burst {
+  from {
+    transform: rotate(var(--a)) translateX(0) scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: rotate(var(--a)) translateX(70px) scale(0.3);
+    opacity: 0;
+  }
+}
+.lx-feedback.is-ok {
+  animation: lx-pulse 0.4s ease-out;
+}
+@keyframes lx-pulse {
+  from {
+    transform: scale(0.97);
+  }
+  to {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lx-toast,
+  .lx-feedback.is-ok {
+    animation: none;
+  }
+  .lx-burst {
+    display: none;
+  }
+}
+
+.lx-mapfig {
+  margin: 0 0 var(--s3);
+  overflow-x: auto;
+}
+.lx-map {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.lx-map__track {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 3;
+}
+.lx-map__req {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 3;
+}
+.lx-map circle {
+  fill: var(--surface);
+  stroke: var(--muted);
+  stroke-width: 2;
+}
+.lx-map text {
+  fill: var(--text);
+  font-size: 12px;
+  text-anchor: middle;
+  font-family: var(--font-mono);
+}
+.lx-map a:hover circle,
+.lx-map a:focus-visible circle {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+.lx-map .is-locked {
+  opacity: 0.45;
+}
+.lx-map .is-doing circle {
+  stroke: var(--lx-c-1);
+  stroke-width: 3;
+}
+.lx-map .is-done circle {
+  fill: var(--lx-c-3);
+  stroke: var(--lx-c-3);
+}
+.lx-map .is-mastered circle {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+.lx-map .is-done text,
+.lx-map .is-mastered text {
+  fill: var(--surface);
+  font-weight: 700;
+}
+
+.lx-me {
+  padding-block: var(--s5);
+  max-width: 960px;
+}
+.lx-me section {
+  margin-block: var(--s4);
+}
+.lx-me h2 {
+  font-size: var(--text-xl);
+  margin-block-end: var(--s2);
+}
+.lx-me__stat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s3);
+}
+.lx-me__big {
+  font-size: 2rem;
+  font-weight: 800;
+}
+.lx-me__bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--line);
+  overflow: hidden;
+  max-width: 420px;
+}
+.lx-me__bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.lx-heat {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.lx-heat rect {
+  fill: var(--line);
+}
+.lx-heat .h1 {
+  fill: color-mix(in srgb, var(--lx-c-3) 35%, var(--line));
+}
+.lx-heat .h2 {
+  fill: color-mix(in srgb, var(--lx-c-3) 65%, var(--line));
+}
+.lx-heat .h3 {
+  fill: var(--lx-c-3);
+}
+.lx-badges {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--s2);
+  padding: 0;
+  list-style: none;
+}
+.lx-badge {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 2px var(--s2);
+  align-items: start;
+  padding: var(--s2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.lx-badge__icon {
+  grid-row: span 2;
+  width: 36px;
+  height: 36px;
+  color: var(--accent);
+}
+.lx-badge.is-locked {
+  opacity: 0.5;
+}
+.lx-badge.is-locked .lx-badge__icon {
+  color: var(--muted);
+}
+.lx-badge b {
+  font-size: var(--text-sm);
+}
+.lx-badge span {
+  font-size: var(--text-xs, 0.8rem);
+  color: var(--muted);
+}
+.lx-me__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  align-items: center;
+}
+.lx-me table {
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+.lx-me td,
+.lx-me th {
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+}

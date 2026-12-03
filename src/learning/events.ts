@@ -13,6 +13,7 @@ export interface LxEvents {
     tries: number
     type: string
     tags: string[]
+    exercise?: boolean
   }
   'predict-answered': { lesson: string; id: string; ok: boolean }
   'widget-goal': { lesson: string; id: string; moves: number }
