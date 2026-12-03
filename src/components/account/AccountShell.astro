@@ -1,0 +1,61 @@
+---
+/**
+ * Shared frame for the account pages (backend ADR-0012).
+ *
+ * The account pages are the only pages on this site that need JavaScript:
+ * signing in is a conversation with the server, not content. Every one of them
+ * therefore carries a <noscript> line, and the learning content itself stays
+ * readable without any of this.
+ */
+import SiteLayout from '../../layouts/SiteLayout.astro'
+import { accountCopy, type AccountLocale } from '../../account/copy'
+import { brandedTitle, localePath } from '../../lib/navigation'
+import '../../styles/account.css'
+
+interface Props {
+  locale: AccountLocale
+  /** The `data-account` name `mountAccount` dispatches on. */
+  page: 'sign-in' | 'register' | 'verify' | 'reset' | 'email' | 'settings'
+  pathSegment: string
+  title: string
+  intro?: string
+  /** Where a finished sign-in or sign-out should land. */
+  next?: string
+}
+
+const { locale, page, pathSegment, title, intro, next } = Astro.props
+const t = accountCopy(locale)
+const home = localePath(locale, 'education')
+---
+
+<SiteLayout
+  title={brandedTitle(locale, title)}
+  locale={locale}
+  pathSegment={pathSegment}
+  alternateAvailable={true}
+  robots="noindex, nofollow"
+  searchIndexable={false}
+>
+  <div
+    class="ac"
+    data-account={page}
+    data-locale={locale}
+    data-next={next ?? localePath(locale, 'account')}
+  >
+    <nav class="lx-crumbs" aria-label="breadcrumb">
+      <a href={home}>{locale === 'fa' ? 'آموزش' : 'Education'}</a>
+    </nav>
+    <h1 class="ac__title">{title}</h1>
+    {intro && <p class="ac__intro">{intro}</p>}
+    <noscript><p class="ac__note is-no">{t.noJs}</p></noscript>
+    <slot />
+    <p class="ac__note" data-account-note hidden></p>
+  </div>
+</SiteLayout>
+
+<script>
+  import { mountAccount } from '../../account/mount'
+
+  const root = document.querySelector<HTMLElement>('[data-account]')
+  if (root) mountAccount(root)
+</script>

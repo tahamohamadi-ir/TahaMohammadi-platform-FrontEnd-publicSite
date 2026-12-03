@@ -1,0 +1,237 @@
+/*
+ * Account pages (backend ADR-0012). Deliberately quiet: these are forms a
+ * reader passes through on the way back to the lessons, so they borrow the
+ * learning reader's type and spacing rather than introducing a second voice.
+ * Logical properties throughout, because the same markup renders RTL and LTR.
+ */
+
+.ac {
+  max-inline-size: 34rem;
+  margin-inline: auto;
+  padding: clamp(1.5rem, 4vw, 3rem) 1rem 4rem;
+}
+
+.ac__title {
+  margin-block: 0.5rem 0.25rem;
+  font-size: clamp(1.5rem, 4vw, 2rem);
+  line-height: 1.2;
+}
+
+.ac__intro {
+  margin-block: 0 1.75rem;
+  color: var(--color-text-muted, #5b6670);
+  line-height: 1.65;
+}
+
+.ac__section {
+  margin-block: 2.5rem 0;
+  padding-block-start: 1.5rem;
+  border-block-start: 1px solid var(--color-border, #dfe3e6);
+}
+
+.ac__section:first-of-type {
+  border-block-start: 0;
+  padding-block-start: 0;
+}
+
+.ac__section > h2 {
+  margin-block: 0 0.75rem;
+  font-size: 1.1rem;
+}
+
+.ac__field {
+  display: block;
+  margin-block-end: 1rem;
+}
+
+.ac__field > span {
+  display: block;
+  margin-block-end: 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.ac__field input:not([type='checkbox']),
+.ac__field select,
+.ac__field textarea {
+  inline-size: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--color-border, #c8ced3);
+  border-radius: 0.5rem;
+  background: var(--color-surface, #fff);
+  color: inherit;
+  font: inherit;
+}
+
+.ac__field input:focus-visible,
+.ac__field select:focus-visible,
+.ac__field textarea:focus-visible {
+  outline: 2px solid var(--color-accent, #087c73);
+  outline-offset: 1px;
+}
+
+.ac__field textarea {
+  min-block-size: 5rem;
+  resize: vertical;
+}
+
+.ac__hint {
+  display: block;
+  margin-block-start: 0.35rem;
+  font-size: 0.82rem;
+  color: var(--color-text-muted, #5b6670);
+}
+
+.ac__check {
+  display: flex;
+  gap: 0.5rem;
+  align-items: start;
+  margin-block-end: 1rem;
+  line-height: 1.5;
+}
+
+.ac__check input {
+  margin-block-start: 0.2rem;
+  flex: none;
+}
+
+.ac__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin-block-start: 1.25rem;
+}
+
+.ac__btn {
+  padding: 0.6rem 1.1rem;
+  border: 1px solid var(--color-accent, #087c73);
+  border-radius: 0.5rem;
+  background: var(--color-accent, #087c73);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ac__btn--quiet {
+  background: transparent;
+  color: var(--color-accent, #087c73);
+}
+
+.ac__btn--danger {
+  border-color: #9b2226;
+  background: transparent;
+  color: #9b2226;
+}
+
+.ac__btn[disabled] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.ac__note {
+  margin-block-start: 1rem;
+  padding: 0.7rem 0.9rem;
+  border-inline-start: 3px solid currentcolor;
+  border-radius: 0.25rem;
+  font-size: 0.93rem;
+  line-height: 1.55;
+}
+
+.ac__note.is-ok {
+  color: #11634c;
+  background: #e8f5ef;
+}
+
+.ac__note.is-no {
+  color: #8a1c20;
+  background: #fbecec;
+}
+
+.ac__links {
+  margin-block-start: 1.75rem;
+  font-size: 0.92rem;
+  line-height: 1.9;
+}
+
+.ac__links a {
+  font-weight: 600;
+}
+
+.ac__who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-block: 0 1.5rem;
+  font-size: 0.95rem;
+}
+
+.ac__who code {
+  font-size: 0.95em;
+}
+
+.ac-courses {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ac-courses li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.35rem 0.75rem;
+  align-items: center;
+  padding-block: 0.75rem;
+  border-block-end: 1px solid var(--color-border, #eceff1);
+}
+
+.ac-courses__title {
+  font-weight: 600;
+}
+
+.ac-bar {
+  grid-column: 1 / -1;
+  display: block;
+  block-size: 0.4rem;
+  border-radius: 0.2rem;
+  background: var(--color-border, #eceff1);
+  overflow: hidden;
+}
+
+.ac-bar > span {
+  display: block;
+  block-size: 100%;
+  background: var(--color-accent, #087c73);
+}
+
+.ac-badge {
+  padding: 0.1rem 0.5rem;
+  border-radius: 1rem;
+  background: #e8f5ef;
+  color: #11634c;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+@media (prefers-color-scheme: dark) {
+  .ac__note.is-ok {
+    color: #9ad9bf;
+    background: #11342a;
+  }
+
+  .ac__note.is-no {
+    color: #f3b3b3;
+    background: #3a1d1e;
+  }
+
+  .ac-badge {
+    background: #11342a;
+    color: #9ad9bf;
+  }
+
+  .ac__btn--danger {
+    border-color: #e88c8c;
+    color: #e88c8c;
+  }
+}

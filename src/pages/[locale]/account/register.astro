@@ -1,0 +1,55 @@
+---
+import AccountShell from '../../../components/account/AccountShell.astro'
+import { accountCopy } from '../../../account/copy'
+import { localeStaticPaths, type Locale } from '../../../lib/locale-paths'
+import { localePath } from '../../../lib/navigation'
+
+export function getStaticPaths() {
+  return localeStaticPaths()
+}
+
+const locale = Astro.params.locale as Locale
+const t = accountCopy(locale)
+---
+
+<AccountShell
+  locale={locale}
+  page="register"
+  pathSegment="account/register"
+  title={t.registerTitle}
+  intro={t.registerIntro}
+>
+  <form data-account-form novalidate>
+    <label class="ac__field">
+      <span>{t.displayName}</span>
+      <input type="text" name="displayName" autocomplete="nickname" maxlength="80" />
+    </label>
+    <label class="ac__field">
+      <span>{t.email}</span>
+      <input type="email" name="email" autocomplete="email" dir="ltr" required />
+    </label>
+    <label class="ac__field">
+      <span>{t.password}</span>
+      <input
+        type="password"
+        name="password"
+        autocomplete="new-password"
+        dir="ltr"
+        minlength="12"
+        required
+      />
+      <span class="ac__hint">{t.errWeak}</span>
+    </label>
+    <label class="ac__check">
+      <input type="checkbox" name="consent" required />
+      <span>{t.registerConsent}</span>
+    </label>
+    <div class="ac__actions">
+      <button type="submit" class="ac__btn">{t.register}</button>
+    </div>
+  </form>
+  <p class="ac__links">
+    {t.registerHasAccount}
+    <a href={localePath(locale, 'account/login')}>{t.signIn}</a>
+  </p>
+</AccountShell>
