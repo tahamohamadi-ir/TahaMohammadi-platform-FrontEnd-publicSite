@@ -3,6 +3,8 @@
 import { localePath, type Locale } from '../../lib/navigation'
 import { compileInlineLmd } from '../../lib/learning/lmd'
 import { courseEmblem } from '../../lib/learning/emblem'
+import { courseMapSvg } from '../../lib/learning/course-map'
+import GameBar from './GameBar.astro'
 import {
   courseGlossary,
   loadCourseLessons,
@@ -57,6 +59,25 @@ const cardTotal = new Set(
   compiled.flatMap((l) => l.compiled.cards.map((c) => c.id)),
 ).size
 const hasGlossary = courseGlossary(course).length > 0
+const quizMap = Object.fromEntries(
+  chapters
+    .filter((ch) => ch.slug)
+    .map((ch) => [ch.slug, JSON.parse(chapterQuizzes(ch.slug))]),
+)
+const chapterMap = (slug: string) =>
+  courseMapSvg(
+    compiled
+      .filter((l) => l.chapterSlug === slug)
+      .map((l) => ({
+        slug: l.slug,
+        href: `${courseHref}lessons/${l.slug}/`,
+        label: localNumber(locale, Number(l.number.split('.').pop()) || 0),
+        title: l.title,
+        requires: l.detail?.requires ?? [],
+      })),
+    locale === 'fa',
+    t.courseMap,
+  )
 const lessonTotal = chapters.reduce((n, ch) => n + ch.lessons.length, 0)
 const first = chapters[0]?.lessons[0]
 const number = (chPos: number, l: { position: number }) =>
@@ -68,9 +89,12 @@ const number = (chPos: number, l: { position: number }) =>
 <div class="lx-wrap lx-course" data-lx-course={course.slug}>
   <header class="lx-course__head">
     <div class="lx-course__intro">
-      <nav class="lx-crumbs" aria-label="breadcrumb">
-        <a href={educationHref}>{locale === 'fa' ? 'آموزش' : 'Education'}</a>
-      </nav>
+      <div class="lx-course__bar">
+        <nav class="lx-crumbs" aria-label="breadcrumb">
+          <a href={educationHref}>{locale === 'fa' ? 'آموزش' : 'Education'}</a>
+        </nav>
+        <GameBar locale={locale} course={course.slug} chapters={quizMap} />
+      </div>
       <h1 class="lx-course__title">{course.title}</h1>
       {
         course.description ? (
@@ -190,6 +214,11 @@ const number = (chPos: number, l: { position: number }) =>
               />
             ) : null}
           </header>
+          {ch.slug && chapterMap(ch.slug) ? (
+            <figure class="lx-mapfig" data-js-only>
+              <Fragment set:html={chapterMap(ch.slug)} />
+            </figure>
+          ) : null}
           <ol class="lx-lessons">
             {ch.lessons.map((l) => (
               <li data-lesson={l.slug}>
@@ -226,6 +255,7 @@ const number = (chPos: number, l: { position: number }) =>
   import { load } from '../../learning/progress'
   import { fmt, num } from '../../learning/reader-strings'
   import { dueIds } from '../../learning/review-model'
+  import { lessonState } from '../../learning/game-model'
 
   const root = document.querySelector<HTMLElement>('[data-lx-course]')
   if (root) {
@@ -274,6 +304,20 @@ const number = (chPos: number, l: { position: number }) =>
       const n = dueIds(store.cards, new Set(ids), Date.now()).length
       if (ids.length) due.textContent = `· ${num(n)}`
     }
+    root.querySelectorAll<SVGAElement>('.lx-map [data-node]').forEach((a) => {
+      const slug = a.dataset.node ?? ''
+      const box = a
+        .closest('.lx-chapter')
+        ?.querySelector<HTMLElement>('[data-lx-mastery]')
+      let ids: string[] = []
+      try {
+        ids = JSON.parse(box?.dataset.lxMastery ?? '{}')[slug] ?? []
+      } catch {
+        /* keep no quiz ids */
+      }
+      const req = (a.dataset.req ?? '').split(' ').filter(Boolean)
+      a.classList.add(`is-${lessonState(store, course ?? '', slug, ids, req)}`)
+    })
     const cta = root.querySelector<HTMLAnchorElement>('[data-lx-continue]')
     const link = next?.querySelector('a')
     if (cta && link && next !== rows[0]) {

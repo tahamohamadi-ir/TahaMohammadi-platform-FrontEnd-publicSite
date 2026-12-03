@@ -3,6 +3,7 @@
  * "core only", step rail, progress, a sticky stage that follows the current
  * step, and lazy loading of the widgets present on the page.
  */
+import { emit } from './events'
 import { lesson as lessonProgress, load, save } from './progress'
 import { fmt, strings, type Strings } from './reader-strings'
 
@@ -117,6 +118,7 @@ function init(root: HTMLElement): void {
       progress.seen.push(i)
       save()
     }
+    emit('step-seen', { lesson: key, step: i }, root)
     railItems.forEach((li, k) => {
       li.classList.toggle('is-current', k === i)
       li.classList.toggle('is-seen', progress.seen.includes(k))
@@ -254,6 +256,7 @@ function init(root: HTMLElement): void {
   if (finish) {
     if (progress.done && finished) finished.textContent = t.finished
     finish.onclick = () => {
+      emit('lesson-done', { lesson: key }, root)
       progress.done = true
       progress.seen = steps.map((_, i) => i)
       save()

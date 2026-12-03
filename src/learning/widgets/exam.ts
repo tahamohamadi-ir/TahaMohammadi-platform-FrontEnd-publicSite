@@ -131,8 +131,10 @@ class LxExam extends HTMLElement {
         finished = true
         window.clearInterval(clock)
         const store = load()
-        store.exams ??= {}
-        store.exams[examKey] = { score, max, at: Date.now() }
+        store.exams[examKey] = [
+          ...(store.exams[examKey] ?? []),
+          { score, max, at: Date.now(), byTag },
+        ].slice(-20)
         save()
         emit('exam-finished', { chapter: cfg.chapter, score, max, byTag }, this)
       }

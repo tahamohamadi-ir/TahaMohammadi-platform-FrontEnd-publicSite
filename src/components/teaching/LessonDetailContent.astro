@@ -7,6 +7,7 @@
 import ContentState from '../state/ContentState.astro'
 import StoryDocument from '../story/StoryDocument.astro'
 import LxIcons from '../learning/LxIcons.astro'
+import GameBar from '../learning/GameBar.astro'
 import { hasStoryContent } from '../../lib/story-content'
 import {
   getLessonUnavailableCopy,
@@ -80,7 +81,27 @@ if (isExam && lesson && compiled) {
     cards: [...new Set(chapterCards)],
   }).replace(/</g, '\\u003c')
 }
-const clientStrings = JSON.stringify(t).replace(/</g, '\\u003c')
+const clientStrings = JSON.stringify(
+  Object.fromEntries(
+    Object.entries(t).filter(
+      ([k]) => !/^(me[A-Z]|game[A-Z]|courseMap|mapLegend)/.test(k),
+    ),
+  ),
+).replace(/</g, '\\u003c')
+const chapterQuizzes =
+  lesson?.chapter && course
+    ? {
+        [lesson.chapter.slug]: Object.fromEntries(
+          (await loadCourseLessons(locale, course))
+            .filter(
+              (l) =>
+                l.chapterSlug === lesson.chapter?.slug &&
+                l.compiled.quizzes.length,
+            )
+            .map((l) => [l.slug, l.compiled.quizzes.map((q) => q.id)]),
+        ),
+      }
+    : undefined
 ---
 
 {
@@ -127,6 +148,11 @@ const clientStrings = JSON.stringify(t).replace(/</g, '\\u003c')
                 </>
               ) : null}
             </nav>
+            <GameBar
+              locale={locale}
+              course={lesson.courseSlug}
+              chapters={chapterQuizzes}
+            />
             {steps.length > 1 ? (
               <div class="lx-controls">
                 <div class="lx-seg" role="group" data-js-only>
