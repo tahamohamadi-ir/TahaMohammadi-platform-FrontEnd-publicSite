@@ -18,6 +18,15 @@ const loaders: Record<string, () => Promise<unknown>> = {
   'lx-rowops': () => import('./widgets/rowops'),
   'lx-matrix2d': () => import('./widgets/matrix2d'),
   'lx-exam': () => import('./widgets/exam'),
+  'lx-num': () => import('./widgets/tangle'),
+  'lx-out': () => import('./widgets/tangle'),
+  'lx-plot': () => import('./widgets/plot'),
+  'lx-formula': () => import('./widgets/formula'),
+  'lx-matmul': () => import('./widgets/matmul'),
+  'lx-cofactor': () => import('./widgets/cofactor'),
+  'lx-planes3d': () => import('./widgets/planes3d'),
+  'lx-hotspot': () => import('./widgets/hotspot'),
+  'lx-conceptmap': () => import('./widgets/conceptmap'),
 }
 
 function loadWidgets(): void {

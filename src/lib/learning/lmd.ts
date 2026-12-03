@@ -55,7 +55,40 @@ import {
   readoutHtml as m2Readout,
   renderMatrix2dSvg,
 } from '../../learning/widgets/matrix2d-model'
+import {
+  defaults as plotDefaults,
+  normalizePlot,
+  renderPlotSvg,
+  toParam,
+  type Param,
+} from '../../learning/widgets/plot-model'
+import {
+  matmulHtml,
+  normalizeMatmul,
+  type MatmulConfig,
+} from '../../learning/widgets/matmul-model'
+import {
+  bestLine,
+  expansionHtml,
+  normalizeCofactor,
+  toFrac,
+  zeros,
+} from '../../learning/widgets/cofactor-model'
+import {
+  classify,
+  normalizePlanes3d,
+  planesAt,
+  renderPlanes3dSvg,
+  statusOf,
+} from '../../learning/widgets/planes3d-model'
 import { normalizeChart, renderChartSvg } from './chart'
+import {
+  ExprError,
+  evalExpr,
+  exprVars,
+  parseExpr,
+  roundTo,
+} from '../../learning/expr'
 import { normalizeDiagram, renderDiagramSvg, SYM_COLOR } from './diagram'
 
 export interface LmdMedia {
@@ -217,6 +250,8 @@ class Compiler {
   readonly widgets = new Set<string>()
   private slots: string[] = []
   private inPredict = 0
+  /** Page variables (tangle, plot and formula parameters) with build defaults. */
+  readonly vars = new Map<string, number>()
 
   constructor(
     readonly ctx: LmdContext,
@@ -443,6 +478,118 @@ class Compiler {
     return node
   }
 
+  /** Number in the page's script, for build-time text. */
+  localNum(n: number): string {
+    return new Intl.NumberFormat(this.ctx.locale === 'fa' ? 'fa-IR' : 'en', {
+      maximumFractionDigits: 4,
+    }).format(n)
+  }
+
+  /** Declare a page variable with its build default; false on a bad name. */
+  declareVar(node: MdNode, name: string, value: number): boolean {
+    if (!/^[A-Za-z_]\w*$/.test(name) || ['pi', 'e', 'x'].includes(name)) {
+      this.issue(node, 'tangle-name', `bad variable name '${name}'`)
+      return false
+    }
+    if (this.vars.has(name) && this.vars.get(name) !== value)
+      this.issue(
+        node,
+        'tangle-redefined',
+        `variable '${name}' already has default ${this.vars.get(name)}`,
+      )
+    this.vars.set(name, value)
+    return true
+  }
+
+  /** Learning v2 P3-03: `:num[2]{#k min=1 max=5 step=1}`, a draggable number. */
+  private tangleNum(node: MdNode): MdNode {
+    const a = node.attributes ?? {}
+    const name = String(a.id ?? '')
+    const value = Number(plainText(node.children).trim())
+    const min = Number(a.min ?? NaN)
+    const max = Number(a.max ?? NaN)
+    const step = Number(a.step ?? 1)
+    if (
+      !name ||
+      ![value, min, max, step].every(Number.isFinite) ||
+      min >= max ||
+      step <= 0 ||
+      value < min ||
+      value > max
+    ) {
+      this.issue(
+        node,
+        'tangle-config',
+        ':num needs a number label, #name, min < max, step > 0 and min <= value <= max',
+      )
+      node.data = { hName: 'span' }
+      return node
+    }
+    if (!this.declareVar(node, name, value)) {
+      node.data = { hName: 'span' }
+      return node
+    }
+    this.widgets.add('tangle')
+    node.children = [{ type: 'text', value: this.localNum(value) }]
+    node.data = {
+      hName: 'lx-num',
+      hProperties: {
+        className: ['lx-num'],
+        dataVar: name,
+        dataMin: String(min),
+        dataMax: String(max),
+        dataStep: String(step),
+        dataValue: String(value),
+      },
+    }
+    return node
+  }
+
+  /** Learning v2 P3-03: `:out{e="k*k"}`, a value computed from page variables. */
+  private tangleOut(node: MdNode): MdNode {
+    const a = node.attributes ?? {}
+    const src = String(a.e ?? '')
+    const digits = Math.max(0, Math.min(6, Number(a.digits ?? 2) || 0))
+    let value: number
+    try {
+      const e = parseExpr(src)
+      const missing = [...exprVars(e)].filter((v) => !this.vars.has(v))
+      if (missing.length)
+        this.issue(
+          node,
+          'tangle-undefined',
+          `:out uses ${missing.join(', ')} before it is defined`,
+        )
+      value = evalExpr(e, Object.fromEntries(this.vars))
+    } catch (err) {
+      this.issue(
+        node,
+        'tangle-expr',
+        `:out expression: ${err instanceof ExprError ? err.message : 'invalid'}`,
+      )
+      node.data = { hName: 'span' }
+      return node
+    }
+    this.widgets.add('tangle')
+    node.children = [
+      {
+        type: 'text',
+        value: Number.isFinite(value)
+          ? this.localNum(roundTo(value, digits))
+          : '…',
+      },
+    ]
+    node.data = {
+      hName: 'lx-out',
+      hProperties: {
+        className: ['lx-out'],
+        dataE: src,
+        dataDigits: String(digits),
+      },
+    }
+    return node
+  }
+
   private leaf(node: MdNode): MdNode | null {
     if (node.name !== 'figure') {
       this.issue(node, 'unknown-directive', `unknown block '::${node.name}'`)
@@ -492,6 +639,10 @@ class Compiler {
           ...(entry ? { title: entry.definition.replace(/\$/g, '') } : {}),
         },
       }
+    } else if (node.name === 'num') {
+      return this.tangleNum(node)
+    } else if (node.name === 'out') {
+      return this.tangleOut(node)
     } else {
       this.issue(
         node,
@@ -793,6 +944,12 @@ class Compiler {
     if (name === 'lines') return this.lines(node, raw)
     if (name === 'rowops') return this.rowops(node, raw)
     if (name === 'matrix2d') return this.matrix2d(node, raw)
+    if (name === 'plot') return this.plot(node, raw)
+    if (name === 'matmul') return this.matmul(node, raw)
+    if (name === 'cofactor') return this.cofactor(node, raw)
+    if (name === 'planes3d') return this.planes3d(node, raw)
+    if (name === 'hotspot') return this.hotspot(node, raw)
+    if (name === 'formula') return this.formulaLab(node, raw)
     if (name !== 'vectors') {
       this.issue(
         node,
@@ -1012,6 +1169,383 @@ class Compiler {
     )
   }
 
+  /** Learning v2 P6-01: matrix product, row × column. */
+  private matmul(node: MdNode, raw: Record<string, unknown>): string {
+    if (!raw?.id) {
+      this.issue(node, 'widget-missing-id', 'widget needs an id')
+      return ''
+    }
+    let cfg: MatmulConfig
+    try {
+      cfg = normalizeMatmul(raw)
+    } catch (err) {
+      this.issue(node, 'widget-config', (err as Error).message)
+      return ''
+    }
+    this.widgets.add('matmul')
+    const t = this.t
+    const [an, bn] = cfg.names
+    const is2 = (m: string[][]) => m.length === 2 && m[0].length === 2
+    let compose = ''
+    if (raw.compose === true && is2(cfg.a) && is2(cfg.b)) {
+      const toM2 = (m: string[][]) =>
+        m.map((r) => r.map(Number)) as [[number, number], [number, number]]
+      const a = toM2(cfg.a)
+      const b = toM2(cfg.b)
+      const ab = [
+        [
+          a[0][0] * b[0][0] + a[0][1] * b[1][0],
+          a[0][0] * b[0][1] + a[0][1] * b[1][1],
+        ],
+        [
+          a[1][0] * b[0][0] + a[1][1] * b[1][0],
+          a[1][0] * b[0][1] + a[1][1] * b[1][1],
+        ],
+      ] as [[number, number], [number, number]]
+      const plane = (m: [[number, number], [number, number]], label: string) =>
+        `<figure><div class="lx-m2__plane">${renderMatrix2dSvg(
+          normalizeMatrix2d({
+            id: `${cfg.id}-${label}`,
+            matrix: m,
+            show: ['grid', 'unit-square', 'basis'],
+          }),
+          m,
+          label,
+        )}</div><figcaption dir="ltr">${esc(label)}</figcaption></figure>`
+      compose =
+        `<div class="lx-mm__compose">${plane(b, bn)}${plane(a, an)}${plane(ab, an + bn)}</div>` +
+        `<p class="lx-mm__note">${esc(fmt(t.mmCompose, { a: an, b: bn, ab: an + bn }))}</p>`
+    }
+    return (
+      `<lx-matmul class="lx-mm" id="lx-${esc(cfg.id)}" data-loading="${esc(t.loading)}">` +
+      `<script type="application/json">${JSON.stringify(cfg).replace(/</g, '\u003c')}</script>` +
+      matmulHtml(cfg) +
+      `<p class="lx-status" aria-live="polite">${esc(cfg.fill ? t.mmFill : t.mmPick)}</p>` +
+      compose +
+      `</lx-matmul>` +
+      this.widgetCaption(raw)
+    )
+  }
+
+  /** Learning v2 P6-02: cofactor expansion along a chosen row or column. */
+  private cofactor(node: MdNode, raw: Record<string, unknown>): string {
+    if (!raw?.id) {
+      this.issue(node, 'widget-missing-id', 'widget needs an id')
+      return ''
+    }
+    let cfg
+    try {
+      cfg = normalizeCofactor(raw)
+    } catch (err) {
+      this.issue(node, 'widget-config', (err as Error).message)
+      return ''
+    }
+    this.widgets.add('cofactor')
+    const t = this.t
+    const m = toFrac(cfg.matrix)
+    const best = bestLine(m)
+    const button = (kind: 'r' | 'c', k: number) => {
+      const z = zeros(m, { kind, k })
+      const n1 = this.localNum(k + 1)
+      const label =
+        kind === 'r' ? fmt(t.cofRow, { n: n1 }) : fmt(t.cofCol, { n: n1 })
+      const on = cfg.along.kind === kind && cfg.along.k === k
+      return (
+        `<button type="button" class="lx-btn${best.kind === kind && best.k === k ? ' is-best' : ''}" data-line="${kind}${k + 1}" aria-pressed="${on}">` +
+        `${esc(label)}${z ? ` <span class="lx-label">${esc(fmt(t.cofZeros, { n: this.localNum(z) }))}</span>` : ''}</button>`
+      )
+    }
+    const n = m.length
+    const rows = Array.from({ length: n }, (_, k) => button('r', k)).join('')
+    const cols = Array.from({ length: n }, (_, k) => button('c', k)).join('')
+    return (
+      `<lx-cofactor class="lx-cof" id="lx-${esc(cfg.id)}" data-loading="${esc(t.loading)}">` +
+      `<script type="application/json">${JSON.stringify(cfg).replace(/</g, '\u003c')}</script>` +
+      `<div class="lx-cof__pick" hidden><p>${esc(t.cofPick)}</p><div class="lx-cof__btns">${rows}</div><div class="lx-cof__btns">${cols}</div></div>` +
+      `<div class="lx-cof__body" aria-live="polite">${expansionHtml(cfg, cfg.along, t as unknown as Record<string, string>, (n) => this.localNum(n))}</div>` +
+      `</lx-cofactor>` +
+      this.widgetCaption(raw)
+    )
+  }
+
+  /** Learning v2 P6-03: up to three planes in space, turned with two angles. */
+  private planes3d(node: MdNode, raw: Record<string, unknown>): string {
+    if (!raw?.id) {
+      this.issue(node, 'widget-missing-id', 'widget needs an id')
+      return ''
+    }
+    const { cfg, errors } = normalizePlanes3d(raw, this.vars)
+    if (errors.length) {
+      errors.forEach((e) => this.issue(node, 'widget-config', e))
+      return ''
+    }
+    this.widgets.add('planes3d')
+    const t = this.t
+    const vars = Object.fromEntries(this.vars)
+    const st = statusOf(classify(planesAt(cfg, vars)))
+    const status = fmt((t as unknown as Record<string, string>)[st.key], {
+      p: st.p,
+    })
+    const legend = cfg.labels.length
+      ? `<p class="lx-plot__legend">${cfg.labels
+          .map(
+            (l, i) =>
+              `<span class="lx-c-${i + 1}"><i></i>${this.inline(l)}</span>`,
+          )
+          .join('')}</p>`
+      : ''
+    const slider = (
+      k: 'yaw' | 'pitch',
+      label: string,
+      min: number,
+      max: number,
+    ) =>
+      `<div class="lx-slider"><label for="lx-${esc(cfg.id)}-${k}">${esc(label)}</label>` +
+      `<input id="lx-${esc(cfg.id)}-${k}" data-k="${k}" type="range" min="${min}" max="${max}" step="1" value="${cfg[k]}"><output>${cfg[k]}°</output></div>`
+    return (
+      `<lx-planes3d class="lx-p3" id="lx-${esc(cfg.id)}" data-loading="${esc(t.loading)}">` +
+      `<script type="application/json">${JSON.stringify({ cfg, vars }).replace(/</g, '\u003c')}</script>` +
+      `<div class="lx-p3__plane" dir="ltr">${renderPlanes3dSvg(cfg, vars, cfg)}</div>` +
+      legend +
+      `<div class="lx-p3__ctl" dir="ltr" hidden>${slider('yaw', t.p3Rotate, -180, 180)}${slider('pitch', t.p3Tilt, 0, 80)}</div>` +
+      `<p class="lx-status" aria-live="polite" dir="auto">${esc(status)}</p>` +
+      `</lx-planes3d>` +
+      this.widgetCaption(raw)
+    )
+  }
+
+  /** Learning v2 P6-05: answer by tapping a region of an image or diagram. */
+  private hotspot(node: MdNode, raw: Record<string, unknown>): string {
+    if (!raw?.id) {
+      this.issue(node, 'widget-missing-id', 'widget needs an id')
+      return ''
+    }
+    const id = String(raw.id)
+    let figure: string
+    if (raw.media !== undefined) {
+      const media = this.ctx.media?.[String(raw.media)]
+      if (!media) {
+        this.issue(
+          node,
+          'media-missing',
+          `media ${String(raw.media)} is not available`,
+        )
+        return ''
+      }
+      const alt =
+        (typeof raw.alt === 'string' ? raw.alt : '') ||
+        (this.ctx.locale === 'fa' ? media.altFa : media.altEn) ||
+        media.alt ||
+        ''
+      figure = `<img src="${esc(media.url)}" alt="${esc(alt)}" loading="lazy" decoding="async">`
+    } else if (raw.diagram && typeof raw.diagram === 'object') {
+      const spec = normalizeDiagram(raw.diagram as Record<string, unknown>)
+      if (!spec.items.length) {
+        this.issue(node, 'diagram-empty', 'hotspot diagram needs items')
+        return ''
+      }
+      figure = renderDiagramSvg(spec)
+    } else {
+      this.issue(node, 'widget-config', 'hotspot needs media or diagram')
+      return ''
+    }
+    const regions: { id: string; points: string; label: string }[] = []
+    for (const r of Array.isArray(raw.regions) ? raw.regions : []) {
+      const o = (r ?? {}) as Record<string, unknown>
+      let pts: number[][] = []
+      if (Array.isArray(o.rect) && o.rect.length === 4) {
+        const [x, y, w, h] = o.rect.map(Number)
+        pts = [
+          [x, y],
+          [x + w, y],
+          [x + w, y + h],
+          [x, y + h],
+        ]
+      } else if (Array.isArray(o.poly))
+        pts = (o.poly as unknown[][]).map((p) => p.map(Number))
+      if (
+        !o.id ||
+        pts.length < 3 ||
+        pts.some(
+          (p) =>
+            p.length !== 2 ||
+            p.some((v) => !Number.isFinite(v) || v < 0 || v > 100),
+        )
+      ) {
+        this.issue(
+          node,
+          'widget-config',
+          'each region needs id and rect [x,y,w,h] or poly, in percent 0..100',
+        )
+        return ''
+      }
+      regions.push({
+        id: String(o.id),
+        points: pts.map((p) => p.join(',')).join(' '),
+        label: String(o.label ?? ''),
+      })
+    }
+    const answer = (Array.isArray(raw.answer) ? raw.answer : [raw.answer]).map(
+      String,
+    )
+    if (
+      !regions.length ||
+      !answer.every((a) => regions.some((r) => r.id === a))
+    ) {
+      this.issue(
+        node,
+        'widget-config',
+        'hotspot needs regions and an answer that names one of them',
+      )
+      return ''
+    }
+    this.widgets.add('hotspot')
+    const tags = Array.isArray(raw.tags) ? raw.tags.map(String) : []
+    this.quizzes.push({
+      id,
+      type: 'hotspot',
+      points: Number(raw.points ?? 1) || 1,
+      tags,
+    })
+    const t = this.t
+    const right = regions.filter((r) => answer.includes(r.id))
+    const answerText =
+      right
+        .map((r) => r.label)
+        .filter(Boolean)
+        .join('، ') + (raw.explain ? ` ${String(raw.explain)}` : '')
+    const cfg = { id, answer, tags }
+    return (
+      `<lx-hotspot class="lx-hs" id="lx-${esc(id)}" data-loading="${esc(t.loading)}">` +
+      `<script type="application/json">${JSON.stringify(cfg).replace(/</g, '\\u003c')}</script>` +
+      (raw.prompt
+        ? `<p class="lx-hs__prompt">${this.inline(String(raw.prompt))}</p>`
+        : '') +
+      `<div class="lx-hs__fig" dir="ltr">${figure}` +
+      `<svg class="lx-hs__layer" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">` +
+      regions
+        .map(
+          (r) =>
+            `<polygon data-region="${esc(r.id)}" points="${r.points}"><title>${esc(r.label)}</title></polygon>`,
+        )
+        .join('') +
+      `</svg></div>` +
+      `<p class="lx-status" aria-live="polite"></p>` +
+      `<details class="lx-hs__answer"><summary>${esc(t.hsAnswer)}</summary><p>${this.inline(answerText.trim() || answer.join(', '))}</p></details>` +
+      `</lx-hotspot>` +
+      this.widgetCaption(raw)
+    )
+  }
+
+  /** Range sliders bound to page variables (plot and formula parameters). */
+  private paramSliders(id: string, params: Record<string, Param>): string {
+    const items = Object.entries(params)
+      .map(
+        ([k, [min, max, step, def]]) =>
+          `<div class="lx-slider"><label for="lx-${esc(id)}-p-${esc(k)}">${esc(k)}</label>` +
+          `<input id="lx-${esc(id)}-p-${esc(k)}" data-var="${esc(k)}" type="range" min="${min}" max="${max}" step="${step}" value="${def}">` +
+          `<output>${esc(this.localNum(def))}</output></div>`,
+      )
+      .join('')
+    return items ? `<div class="lx-params" dir="ltr" hidden>${items}</div>` : ''
+  }
+
+  /** Learning v2 P6-04: functions of x with parameter sliders. */
+  private plot(node: MdNode, raw: Record<string, unknown>): string {
+    if (!raw?.id) {
+      this.issue(node, 'widget-missing-id', 'widget needs an id')
+      return ''
+    }
+    const { cfg, errors } = normalizePlot(raw, this.vars)
+    if (errors.length) {
+      errors.forEach((e) => this.issue(node, 'widget-config', e))
+      return ''
+    }
+    for (const [k, p] of Object.entries(cfg.params))
+      this.declareVar(node, k, p[3])
+    this.widgets.add('plot')
+    const vars = plotDefaults(cfg, this.vars)
+    const legend = cfg.fns.some((f) => f.label)
+      ? `<p class="lx-plot__legend">${cfg.fns
+          .map(
+            (f, i) =>
+              `<span class="lx-c-${i + 1}"><i></i>${this.inline(f.label || `$y=${f.f}$`)}</span>`,
+          )
+          .join('')}</p>`
+      : ''
+    return (
+      `<lx-plot class="lx-plot" id="lx-${esc(cfg.id)}" data-loading="${esc(this.t.loading)}">` +
+      `<script type="application/json">${JSON.stringify({ cfg, vars }).replace(/</g, '\\u003c')}</script>` +
+      `<div class="lx-plot__plane" dir="ltr">${renderPlotSvg(cfg, vars)}</div>` +
+      legend +
+      this.paramSliders(cfg.id, cfg.params) +
+      `</lx-plot>` +
+      this.widgetCaption(raw)
+    )
+  }
+
+  /**
+   * Learning v2 P6-04: formula lab. `\\var{a}` in `tex` shows the live value of a
+   * page variable; `symbols` explain each symbol; `params` add sliders.
+   */
+  private formulaLab(node: MdNode, raw: Record<string, unknown>): string {
+    if (!raw?.id || typeof raw.tex !== 'string') {
+      this.issue(node, 'widget-config', 'formula needs id and tex')
+      return ''
+    }
+    const id = String(raw.id)
+    const params: Record<string, Param> = {}
+    if (raw.params && typeof raw.params === 'object')
+      for (const [k, v] of Object.entries(
+        raw.params as Record<string, unknown>,
+      )) {
+        const p = toParam(v)
+        if (!p) {
+          this.issue(
+            node,
+            'widget-config',
+            `param '${k}' must be [min, max, step, default]`,
+          )
+          return ''
+        }
+        params[k] = p
+      }
+    for (const [k, p] of Object.entries(params)) this.declareVar(node, k, p[3])
+    const used: string[] = []
+    let bad = ''
+    const tex = raw.tex.replace(/\\var\{([A-Za-z_]\w*)\}/g, (_, v: string) => {
+      if (!this.vars.has(v)) bad = v
+      if (!used.includes(v)) used.push(v)
+      return `\\htmlClass{lx-v lx-v-${v}}{${roundTo(this.vars.get(v) ?? 0, 2)}}`
+    })
+    if (bad) {
+      this.issue(
+        node,
+        'tangle-undefined',
+        `formula uses '${bad}' before it is defined`,
+      )
+      return ''
+    }
+    this.widgets.add('formula')
+    const symbols = (Array.isArray(raw.symbols) ? raw.symbols : [])
+      .filter((x): x is Record<string, unknown> => !!x && typeof x === 'object')
+      .map(
+        (x) =>
+          `<li><span class="lx-formula__sym" dir="ltr">${renderTex(String(x.tex ?? ''), false)}</span>` +
+          `<span class="lx-formula__text">${this.inline(String(x.text ?? ''))}</span></li>`,
+      )
+      .join('')
+    return (
+      `<lx-formula class="lx-formula" id="lx-${esc(id)}">` +
+      `<script type="application/json">${JSON.stringify({ id, vars: used })}</script>` +
+      `<div class="lx-formula__tex" dir="ltr">${renderTex(tex, true)}</div>` +
+      (symbols ? `<ul class="lx-formula__syms">${symbols}</ul>` : '') +
+      this.paramSliders(id, params) +
+      `</lx-formula>` +
+      this.widgetCaption(raw)
+    )
+  }
+
   /** Learning v2 P3-05: a 2×2 matrix acting on the plane. */
   private matrix2d(node: MdNode, raw: Record<string, unknown>): string {
     if (!raw?.id) {
@@ -1038,20 +1572,71 @@ class Compiler {
     )
   }
 
+  /** Concept map (P6-05): nodes in layers by prerequisite depth; the script draws arrows. */
   private conceptmap(data: Record<string, unknown>): string {
     const nodes = Array.isArray(data?.nodes)
-      ? (data.nodes as Record<string, unknown>[])
+      ? (data.nodes as Record<string, unknown>[]).filter(
+          (n) => n && n.id !== undefined,
+        )
       : []
-    const edges = Array.isArray(data?.edges) ? (data.edges as unknown[][]) : []
+    const edges = (
+      Array.isArray(data?.edges) ? (data.edges as unknown[][]) : []
+    )
+      .filter((e) => Array.isArray(e) && e.length >= 2)
+      .map((e) => [
+        String(e[0]),
+        String(e[1]),
+        e[2] === undefined ? '' : String(e[2]),
+      ])
+    const ids = nodes.map((n) => String(n.id))
     const label = new Map(
       nodes.map((n) => [String(n.id), String(n.label ?? n.id)]),
     )
-    return `<figure class="lx-conceptmap"><ul>${edges
+    // Longest path from a source = layer (cycles are cut by a depth cap).
+    const layer = new Map(ids.map((i) => [i, 0]))
+    for (let pass = 0; pass < ids.length; pass++) {
+      let changed = false
+      for (const [a, b] of edges)
+        if (
+          layer.has(a) &&
+          layer.has(b) &&
+          layer.get(b)! < layer.get(a)! + 1 &&
+          layer.get(a)! < ids.length
+        ) {
+          layer.set(b, layer.get(a)! + 1)
+          changed = true
+        }
+      if (!changed) break
+    }
+    const rows: string[][] = []
+    for (const i of ids) (rows[layer.get(i)!] ??= []).push(i)
+    this.widgets.add('conceptmap')
+    const list = edges
+      .filter(([a, b]) => label.has(a) && label.has(b))
       .map(
-        (e) =>
-          `<li>${this.inline(label.get(String(e[0])) ?? '')} <span aria-hidden="true">→</span> ${this.inline(label.get(String(e[1])) ?? '')}</li>`,
+        ([a, b, l]) =>
+          `<li>${this.inline(label.get(a)!)} <span aria-hidden="true">→</span>${l ? ` <span class="lx-cm__rel">${this.inline(l)}</span>` : ''} ${this.inline(label.get(b)!)}</li>`,
       )
-      .join('')}</ul></figure>`
+      .join('')
+    return (
+      `<lx-conceptmap class="lx-cm">` +
+      `<script type="application/json">${JSON.stringify({ edges }).replace(/</g, '\\u003c')}</script>` +
+      `<div class="lx-cm__layers">${rows
+        .filter(Boolean)
+        .map(
+          (r) =>
+            `<div class="lx-cm__layer">${r
+              .map(
+                (i) =>
+                  `<span class="lx-cm__node" data-id="${esc(i)}">${this.inline(label.get(i)!)}</span>`,
+              )
+              .join('')}</div>`,
+        )
+        .join('')}</div>` +
+      `<p class="lx-status lx-cm__hint" hidden>${esc(this.t.cmHint)}</p>` +
+      `<ul class="lx-cm__list">${list}</ul>` +
+      `</lx-conceptmap>`
+    )
   }
 }
 
