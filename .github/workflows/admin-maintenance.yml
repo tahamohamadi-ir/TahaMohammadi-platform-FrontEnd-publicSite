@@ -178,7 +178,8 @@ jobs:
           # password alone until it is enrolled again at /admin/security, so this
           # is run deliberately and followed by re-enrolment.
           EMAIL_B64=$(printf '%s' "$ADMIN_EMAIL" | base64 -w0)
-          cat <<REMOTE | ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o StrictHostKeyChecking=yes \n            -p "$PROD_SSH_PORT" "$PROD_SSH_USER@$PROD_SSH_HOST" "CMS='$CMS_CONTAINER' bash -s"
+          cat <<REMOTE | ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -p "$PROD_SSH_PORT" "$PROD_SSH_USER@$PROD_SSH_HOST" "CMS='$CMS_CONTAINER' bash -s"
           set -euo pipefail
           docker exec -i "\$CMS" python manage.py shell <<'PY'
           import base64
