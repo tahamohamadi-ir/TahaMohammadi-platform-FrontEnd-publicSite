@@ -33,7 +33,8 @@
     "vendor:katex": "node scripts/vendor-katex.mjs",
     "contracts:widgets": "node scripts/contracts-widgets.mjs",
     "build:widgets": "vite build -c vite.widgets.config.ts && vite build -c vite.widgets.config.ts --mode lmd && node scripts/widgets-index.mjs",
-    "contracts:copy": "node scripts/export-learning-copy.mjs"
+    "contracts:copy": "node scripts/export-learning-copy.mjs",
+    "test:learning": "playwright test -c playwright.learning.config.ts"
   },
   "dependencies": {
     "astro": "^7.2.9",
