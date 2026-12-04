@@ -14,8 +14,8 @@ const PAD = 26
 export const BANDS = [
   { id: 'delta', sym: 'δ', lo: 0.5, hi: 4 },
   { id: 'theta', sym: 'θ', lo: 4, hi: 8 },
-  { id: 'alpha', sym: 'α', lo: 8, hi: 13 },
-  { id: 'beta', sym: 'β', lo: 13, hi: 30 },
+  { id: 'alpha', sym: 'α', lo: 8, hi: 12 },
+  { id: 'beta', sym: 'β', lo: 12, hi: 30 },
   { id: 'gamma', sym: 'γ', lo: 30, hi: 100 },
 ] as const
 export type BandId = (typeof BANDS)[number]['id']
