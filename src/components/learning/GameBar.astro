@@ -71,8 +71,14 @@ const data = JSON.stringify({
 <div class="lx-toasts" data-lx-toasts aria-live="polite"></div>
 
 <script>
+  import { startAccountSync } from '../../account/progress-sync'
   import { startGame } from '../../learning/game'
   import { startSync } from '../../learning/sync'
   startGame()
-  startSync()
+  // A signed-in member syncs to their own account (ADR-0012); everyone else
+  // keeps the anonymous code sync. Only one of the two ever runs on a page, so
+  // progress never lands in two places and disagrees.
+  void startAccountSync().then((tookOver) => {
+    if (!tookOver) startSync()
+  })
 </script>

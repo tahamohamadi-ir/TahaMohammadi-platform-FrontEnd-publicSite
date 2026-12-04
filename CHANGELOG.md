@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Member account pages under `/{locale}/account/` (backend ADR-0012): sign in,
+  register, confirm an address, reset a password, and an account page with the
+  profile, course progress, password and address changes, a data download and
+  account closure. A signed-in member's learning progress syncs to their account
+  instead of the anonymous code; readers without an account are unaffected, and
+  the lessons stay readable with no JavaScript.
 - Phase 0 network resilience (2026-11-09, `perf/phase0-resilience`; plan:
   `Docs/01-product/redesign-2026-11/REDESIGN-PLAN.fa.md` in the coordination
   repo). Measured from Iran without a proxy, responses above ~58 KB stalled

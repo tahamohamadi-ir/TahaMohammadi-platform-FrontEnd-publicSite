@@ -1,0 +1,188 @@
+---
+/** Member account page: profile, security, course progress, data (ADR-0012). */
+import AccountShell from '../../../components/account/AccountShell.astro'
+import { accountCopy } from '../../../account/copy'
+import { localeStaticPaths, type Locale } from '../../../lib/locale-paths'
+import { localePath } from '../../../lib/navigation'
+
+export function getStaticPaths() {
+  return localeStaticPaths()
+}
+
+const locale = Astro.params.locale as Locale
+const t = accountCopy(locale)
+---
+
+<AccountShell
+  locale={locale}
+  page="settings"
+  pathSegment="account"
+  title={t.settingsTitle}
+  next={localePath(locale, 'account/login')}
+>
+  <div data-account-gate hidden>
+    <p class="ac__note is-no">{t.needSignIn}</p>
+    <p class="ac__links">
+      <a href={localePath(locale, 'account/login')}>{t.signIn}</a>
+      ·
+      <a href={localePath(locale, 'account/register')}>{t.register}</a>
+    </p>
+  </div>
+
+  <div data-account-panel hidden>
+    <p class="ac__who">
+      {t.settingsSignedInAs}
+      <code dir="ltr" data-account-email></code>
+    </p>
+
+    <section class="ac__section">
+      <h2>{t.settingsProfile}</h2>
+      <form data-account-profile novalidate>
+        <label class="ac__field">
+          <span>{t.displayName}</span>
+          <input type="text" name="displayName" maxlength="80" />
+        </label>
+        <label class="ac__field">
+          <span>{t.settingsHandle}</span>
+          <input type="text" name="handle" dir="ltr" maxlength="40" />
+          <span class="ac__hint">{t.settingsHandleHelp}</span>
+        </label>
+        <label class="ac__field">
+          <span>{t.settingsLocale}</span>
+          <select name="locale">
+            <option value="fa">فارسی</option>
+            <option value="en">English</option>
+          </select>
+        </label>
+        <label class="ac__field">
+          <span>{t.settingsBio}</span>
+          <textarea name="bio" maxlength="600"></textarea>
+        </label>
+        <label class="ac__check">
+          <input type="checkbox" name="publicProfile" />
+          <span>{t.settingsPublicProfile}</span>
+        </label>
+        <div class="ac__actions">
+          <button type="submit" class="ac__btn">{t.settingsSave}</button>
+        </div>
+      </form>
+      <p class="ac__note" data-account-profile-note hidden></p>
+    </section>
+
+    <section class="ac__section">
+      <h2>{t.settingsLearning}</h2>
+      <div data-account-courses></div>
+    </section>
+
+    <section class="ac__section">
+      <h2>{t.settingsClaim}</h2>
+      <p class="ac__intro">{t.settingsClaimIntro}</p>
+      <form data-account-claim novalidate>
+        <label class="ac__field">
+          <span dir="ltr">XXXX-XXXX-XXXX</span>
+          <input
+            type="text"
+            name="code"
+            dir="ltr"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            maxlength="20"
+          />
+        </label>
+        <div class="ac__actions">
+          <button type="submit" class="ac__btn ac__btn--quiet"
+            >{t.submit}</button
+          >
+        </div>
+      </form>
+      <p class="ac__note" data-account-claim-note hidden></p>
+    </section>
+
+    <section class="ac__section">
+      <h2>{t.settingsSecurity}</h2>
+      <form data-account-password novalidate>
+        <h3 class="ac__hint">{t.settingsChangePassword}</h3>
+        <label class="ac__field">
+          <span>{t.currentPassword}</span>
+          <input
+            type="password"
+            name="currentPassword"
+            autocomplete="current-password"
+            dir="ltr"
+            required
+          />
+        </label>
+        <label class="ac__field">
+          <span>{t.newPassword}</span>
+          <input
+            type="password"
+            name="newPassword"
+            autocomplete="new-password"
+            dir="ltr"
+            minlength="12"
+            required
+          />
+        </label>
+        <div class="ac__actions">
+          <button type="submit" class="ac__btn"
+            >{t.settingsChangePassword}</button
+          >
+        </div>
+      </form>
+      <p class="ac__note" data-account-password-note hidden></p>
+
+      <form data-account-email-form novalidate>
+        <h3 class="ac__hint">{t.settingsChangeEmail}</h3>
+        <label class="ac__field">
+          <span>{t.currentPassword}</span>
+          <input type="password" name="emailPassword" dir="ltr" required />
+        </label>
+        <label class="ac__field">
+          <span>{t.email}</span>
+          <input type="email" name="newEmail" dir="ltr" required />
+        </label>
+        <div class="ac__actions">
+          <button type="submit" class="ac__btn">{t.settingsChangeEmail}</button>
+        </div>
+      </form>
+      <p class="ac__note" data-account-email-note hidden></p>
+    </section>
+
+    <section class="ac__section">
+      <h2>{t.settingsData}</h2>
+      <div class="ac__actions">
+        <button
+          type="button"
+          class="ac__btn ac__btn--quiet"
+          data-account-export
+        >
+          {t.settingsExport}
+        </button>
+        <button
+          type="button"
+          class="ac__btn ac__btn--quiet"
+          data-account-signout
+        >
+          {t.signOut}
+        </button>
+      </div>
+      <p class="ac__note" data-account-data-note hidden></p>
+
+      <form data-account-close novalidate>
+        <h3 class="ac__hint">{t.settingsClose}</h3>
+        <p class="ac__intro">{t.settingsCloseIntro}</p>
+        <label class="ac__field">
+          <span>{t.settingsCloseConfirm}</span>
+          <input type="password" name="closePassword" dir="ltr" required />
+        </label>
+        <div class="ac__actions">
+          <button type="submit" class="ac__btn ac__btn--danger">
+            {t.settingsClose}
+          </button>
+        </div>
+      </form>
+      <p class="ac__note" data-account-close-note hidden></p>
+    </section>
+  </div>
+</AccountShell>
