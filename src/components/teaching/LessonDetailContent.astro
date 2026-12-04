@@ -15,8 +15,8 @@ import {
   getLessonUnavailableCopy,
   type LessonDetailModel,
 } from '../../lib/lessons-content'
-import { localePath, shellCopy, type Locale } from '../../lib/navigation'
 import { buildCanonicalUrl } from '../../lib/routes'
+import { localePath, shellCopy, type Locale } from '../../lib/navigation'
 import { workRefToHref } from '../../lib/hero-graph-content'
 import type { LmdStep } from '../../lib/learning/lmd'
 import {
@@ -65,14 +65,12 @@ const prerequisites = [...new Set(lesson?.requires)].flatMap((slug) => {
   return card ? [card] : []
 })
 const edition = course?.source_edition?.trim()
-const source = [
+const sourceParts = [
   course?.source_authors,
   course?.source_title,
   edition && /^\d+$/.test(edition) ? fmt(t.edition, { edition }) : edition,
   lesson?.sourceRef,
-]
-  .filter(Boolean)
-  .join(' · ')
+].filter((part): part is string => Boolean(part?.trim()))
 const hasStage = steps.some((s) => s.stageHtml)
 const lessonNo = lesson
   ? fmt(t.lesson, {
@@ -227,9 +225,15 @@ const chapterQuizzes =
                 {fmt(t.minutes, { n: localNumber(locale, lesson.minutes) })}
               </span>
             ) : null}
-            {source ? (
+            {sourceParts.length ? (
               <span>
-                {t.source} · <bdi>{source}</bdi>
+                {t.source}
+                {sourceParts.map((part) => (
+                  <>
+                    {' · '}
+                    <bdi dir={/^[§\d]/.test(part) ? 'ltr' : 'auto'}>{part}</bdi>
+                  </>
+                ))}
               </span>
             ) : null}
           </p>
@@ -467,6 +471,9 @@ const chapterQuizzes =
   }
   .lx-citation summary {
     cursor: pointer;
+  }
+  .lx-citation p {
+    text-align: start;
   }
   .lx-citation a {
     overflow-wrap: anywhere;

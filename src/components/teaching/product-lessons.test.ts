@@ -22,7 +22,7 @@ describe('PU-15 Lessons Product Family', () => {
     vi.unstubAllEnvs()
   })
   it.each(['en', 'fa'] as const)(
-    'renders a reusable %s syllabus reference and verified prerequisites in static HTML',
+    'renders an assignable lesson reference with published prerequisites (%s)',
     async (locale) => {
       const card = {
         locale,
@@ -37,7 +37,6 @@ describe('PU-15 Lessons Product Family', () => {
           slug: 'methods',
           title: 'Methods',
           source_title: 'Collected examples',
-          source_authors: 'Source writer',
           source_edition: 'Revised edition',
           chapters: [
             {
@@ -72,19 +71,11 @@ describe('PU-15 Lessons Product Family', () => {
       )
       expect(html).toMatch(
         new RegExp(
-          'href="https?://[^"]+/' +
-            locale +
-            '/education/methods/lessons/sampling/"',
+          `href="https?://[^"]+/${locale}/education/methods/lessons/sampling/"`,
         ),
       )
-      expect(
-        html.match(
-          new RegExp(
-            'href="/' + locale + '/education/methods/lessons/basics/"',
-            'g',
-          ),
-        ),
-      ).toHaveLength(1)
+      const prerequisite = `href="/${locale}/education/methods/lessons/basics/"`
+      expect(html.split(prerequisite)).toHaveLength(2)
       expect(html).not.toContain('/lessons/foreign/')
       expect(html).not.toContain('/lessons/unpublished/')
       expect(html).toContain('Estimate an average.')
