@@ -25,10 +25,18 @@ const t = accountCopy(locale)
     <h2>{t.verifyResend}</h2>
     <label class="ac__field">
       <span>{t.email}</span>
-      <input type="email" name="email" autocomplete="email" dir="ltr" required />
+      <input
+        type="email"
+        name="email"
+        autocomplete="email"
+        dir="ltr"
+        required
+      />
     </label>
     <div class="ac__actions">
-      <button type="submit" class="ac__btn ac__btn--quiet">{t.verifyResend}</button>
+      <button type="submit" class="ac__btn ac__btn--quiet"
+        >{t.verifyResend}</button
+      >
     </div>
   </form>
 </AccountShell>

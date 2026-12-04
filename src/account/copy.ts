@@ -65,8 +65,7 @@ const FA = {
 
   settingsSecurity: 'امنیت',
   settingsChangePassword: 'عوض‌کردن گذرواژه',
-  settingsPasswordChanged:
-    'گذرواژه عوض شد. نشست‌های دیگر این حساب بسته شدند.',
+  settingsPasswordChanged: 'گذرواژه عوض شد. نشست‌های دیگر این حساب بسته شدند.',
   settingsChangeEmail: 'عوض‌کردن نشانی ایمیل',
   settingsEmailSent: 'پیوند تأیید به نشانی تازه فرستاده شد.',
 
@@ -90,8 +89,7 @@ const FA = {
   settingsClosed: 'حساب بسته شد.',
 
   needSignIn: 'برای دیدن این صفحه وارد شوید.',
-  noJs:
-    'این صفحه برای کار به جاوااسکریپت نیاز دارد. خواندن درس‌ها بدون آن کار می‌کند.',
+  noJs: 'این صفحه برای کار به جاوااسکریپت نیاز دارد. خواندن درس‌ها بدون آن کار می‌کند.',
 
   errCredentials: 'نشانی ایمیل یا گذرواژه درست نیست.',
   errCurrentPassword: 'گذرواژهٔ کنونی درست نیست.',
@@ -142,7 +140,8 @@ const EN: Record<keyof typeof FA, string> = {
   verifyDone: 'Your email address is confirmed. You can sign in now.',
   verifyBad: 'This link is not valid any more. Ask for a new one.',
   verifyResend: 'Send a new link',
-  verifyResent: 'If an account is waiting to be confirmed, a new link was sent.',
+  verifyResent:
+    'If an account is waiting to be confirmed, a new link was sent.',
 
   resetTitle: 'Reset your password',
   resetIntro: 'Give the account’s email address and a reset link will be sent.',
@@ -158,7 +157,8 @@ const EN: Record<keyof typeof FA, string> = {
   settingsSignedInAs: 'Signed in as',
   settingsProfile: 'Profile',
   settingsHandle: 'Public handle',
-  settingsHandleHelp: 'Three to forty characters; letters, digits, - and _ only.',
+  settingsHandleHelp:
+    'Three to forty characters; letters, digits, - and _ only.',
   settingsLocale: 'Interface language',
   settingsBio: 'Short introduction',
   settingsPublicProfile: 'Make my profile public',
@@ -167,7 +167,8 @@ const EN: Record<keyof typeof FA, string> = {
 
   settingsSecurity: 'Security',
   settingsChangePassword: 'Change password',
-  settingsPasswordChanged: 'Password changed. This account’s other sessions were ended.',
+  settingsPasswordChanged:
+    'Password changed. This account’s other sessions were ended.',
   settingsChangeEmail: 'Change email address',
   settingsEmailSent: 'A confirmation link was sent to the new address.',
 
@@ -179,7 +180,8 @@ const EN: Record<keyof typeof FA, string> = {
   settingsClaim: 'Bring progress from a code',
   settingsClaimIntro:
     'If you kept progress behind a code before making an account, enter it here to bring it in once.',
-  settingsClaimDone: 'That code’s progress is now on your account and the code is gone.',
+  settingsClaimDone:
+    'That code’s progress is now on your account and the code is gone.',
   settingsClaimBad: 'No progress is stored under that code.',
 
   settingsData: 'My data',
@@ -198,12 +200,14 @@ const EN: Record<keyof typeof FA, string> = {
   errUnverified: 'Confirm your email address first.',
   errSuspended: 'This account is suspended.',
   errClosed: 'This account is closed.',
-  errWeak: 'That password is too weak: at least 12 characters, and not a common one.',
+  errWeak:
+    'That password is too weak: at least 12 characters, and not a common one.',
   errTaken: 'That address is not available.',
   errHandleTaken: 'That handle is taken.',
   errRate: 'Too many attempts. Try again a little later.',
   errToken: 'This link is not valid any more.',
-  errMail: 'Outbound mail is not configured on the server, so this cannot be done now.',
+  errMail:
+    'Outbound mail is not configured on the server, so this cannot be done now.',
   errOffline: 'The server could not be reached.',
   errConsent: 'Accepting the terms is required.',
   errClosedRegistration: 'New accounts are closed at the moment.',

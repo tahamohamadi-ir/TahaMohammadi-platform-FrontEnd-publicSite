@@ -71,7 +71,13 @@ export async function call<T = Record<string, unknown>>(
     }
   } catch {
     // Offline or blocked: a network failure is not an account failure.
-    return { ok: false, status: 0, code: 'OFFLINE', fieldErrors: {}, body: {} as T }
+    return {
+      ok: false,
+      status: 0,
+      code: 'OFFLINE',
+      fieldErrors: {},
+      body: {} as T,
+    }
   }
 }
 
@@ -94,7 +100,11 @@ export interface AccountOut {
 export interface MeOut {
   account: AccountOut
   memberships: { area: string; role: string; state: string }[]
-  learning: { enrollments: number; coursesCompleted: number; lessonsDone: number }
+  learning: {
+    enrollments: number
+    coursesCompleted: number
+    lessonsDone: number
+  }
 }
 
 export interface EnrollmentOut {
@@ -123,8 +133,14 @@ export async function me(force = false): Promise<MeOut | null> {
   return cached
 }
 
-export async function login(email: string, password: string): Promise<Reply<{ account: AccountOut }>> {
-  const reply = await call<{ account: AccountOut }>('POST', '/login', { email, password })
+export async function login(
+  email: string,
+  password: string,
+): Promise<Reply<{ account: AccountOut }>> {
+  const reply = await call<{ account: AccountOut }>('POST', '/login', {
+    email,
+    password,
+  })
   if (reply.ok) {
     cached = undefined
     await token(true)
@@ -149,7 +165,8 @@ export async function register(payload: {
   return call('POST', '/register', payload)
 }
 
-export const verifyEmail = (value: string) => call('POST', '/verify-email', { token: value })
+export const verifyEmail = (value: string) =>
+  call('POST', '/verify-email', { token: value })
 
 export const resendVerification = (email: string) =>
   call('POST', '/verification/resend', { email })
@@ -163,7 +180,9 @@ export const confirmReset = (value: string, newPassword: string) =>
 export const confirmEmailChange = (value: string) =>
   call('POST', '/email/confirm', { token: value })
 
-export async function updateProfile(patch: Record<string, unknown>): Promise<Reply<{ account: AccountOut }>> {
+export async function updateProfile(
+  patch: Record<string, unknown>,
+): Promise<Reply<{ account: AccountOut }>> {
   const reply = await call<{ account: AccountOut }>('PATCH', '/me', patch)
   if (reply.ok) cached = undefined
   return reply

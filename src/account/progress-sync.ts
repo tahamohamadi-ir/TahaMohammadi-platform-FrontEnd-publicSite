@@ -67,7 +67,11 @@ function push(): Promise<SyncResult> {
       }
       if (reply.status === 409 && typeof reply.body.rev === 'number') {
         // Another device wrote first: take its progress in, then try again.
-        known = { rev: reply.body.rev, sig: absorb(reply.body.data), at: Date.now() }
+        known = {
+          rev: reply.body.rev,
+          sig: absorb(reply.body.data),
+          at: Date.now(),
+        }
         continue
       }
       if (reply.status === 401 || reply.status === 403) {
@@ -83,13 +87,18 @@ function push(): Promise<SyncResult> {
 /** Pull the account's document, merge it in, and upload the result. */
 export function syncNow(): Promise<SyncResult> {
   return serial(async (): Promise<SyncResult> => {
-    const reply = await call<{ rev?: number; data?: unknown }>('GET', '/progress')
+    const reply = await call<{ rev?: number; data?: unknown }>(
+      'GET',
+      '/progress',
+    )
     if (!reply.ok || typeof reply.body.rev !== 'number') {
       if (reply.status === 401 || reply.status === 403) known = null
       return reply.status === 429 ? 'busy' : 'offline'
     }
     const theirs =
-      known && reply.body.rev === known.rev ? known.sig : absorb(reply.body.data)
+      known && reply.body.rev === known.rev
+        ? known.sig
+        : absorb(reply.body.data)
     known = { rev: reply.body.rev, sig: theirs, at: Date.now() }
     return 'ok'
   }).then((result) => (result === 'ok' ? push() : result))

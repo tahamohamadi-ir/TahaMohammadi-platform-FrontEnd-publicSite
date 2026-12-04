@@ -22,11 +22,22 @@ const t = accountCopy(locale)
   <form data-account-form novalidate>
     <label class="ac__field">
       <span>{t.displayName}</span>
-      <input type="text" name="displayName" autocomplete="nickname" maxlength="80" />
+      <input
+        type="text"
+        name="displayName"
+        autocomplete="nickname"
+        maxlength="80"
+      />
     </label>
     <label class="ac__field">
       <span>{t.email}</span>
-      <input type="email" name="email" autocomplete="email" dir="ltr" required />
+      <input
+        type="email"
+        name="email"
+        autocomplete="email"
+        dir="ltr"
+        required
+      />
     </label>
     <label class="ac__field">
       <span>{t.password}</span>

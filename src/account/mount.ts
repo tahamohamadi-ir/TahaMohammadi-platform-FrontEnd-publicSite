@@ -6,16 +6,27 @@
  * said, in the page's own locale (`src/account/copy.ts`).
  */
 import * as api from './api'
-import { accountCopy, errorText, type AccountCopy, type AccountLocale } from './copy'
+import {
+  accountCopy,
+  errorText,
+  type AccountCopy,
+  type AccountLocale,
+} from './copy'
 
 type Root = HTMLElement
 
 const field = (root: Root, name: string): HTMLInputElement | null =>
   root.querySelector<HTMLInputElement>(`[name="${name}"]`)
 
-const value = (root: Root, name: string): string => field(root, name)?.value.trim() ?? ''
+const value = (root: Root, name: string): string =>
+  field(root, name)?.value.trim() ?? ''
 
-function say(root: Root, text: string, kind: 'ok' | 'no' = 'no', target = 'note'): void {
+function say(
+  root: Root,
+  text: string,
+  kind: 'ok' | 'no' = 'no',
+  target = 'note',
+): void {
   const node = root.querySelector<HTMLElement>(`[data-account-${target}]`)
   if (!node) return
   node.textContent = text
@@ -25,7 +36,10 @@ function say(root: Root, text: string, kind: 'ok' | 'no' = 'no', target = 'note'
 }
 
 /** Disable a form while its request is in flight, so nothing double-submits. */
-async function guard<T>(form: HTMLFormElement, run: () => Promise<T>): Promise<T> {
+async function guard<T>(
+  form: HTMLFormElement,
+  run: () => Promise<T>,
+): Promise<T> {
   const buttons = [...form.querySelectorAll<HTMLButtonElement>('button')]
   buttons.forEach((b) => (b.disabled = true))
   try {
@@ -62,7 +76,10 @@ function href(root: Root, name: string): string {
 async function signInPage(root: Root, copy: AccountCopy): Promise<void> {
   onSubmit(root, '[data-account-form]', async () => {
     say(root, '')
-    const reply = await api.login(value(root, 'email'), field(root, 'password')?.value ?? '')
+    const reply = await api.login(
+      value(root, 'email'),
+      field(root, 'password')?.value ?? '',
+    )
     if (!reply.ok) {
       say(root, errorText(reply.code, copy))
       return
@@ -71,7 +88,11 @@ async function signInPage(root: Root, copy: AccountCopy): Promise<void> {
   })
 }
 
-async function registerPage(root: Root, copy: AccountCopy, locale: AccountLocale): Promise<void> {
+async function registerPage(
+  root: Root,
+  copy: AccountCopy,
+  locale: AccountLocale,
+): Promise<void> {
   onSubmit(root, '[data-account-form]', async (form) => {
     say(root, '')
     const reply = await api.register({
@@ -96,7 +117,11 @@ async function verifyPage(root: Root, copy: AccountCopy): Promise<void> {
   if (token) {
     say(root, copy.verifyWorking, 'ok')
     const reply = await api.verifyEmail(token)
-    say(root, reply.ok ? copy.verifyDone : copy.verifyBad, reply.ok ? 'ok' : 'no')
+    say(
+      root,
+      reply.ok ? copy.verifyDone : copy.verifyBad,
+      reply.ok ? 'ok' : 'no',
+    )
     const next = root.querySelector<HTMLElement>('[data-account-next]')
     if (next && reply.ok) next.hidden = false
   } else {
@@ -109,7 +134,11 @@ async function verifyPage(root: Root, copy: AccountCopy): Promise<void> {
   })
 }
 
-async function resetPage(root: Root, copy: AccountCopy, locale: AccountLocale): Promise<void> {
+async function resetPage(
+  root: Root,
+  copy: AccountCopy,
+  locale: AccountLocale,
+): Promise<void> {
   const token = tokenFromUrl()
   const ask = root.querySelector<HTMLElement>('[data-account-ask]')
   const set = root.querySelector<HTMLElement>('[data-account-set]')
@@ -124,7 +153,10 @@ async function resetPage(root: Root, copy: AccountCopy, locale: AccountLocale): 
   })
   onSubmit(root, '[data-account-set] form', async (form) => {
     say(root, '')
-    const reply = await api.confirmReset(token, field(root, 'newPassword')?.value ?? '')
+    const reply = await api.confirmReset(
+      token,
+      field(root, 'newPassword')?.value ?? '',
+    )
     if (!reply.ok) {
       const weak = reply.fieldErrors.newPassword
       say(root, weak?.length ? weak.join(' ') : errorText(reply.code, copy))
@@ -144,11 +176,20 @@ async function emailConfirmPage(root: Root, copy: AccountCopy): Promise<void> {
     return
   }
   const reply = await api.confirmEmailChange(token)
-  say(root, reply.ok ? copy.emailConfirmDone : errorText(reply.code, copy), reply.ok ? 'ok' : 'no')
+  say(
+    root,
+    reply.ok ? copy.emailConfirmDone : errorText(reply.code, copy),
+    reply.ok ? 'ok' : 'no',
+  )
 }
 
-function enrollmentList(rows: api.EnrollmentOut[], copy: AccountCopy, locale: AccountLocale): string {
-  if (!rows.length) return `<p class="lx-label">${copy.settingsNoEnrollments}</p>`
+function enrollmentList(
+  rows: api.EnrollmentOut[],
+  copy: AccountCopy,
+  locale: AccountLocale,
+): string {
+  if (!rows.length)
+    return `<p class="lx-label">${copy.settingsNoEnrollments}</p>`
   const number = (value: number) =>
     locale === 'fa' ? value.toLocaleString('fa-IR') : String(value)
   return `<ul class="ac-courses">${rows
@@ -172,11 +213,16 @@ const escapeHtml = (text: string): string =>
  * "email or password is wrong" would be misleading there.
  */
 function settingsError(code: string, copy: AccountCopy): string {
-  return code === 'CREDENTIALS_INVALID' ? copy.errCurrentPassword : errorText(code, copy)
+  return code === 'CREDENTIALS_INVALID'
+    ? copy.errCurrentPassword
+    : errorText(code, copy)
 }
 
-
-async function settingsPage(root: Root, copy: AccountCopy, locale: AccountLocale): Promise<void> {
+async function settingsPage(
+  root: Root,
+  copy: AccountCopy,
+  locale: AccountLocale,
+): Promise<void> {
   const session = await api.me()
   const gate = root.querySelector<HTMLElement>('[data-account-gate]')
   const panel = root.querySelector<HTMLElement>('[data-account-panel]')
@@ -203,7 +249,11 @@ async function settingsPage(root: Root, copy: AccountCopy, locale: AccountLocale
   const courses = root.querySelector<HTMLElement>('[data-account-courses]')
   if (courses) {
     const reply = await api.enrollments()
-    courses.innerHTML = enrollmentList(reply.body.enrollments ?? [], copy, locale)
+    courses.innerHTML = enrollmentList(
+      reply.body.enrollments ?? [],
+      copy,
+      locale,
+    )
   }
 
   onSubmit(root, '[data-account-profile]', async () => {
@@ -267,7 +317,9 @@ async function settingsPage(root: Root, copy: AccountCopy, locale: AccountLocale
     )
   })
 
-  const exportButton = root.querySelector<HTMLButtonElement>('[data-account-export]')
+  const exportButton = root.querySelector<HTMLButtonElement>(
+    '[data-account-export]',
+  )
   exportButton?.addEventListener('click', async () => {
     const reply = await api.exportData()
     if (!reply.ok) {
@@ -286,7 +338,9 @@ async function settingsPage(root: Root, copy: AccountCopy, locale: AccountLocale
   })
 
   onSubmit(root, '[data-account-close]', async () => {
-    const reply = await api.closeAccount(field(root, 'closePassword')?.value ?? '')
+    const reply = await api.closeAccount(
+      field(root, 'closePassword')?.value ?? '',
+    )
     if (!reply.ok) {
       say(root, settingsError(reply.code, copy), 'no', 'close-note')
       return
@@ -295,7 +349,9 @@ async function settingsPage(root: Root, copy: AccountCopy, locale: AccountLocale
     if (panel) panel.hidden = true
   })
 
-  const signOut = root.querySelector<HTMLButtonElement>('[data-account-signout]')
+  const signOut = root.querySelector<HTMLButtonElement>(
+    '[data-account-signout]',
+  )
   signOut?.addEventListener('click', async () => {
     await api.logout()
     location.assign(href(root, 'next'))
