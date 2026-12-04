@@ -81,6 +81,30 @@ import {
   renderPlanes3dSvg,
   statusOf,
 } from '../../learning/widgets/planes3d-model'
+import {
+  normalizeBrainmap,
+  renderBrainmapSvg,
+  slot as bmSlot,
+} from '../../learning/widgets/brainmap-model'
+import {
+  BANDS,
+  analyse,
+  bandOf,
+  initialState as signalState,
+  normalizeSignal,
+  renderSpectrumSvg,
+  renderTimeSvg,
+  signalStatus,
+  FILTERS,
+} from '../../learning/widgets/signal-model'
+import {
+  initialLif,
+  normalizeLif,
+  rheobase,
+  renderFiSvg,
+  renderLifSvg,
+  simulate,
+} from '../../learning/widgets/lif-model'
 import { normalizeChart, renderChartSvg } from './chart'
 import {
   ExprError,
@@ -950,6 +974,9 @@ class Compiler {
     if (name === 'planes3d') return this.planes3d(node, raw)
     if (name === 'hotspot') return this.hotspot(node, raw)
     if (name === 'formula') return this.formulaLab(node, raw)
+    if (name === 'brainmap') return this.brainmap(node, raw)
+    if (name === 'signal') return this.signal(node, raw)
+    if (name === 'lif') return this.lif(node, raw)
     if (name !== 'vectors') {
       this.issue(
         node,
@@ -1433,6 +1460,286 @@ class Compiler {
       `<p class="lx-status" aria-live="polite"></p>` +
       `<details class="lx-hs__answer"><summary>${esc(t.hsAnswer)}</summary><p>${this.inline(answerText.trim() || answer.join(', '))}</p></details>` +
       `</lx-hotspot>` +
+      this.widgetCaption(raw)
+    )
+  }
+
+  /** Learning v2 P6-07: a schematic brain atlas to explore or quiz on. */
+  private brainmap(node: MdNode, raw: Record<string, unknown>): string {
+    if (!raw?.id) {
+      this.issue(node, 'widget-missing-id', 'widget needs an id')
+      return ''
+    }
+    const { cfg, errors } = normalizeBrainmap(raw)
+    if (errors.length) {
+      errors.forEach((e) => this.issue(node, 'widget-config', e))
+      return ''
+    }
+    this.widgets.add('brainmap')
+    const t = this.t
+    const tags = Array.isArray(raw.tags) ? raw.tags.map(String) : []
+    const quiz = cfg.mode === 'quiz'
+    if (quiz)
+      this.quizzes.push({
+        id: cfg.id,
+        type: 'brainmap',
+        points: Number(raw.points ?? 1) || 1,
+        tags,
+      })
+    const label = (id: string) => {
+      const r = cfg.regions.find((x) => x.id === id)
+      return r?.label || id
+    }
+    const data = {
+      id: cfg.id,
+      mode: cfg.mode,
+      answers: cfg.questions.map((q) => q.answer),
+      tags,
+    }
+    // Explore: every region with its note, as a list; JS turns the list into
+    // a panel that shows the region tapped last.
+    const notes = cfg.regions
+      .filter((r) => r.note || cfg.view !== 'eeg1020')
+      .map(
+        (r) =>
+          `<div class="lx-bm__note" data-note="${esc(r.id)}"><dt><i class="lx-bm__key lx-bm__r--${bmSlot(cfg.regions.indexOf(r))}"></i>${esc(r.label || r.id)}</dt>` +
+          (r.note ? `<dd>${this.inline(r.note)}</dd>` : '') +
+          `</div>`,
+      )
+      .join('')
+    const body = quiz
+      ? `<ol class="lx-bm__qs">${cfg.questions
+          .map(
+            (q, i) =>
+              `<li data-q="${i}" value="${i + 1}"><p class="lx-bm__q">${this.inline(q.prompt)}</p>` +
+              `<details class="lx-bm__answer"><summary>${esc(t.bmAnswer)}</summary><p>${esc(q.answer.map(label).join('، '))}</p></details></li>`,
+          )
+          .join('')}</ol>`
+      : notes
+        ? `<dl class="lx-bm__notes" aria-label="${esc(t.bmRegions)}">${notes}</dl>`
+        : ''
+    return (
+      `<lx-brainmap class="lx-bm lx-bm--${cfg.mode}" id="lx-${esc(cfg.id)}" data-loading="${esc(t.loading)}">` +
+      `<script type="application/json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>` +
+      (raw.prompt
+        ? `<p class="lx-bm__prompt">${this.inline(String(raw.prompt))}</p>`
+        : '') +
+      `<div class="lx-bm__fig" dir="ltr">${renderBrainmapSvg(cfg)}</div>` +
+      `<p class="lx-status" aria-live="polite"></p>` +
+      body +
+      `</lx-brainmap>` +
+      this.widgetCaption(raw)
+    )
+  }
+
+  /** Learning v2 P6-07: an EEG-like trace, its spectrum, filter and sampling. */
+  private signal(node: MdNode, raw: Record<string, unknown>): string {
+    if (!raw?.id) {
+      this.issue(node, 'widget-missing-id', 'widget needs an id')
+      return ''
+    }
+    const { cfg, errors } = normalizeSignal(raw)
+    if (errors.length) {
+      errors.forEach((e) => this.issue(node, 'widget-config', e))
+      return ''
+    }
+    this.widgets.add('signal')
+    const t = this.t
+    const st = signalState(cfg)
+    const a = analyse(cfg, st)
+    const id = esc(cfg.id)
+    const bandNames = t.sgBands.split(',')
+    const bandName = (b: string | null) =>
+      b ? (bandNames[BANDS.findIndex((x) => x.id === b)] ?? b) : '–'
+    const views =
+      (cfg.view !== 'spectrum'
+        ? `<figure class="lx-sg__view"><figcaption>${esc(t.sgSignal)}</figcaption><div class="lx-sg__time">${renderTimeSvg(cfg, st, a, { time: t.sgTime })}</div></figure>`
+        : '') +
+      (cfg.view !== 'time'
+        ? `<figure class="lx-sg__view"><figcaption>${esc(t.sgSpectrum)}</figcaption><div class="lx-sg__spec">${renderSpectrumSvg(cfg, st, a, { freq: t.sgFreq })}</div></figure>`
+        : '')
+    const comps =
+      `<table class="lx-sg__comps"><caption>${esc(t.sgComps)}</caption>` +
+      `<thead><tr><th></th><th>Hz</th><th>${esc(t.sgAmp)}</th><th>${esc(t.sgBand)}</th></tr></thead><tbody>` +
+      cfg.comps
+        .map(
+          (c) =>
+            `<tr><td>${c.label ? this.inline(c.label) : ''}</td><td>${esc(this.localNum(c.f))}</td><td>${esc(this.localNum(c.a))}</td><td>${esc(bandName(bandOf(c.f)))}</td></tr>`,
+        )
+        .join('') +
+      `</tbody></table>`
+    const sl = (
+      key: string,
+      label: string,
+      min: number,
+      max: number,
+      step: number,
+      value: number,
+    ) =>
+      `<div class="lx-slider"><label for="lx-${id}-${key}">${label}</label>` +
+      `<input id="lx-${id}-${key}" data-k="${key}" type="range" min="${min}" max="${max}" step="${step}" value="${value}"><output>${esc(this.localNum(value))}</output></div>`
+    const ctl: string[] = []
+    const has = (c: string) => cfg.controls.includes(c as never)
+    cfg.comps.forEach((c, k) => {
+      const name = c.label ? esc(c.label) : `${this.localNum(c.f)} Hz`
+      if (has('amps'))
+        ctl.push(
+          sl(
+            `a${k}`,
+            `${name} · ${esc(t.sgAmp)}`,
+            0,
+            c.a * 2 || 1,
+            (c.a * 2 || 1) / 20,
+            c.a,
+          ),
+        )
+      if (has('freqs'))
+        ctl.push(sl(`f${k}`, `${name} · Hz`, 0.5, cfg.fmax, 0.5, c.f))
+    })
+    if (has('noise'))
+      ctl.push(
+        sl(
+          'noise',
+          esc(t.sgNoise),
+          0,
+          Math.max(2, cfg.noise * 2),
+          0.1,
+          cfg.noise,
+        ),
+      )
+    if (has('sampling') && cfg.sampling)
+      ctl.push(
+        sl(
+          'fs',
+          esc(t.sgSampling),
+          2,
+          Math.min(200, Math.max(60, cfg.sampling * 2)),
+          1,
+          cfg.sampling,
+        ),
+      )
+    if (has('filter')) {
+      const names = t.sgFilters.split(',')
+      ctl.push(
+        `<div class="lx-slider lx-sg__filter"><label for="lx-${id}-filter">${esc(t.sgFilter)}</label><select id="lx-${id}-filter" data-k="filter">` +
+          FILTERS.map(
+            (f, i) =>
+              `<option value="${f}"${f === cfg.filter ? ' selected' : ''}>${esc(names[i] ?? f)}${
+                f === 'lowpass' || f === 'highpass'
+                  ? ` ${this.localNum(cfg.cutoff)} Hz`
+                  : f === 'notch'
+                    ? ` ${this.localNum(cfg.line)} Hz`
+                    : ''
+              }</option>`,
+          ).join('') +
+          `</select></div>`,
+      )
+    }
+    if (has('artifacts') && cfg.artifacts.length) {
+      const names = t.sgArtifactNames.split(',')
+      ctl.push(
+        `<fieldset class="lx-sg__arts"><legend>${esc(t.sgArtifacts)}</legend>` +
+          cfg.artifacts
+            .map(
+              (x) =>
+                `<label><input type="checkbox" data-art="${x}" checked> ${esc(names[['blink', 'line', 'muscle'].indexOf(x)] ?? x)}</label>`,
+            )
+            .join('') +
+          `</fieldset>`,
+      )
+    }
+    return (
+      `<lx-signal class="lx-sg" id="lx-${id}" data-loading="${esc(t.loading)}">` +
+      `<script type="application/json">${JSON.stringify(cfg).replace(/</g, '\\u003c')}</script>` +
+      `<div class="lx-sg__views" dir="ltr">${views}</div>` +
+      (ctl.length
+        ? `<div class="lx-params lx-sg__ctl" dir="ltr" hidden>${ctl.join('')}</div>`
+        : '') +
+      `<p class="lx-status" aria-live="polite">${esc(signalStatus(t, cfg, st, a, (v) => this.localNum(v)))}</p>` +
+      comps +
+      `</lx-signal>` +
+      this.widgetCaption(raw)
+    )
+  }
+
+  /** Learning v2 P6-07: a leaky integrate-and-fire neuron. */
+  private lif(node: MdNode, raw: Record<string, unknown>): string {
+    if (!raw?.id) {
+      this.issue(node, 'widget-missing-id', 'widget needs an id')
+      return ''
+    }
+    const { cfg, errors } = normalizeLif(raw)
+    if (errors.length) {
+      errors.forEach((e) => this.issue(node, 'widget-config', e))
+      return ''
+    }
+    this.widgets.add('lif')
+    const t = this.t
+    const st = initialLif(cfg)
+    const run = simulate(cfg, st)
+    const id = esc(cfg.id)
+    const labels = {
+      time: t.lifTime,
+      volt: t.lifVolt,
+      current: t.lifCurrent,
+      rate: t.lifRate,
+    }
+    const sl = (
+      key: string,
+      label: string,
+      min: number,
+      max: number,
+      step: number,
+      value: number,
+    ) =>
+      `<div class="lx-slider"><label for="lx-${id}-${key}">${esc(label)}</label>` +
+      `<input id="lx-${id}-${key}" data-k="${key}" type="range" min="${min}" max="${max}" step="${step}" value="${value}"><output>${esc(this.localNum(value))}</output></div>`
+    const [i0, i1] = cfg.range
+    const ctl = cfg.controls
+      .map((c) =>
+        c === 'current'
+          ? sl(
+              'current',
+              t.lifCurrent,
+              i0,
+              i1,
+              Math.round(((i1 - i0) / 80) * 1000) / 1000,
+              cfg.current,
+            )
+          : c === 'tau'
+            ? sl('tau', t.lifTau, 2, Math.max(50, cfg.tau * 2), 1, cfg.tau)
+            : c === 'threshold'
+              ? sl('vth', t.lifThreshold, cfg.vrest + 2, -30, 1, cfg.vth)
+              : sl(
+                  'noise',
+                  t.lifNoise,
+                  0,
+                  Math.max(4, cfg.noise * 2),
+                  0.5,
+                  cfg.noise,
+                ),
+      )
+      .join('')
+    return (
+      `<lx-lif class="lx-lif" id="lx-${id}" data-loading="${esc(t.loading)}">` +
+      `<script type="application/json">${JSON.stringify(cfg).replace(/</g, '\\u003c')}</script>` +
+      `<div class="lx-lif__plane" dir="ltr">${renderLifSvg(cfg, st, run, labels)}</div>` +
+      (cfg.fi
+        ? `<div class="lx-lif__fiwrap" dir="ltr">${renderFiSvg(cfg, st, labels)}</div>`
+        : '') +
+      (ctl ? `<div class="lx-params" dir="ltr" hidden>${ctl}</div>` : '') +
+      `<p class="lx-status" aria-live="polite">${esc(
+        run.spikes.length
+          ? fmt(t.lifSpikes, {
+              n: this.localNum(run.spikes.length),
+              r: this.localNum(run.rate),
+            })
+          : fmt(t.lifSilent, {
+              v: this.localNum(Math.min(run.vinf, st.vth)),
+              i: this.localNum(Math.round(rheobase(cfg, st) * 100) / 100),
+            }),
+      )}</p>` +
+      `</lx-lif>` +
       this.widgetCaption(raw)
     )
   }

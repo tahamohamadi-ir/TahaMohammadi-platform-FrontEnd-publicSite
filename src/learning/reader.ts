@@ -26,6 +26,9 @@ const loaders: Record<string, () => Promise<unknown>> = {
   'lx-cofactor': () => import('./widgets/cofactor'),
   'lx-planes3d': () => import('./widgets/planes3d'),
   'lx-hotspot': () => import('./widgets/hotspot'),
+  'lx-brainmap': () => import('./widgets/brainmap'),
+  'lx-signal': () => import('./widgets/signal'),
+  'lx-lif': () => import('./widgets/lif'),
   'lx-conceptmap': () => import('./widgets/conceptmap'),
 }
 
