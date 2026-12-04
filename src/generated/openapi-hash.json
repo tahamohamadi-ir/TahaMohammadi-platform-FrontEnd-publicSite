@@ -1,8 +1,8 @@
 {
   "artifact": "public-openapi.json",
   "sourcePath": "../../Back-End/docs/contracts/openapi/current/public-openapi.json",
-  "sha256": "a7bcb735d9f49db3c2d4bdb4c88a7c12f2b201a0e509f6df81813c56503b7dd1",
-  "acceptedBackendCommit": "eb00f336838c0a65553ce9303b248e7776f8583e",
+  "sha256": "5fca98bf684bf35285462e9286bfd75b5f13a744f8b3048551620611e024f9ee",
+  "acceptedBackendCommit": "631fb41e255d76fab6d6849734156b05ceb75e35",
   "openapiVersion": "0.4.0",
-  "pathCount": 56
+  "pathCount": 75
 }
