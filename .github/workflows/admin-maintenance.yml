@@ -103,7 +103,8 @@ jobs:
           # A key under the cms service's environment: block beats the env file,
           # so a variable written into .env.prod alone may never take effect.
           grep -nE '^[[:space:]]*-?[[:space:]]*(EMAIL_[A-Z_]+|DEFAULT_FROM_EMAIL)[:=]' \
-            /home/deploy/prod/docker-compose.prod.yml | sed -E 's/([:=]).*/\1 <value hidden>/' \
+            /home/deploy/prod/docker-compose.prod.yml \
+            | sed -E 's/^([0-9]+:[[:space:]]*-?[[:space:]]*[A-Z_]+)([:=]).*/\1\2 <value hidden>/' \
             || echo "the compose file sets none of them"
           echo "--- staff accounts ---"
           docker exec -i "$CMS" python manage.py shell <<'PY'
@@ -221,7 +222,9 @@ jobs:
           # Turn each literal into a reference, so the env file decides.
           if grep -qE '^[[:space:]]*-?[[:space:]]*(EMAIL_[A-Z_]+|DEFAULT_FROM_EMAIL)[:=][[:space:]]*[^$[:space:]]' "\$COMPOSE"; then
             cp "\$COMPOSE" "\$COMPOSE.bak-\$(date -u +%Y%m%dT%H%M%SZ)"
-            sed -i -E 's/^([[:space:]]*-?[[:space:]]*)(EMAIL_[A-Z_]+|DEFAULT_FROM_EMAIL)=[^$].*/\1\2=\$\{\2\}/' "\$COMPOSE"
+            # Both forms a compose file uses: "- KEY=value" and "KEY: value".
+            sed -i -E 's/^([[:space:]]*-[[:space:]]*)(EMAIL_[A-Z_]+|DEFAULT_FROM_EMAIL)=[^$].*/\1\2=\$\{\2\}/' "\$COMPOSE"
+            sed -i -E 's/^([[:space:]]*)(EMAIL_[A-Z_]+|DEFAULT_FROM_EMAIL):[[:space:]]+[^$].*/\1\2: \$\{\2\}/' "\$COMPOSE"
             echo "compose: inline mail values now read from the env file"
           fi
           docker compose -p taha-cms-prod --env-file "\$ENV_FILE" -f "\$COMPOSE" config --quiet
