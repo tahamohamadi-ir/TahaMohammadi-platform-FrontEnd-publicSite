@@ -8,19 +8,33 @@ import { learningCopy } from '../../lib/learning/learning-copy'
 import type { Locale } from '../../lib/navigation'
 import type { CourseLesson } from '../../lib/learning/course-lessons'
 import { localNumber } from '../../lib/learning/strings'
-import { hasXray, outsideRequires, xrayLessons } from '../../lib/learning/xray'
+import { compileInlineLmd } from '../../lib/learning/lmd'
+import {
+  hasXray,
+  manualXray,
+  outsideRequires,
+  xrayLessons,
+} from '../../lib/learning/xray'
 
 interface Props {
   locale: Locale
   lessons: CourseLesson[]
   chapterSlug: string
   courseHref: string
+  /** The chapter summary; a `:::xray` box in it replaces the diagram. */
+  summary?: string | null
+  /** The page already shows the summary (course home), so show nothing. */
+  summaryShown?: boolean
 }
 
-const { locale, lessons, chapterSlug, courseHref } = Astro.props
+const { locale, lessons, chapterSlug, courseHref, summary, summaryShown } =
+  Astro.props
 const t = await learningCopy(locale)
 const x = xrayLessons(lessons, chapterSlug, [], courseHref, (l) => l.number)
-const show = !!chapterSlug && hasXray(x)
+const manual = manualXray(summary)
+const manualHtml =
+  manual && !summaryShown ? compileInlineLmd(manual, { locale }) : ''
+const show = !manual && !!chapterSlug && hasXray(x)
 const num = (n: string) =>
   n
     .split('.')
@@ -34,6 +48,7 @@ const outside = show
 const src = `${courseHref}xray/${chapterSlug}.svg`
 ---
 
+{manualHtml ? <div class="lx-xray-manual" set:html={manualHtml} /> : null}
 {
   show ? (
     <details class="lx-xray" data-xray-src={src}>

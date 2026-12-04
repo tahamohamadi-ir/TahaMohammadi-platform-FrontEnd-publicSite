@@ -285,6 +285,10 @@ const chapterQuizzes =
               lessons={xrayCourseLessons}
               chapterSlug={lesson?.chapter?.slug ?? ''}
               courseHref={courseHref}
+              summary={
+                course?.chapters?.find((c) => c.slug === lesson?.chapter?.slug)
+                  ?.summary
+              }
             />
           ) : null}
           {steps.length > 1 ? (
