@@ -15,7 +15,8 @@ import {
   getLessonUnavailableCopy,
   type LessonDetailModel,
 } from '../../lib/lessons-content'
-import { localePath, type Locale } from '../../lib/navigation'
+import { localePath, shellCopy, type Locale } from '../../lib/navigation'
+import { buildCanonicalUrl } from '../../lib/routes'
 import { workRefToHref } from '../../lib/hero-graph-content'
 import type { LmdStep } from '../../lib/learning/lmd'
 import {
@@ -45,6 +46,33 @@ const lesson = model.status === 'ready' ? model.lesson : null
 const courseHref = lesson
   ? `${educationHref}${lesson.courseSlug}/`
   : educationHref
+const citationUrl =
+  lesson &&
+  buildCanonicalUrl(
+    Astro.site?.href ?? Astro.url.origin,
+    locale,
+    `education/${lesson.courseSlug}/lessons/${lesson.slug}`,
+  )
+const cards = course?.chapters?.flatMap((ch) => ch.lessons ?? []) ?? []
+const prerequisites = [...new Set(lesson?.requires)].flatMap((slug) => {
+  const card = cards.find(
+    (c) =>
+      c.locale === locale &&
+      c.courseSlug === lesson?.courseSlug &&
+      c.slug === slug &&
+      c.slug !== lesson?.slug,
+  )
+  return card ? [card] : []
+})
+const edition = course?.source_edition?.trim()
+const source = [
+  course?.source_authors,
+  course?.source_title,
+  edition && /^\d+$/.test(edition) ? fmt(t.edition, { edition }) : edition,
+  lesson?.sourceRef,
+]
+  .filter(Boolean)
+  .join(' · ')
 const hasStage = steps.some((s) => s.stageHtml)
 const lessonNo = lesson
   ? fmt(t.lesson, {
@@ -199,30 +227,54 @@ const chapterQuizzes =
                 {fmt(t.minutes, { n: localNumber(locale, lesson.minutes) })}
               </span>
             ) : null}
-            {course?.source_title ? (
-              <span dir="ltr">
-                {[
-                  course.source_authors,
-                  course.source_title,
-                  course.source_edition ? `${course.source_edition}e` : '',
-                  lesson.sourceRef,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
+            {source ? (
+              <span>
+                {t.source} · <bdi>{source}</bdi>
               </span>
-            ) : lesson.sourceRef ? (
-              <span dir="ltr">{lesson.sourceRef}</span>
             ) : null}
           </p>
+          {lesson.summary && <p>{lesson.summary}</p>}
           {lesson.objectives?.length ? (
-            <ul class="lx-goals" aria-label={t.objectives}>
-              {lesson.objectives.map((o) => (
-                <li>{o}</li>
-              ))}
-            </ul>
-          ) : lesson.summary ? (
-            <p class="lx-goals">{lesson.summary}</p>
+            <div>
+              <h2 class="lx-label">{t.objectives}</h2>
+              <ul class="lx-goals" aria-label={t.objectives}>
+                {lesson.objectives.map((o) => (
+                  <li>{o}</li>
+                ))}
+              </ul>
+            </div>
           ) : null}
+          {prerequisites.length > 0 && (
+            <nav aria-label={t.prerequisites}>
+              <h2 class="lx-label">{t.prerequisites}</h2>
+              <ul class="lx-goals">
+                {prerequisites.map((card) => (
+                  <li>
+                    <a href={`${courseHref}lessons/${card.slug}/`}>
+                      {card.title}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
+          {citationUrl && (
+            <details class="lx-citation">
+              <summary>{t.citeLesson}</summary>
+              <p>
+                <cite>{lesson.title}</cite>
+                {course?.title && <> · {course.title}</>}
+                {' · '}
+                {shellCopy.brandName[locale]}
+                {' · '}
+                {locale === 'fa' ? 'فارسی' : 'English'}
+                {' · '}
+                <a dir="ltr" href={citationUrl}>
+                  {citationUrl}
+                </a>
+              </p>
+            </details>
+          )}
           {xrayCourseLessons.length ? (
             <ChapterXray
               locale={locale}
@@ -408,3 +460,20 @@ const chapterQuizzes =
 <script>
   import '../../learning/reader'
 </script>
+
+<style>
+  .lx-citation {
+    margin-block: 1rem;
+  }
+  .lx-citation summary {
+    cursor: pointer;
+  }
+  .lx-citation a {
+    overflow-wrap: anywhere;
+  }
+  @media print {
+    .lx-citation::details-content {
+      content-visibility: visible;
+    }
+  }
+</style>

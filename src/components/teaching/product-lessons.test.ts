@@ -21,6 +21,78 @@ describe('PU-15 Lessons Product Family', () => {
     vi.unstubAllGlobals()
     vi.unstubAllEnvs()
   })
+  it.each(['en', 'fa'] as const)(
+    'renders a reusable %s syllabus reference and verified prerequisites in static HTML',
+    async (locale) => {
+      const card = {
+        locale,
+        courseSlug: 'methods',
+        slug: 'basics',
+        title: 'First principles',
+      }
+      const html = await render(LessonDetailContent, {
+        locale,
+        course: {
+          locale,
+          slug: 'methods',
+          title: 'Methods',
+          source_title: 'Collected examples',
+          source_authors: 'Source writer',
+          source_edition: 'Revised edition',
+          chapters: [
+            {
+              lessons: [
+                card,
+                {
+                  ...card,
+                  slug: 'foreign',
+                  locale: locale === 'fa' ? 'en' : 'fa',
+                },
+              ],
+            },
+          ],
+        },
+        model: {
+          status: 'ready',
+          lesson: {
+            locale,
+            courseSlug: 'methods',
+            slug: 'sampling',
+            title: 'Sampling',
+            position: 1,
+            summary: 'Estimate an average.',
+            objectives: ['Compute a mean.'],
+            sourceRef: '§2',
+            requires: ['basics', 'unpublished', 'foreign', 'basics'],
+          },
+        },
+      })
+      expect(html).toContain(
+        locale === 'fa' ? 'ارجاع به این درس' : 'Cite this lesson',
+      )
+      expect(html).toMatch(
+        new RegExp(
+          'href="https?://[^"]+/' +
+            locale +
+            '/education/methods/lessons/sampling/"',
+        ),
+      )
+      expect(
+        html.match(
+          new RegExp(
+            'href="/' + locale + '/education/methods/lessons/basics/"',
+            'g',
+          ),
+        ),
+      ).toHaveLength(1)
+      expect(html).not.toContain('/lessons/foreign/')
+      expect(html).not.toContain('/lessons/unpublished/')
+      expect(html).toContain('Estimate an average.')
+      expect(html).toContain('Compute a mean.')
+      expect(html).toContain('Revised edition')
+      expect(html).not.toContain('Revised editione')
+    },
+  )
   it('renders the public loader output with real WorkRef resources and neighbors', async () => {
     vi.stubEnv('PUBLIC_API_BASE_URL', 'https://api.example.test')
     const resource: components['schemas']['WorkRefOut'] = {
