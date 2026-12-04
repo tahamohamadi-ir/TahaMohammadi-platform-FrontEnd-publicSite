@@ -74,6 +74,22 @@ function clip(s: string, max: number): string {
   return s.length <= max ? s : `${s.slice(0, max - 1).trimEnd()}…`
 }
 
+/**
+ * The hand-written `:::xray` box in a chapter summary, if any (P5-04: it
+ * takes priority over the generated diagram). Returns the box's LMD source,
+ * nested boxes included, or null. As in lessons, a box that holds other
+ * boxes opens with more colons (`::::xray` … `::::`).
+ */
+export function manualXray(summary: string | null | undefined): string | null {
+  const lines = (summary ?? '').split(/\r?\n/)
+  const start = lines.findIndex((l) => /^\s{0,3}:{3,}xray\b/.test(l))
+  if (start < 0) return null
+  const fence = lines[start].trim().match(/^:+/)![0]
+  for (let i = start + 1; i < lines.length; i++)
+    if (lines[i].trim() === fence) return lines.slice(start, i + 1).join('\n')
+  return null
+}
+
 /** A chapter gets an x-ray when it has two lessons and at least one concept. */
 export function hasXray(lessons: XrayLesson[]): boolean {
   return lessons.length >= 2 && lessons.some((l) => l.concepts.length > 0)

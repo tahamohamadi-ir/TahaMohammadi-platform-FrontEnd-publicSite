@@ -221,6 +221,8 @@ const number = (chPos: number, l: { position: number }) =>
             lessons={compiled}
             chapterSlug={ch.slug}
             courseHref={courseHref}
+            summary={ch.summary}
+            summaryShown
           />
           {ch.slug && chapterMap(ch.slug) ? (
             <figure class="lx-mapfig" data-js-only>

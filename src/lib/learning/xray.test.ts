@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { compileInlineLmd } from './lmd'
 import {
   chapterXraySvg,
   conceptLabel,
   hasXray,
+  manualXray,
   outsideRequires,
   wrapText,
   type XrayLesson,
@@ -64,5 +66,25 @@ describe('chapter x-ray', () => {
 
   it('humanises concept slugs without a glossary term', () => {
     expect(conceptLabel('linear-maps_and')).toBe('linear maps and')
+  })
+
+  it('finds a hand-written x-ray box in a chapter summary', () => {
+    expect(manualXray('Plain *summary*.')).toBeNull()
+    expect(manualXray(undefined)).toBeNull()
+    const box = '::::xray\nRead 1.1 first.\n:::note\nNested.\n:::\nEnd.\n::::'
+    // A plain box with no nesting.
+    expect(manualXray('x\n:::xray\nOnly text.\n:::\ny')).toBe(
+      ':::xray\nOnly text.\n:::',
+    )
+    expect(manualXray(`Intro.\n\n${box}\n\nAfter.`)).toBe(box)
+    expect(manualXray(`Intro.\r\n${box.replace(/\n/g, '\r\n')}`)).toBe(box)
+    // An unclosed box is not used; :::xrayish is another name.
+    expect(manualXray(':::xray\nNo end.')).toBeNull()
+    expect(manualXray(':::xrayish\nx\n:::')).toBeNull()
+    // What the chapter's first lesson renders.
+    const html = compileInlineLmd(box, { locale: 'en' })
+    expect(html).toContain('lx-box--xray')
+    expect(html).toContain('lx-box--note')
+    expect(html).not.toContain(':::')
   })
 })
