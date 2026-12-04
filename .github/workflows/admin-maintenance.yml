@@ -15,6 +15,9 @@ name: Admin account and mail maintenance
 #   reset-admin-password sets the password of ADMIN_EMAIL to NEW_ADMIN_PASSWORD,
 #                        after Django's own validators accept it
 #   set-admin-username   sets that account's username (sign-in still uses email)
+#   reset-mfa            deletes ADMIN_EMAIL's TOTP device and recovery codes,
+#                        so the next sign-in asks for no second factor and the
+#                        account must be enrolled again at /admin/security
 #   set-mail-settings    writes the EMAIL_* lines into /home/deploy/.env.prod
 #                        and recreates the cms container
 #
@@ -32,6 +35,7 @@ on:
           - show-status
           - reset-admin-password
           - set-admin-username
+          - reset-mfa
           - set-mail-settings
         default: show-status
       username:
@@ -83,7 +87,7 @@ jobs:
             reset-admin-password)
               need ADMIN_EMAIL "$ADMIN_EMAIL"
               need NEW_ADMIN_PASSWORD "$NEW_ADMIN_PASSWORD" ;;
-            set-admin-username)
+            set-admin-username|reset-mfa)
               need ADMIN_EMAIL "$ADMIN_EMAIL" ;;
             set-mail-settings)
               need SMTP_HOST "$SMTP_HOST" ;;
@@ -160,6 +164,45 @@ jobs:
           user.save(update_fields=["password"])
           print("Password set for", user.email)
           print("Other sessions are not signed out; the authenticator code is unchanged.")
+          PY
+          REMOTE
+
+      - name: Clear the second factor
+        if: inputs.task == 'reset-mfa'
+        env:
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+        run: |
+          # Account recovery for a lost authenticator. purge_mfa_state deletes the
+          # TOTP devices and the recovery codes in one transaction and writes an
+          # mfa.disabled entry to the audit log. The account is left with its
+          # password alone until it is enrolled again at /admin/security, so this
+          # is run deliberately and followed by re-enrolment.
+          EMAIL_B64=$(printf '%s' "$ADMIN_EMAIL" | base64 -w0)
+          cat <<REMOTE | ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o StrictHostKeyChecking=yes \n            -p "$PROD_SSH_PORT" "$PROD_SSH_USER@$PROD_SSH_HOST" "CMS='$CMS_CONTAINER' bash -s"
+          set -euo pipefail
+          docker exec -i "\$CMS" python manage.py shell <<'PY'
+          import base64
+          from django.contrib.auth import get_user_model
+          from django_otp.plugins.otp_totp.models import TOTPDevice
+          from apps.security.models import RecoveryCode
+          from apps.security.recovery import purge_mfa_state
+
+          email = base64.b64decode("$EMAIL_B64").decode()
+          User = get_user_model()
+          try:
+              user = User.objects.get(email=email)
+          except User.DoesNotExist:
+              raise SystemExit("No account with that email. Run show-status to see the staff accounts.")
+
+          devices = TOTPDevice.objects.filter(user=user).count()
+          codes = RecoveryCode.objects.filter(user=user).count()
+          purge_mfa_state(user)
+          left = TOTPDevice.objects.filter(user=user).count()
+          if left:
+              raise SystemExit("A TOTP device survived the purge; the account is unchanged in effect.")
+          print("Removed", devices, "TOTP device(s) and", codes, "recovery code(s) for", user.email)
+          print("The next sign-in asks for the password only.")
+          print("Enrol again at /admin/security straight away; until then the password is the only factor.")
           PY
           REMOTE
 
