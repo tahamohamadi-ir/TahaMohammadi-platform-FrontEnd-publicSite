@@ -42,7 +42,11 @@ describe('PU-15 Lessons Product Family', () => {
             {
               lessons: [
                 card,
-                { ...card, slug: 'foreign', locale: locale === 'fa' ? 'en' : 'fa' },
+                {
+                  ...card,
+                  slug: 'foreign',
+                  locale: locale === 'fa' ? 'en' : 'fa',
+                },
               ],
             },
           ],
@@ -62,8 +66,14 @@ describe('PU-15 Lessons Product Family', () => {
           },
         },
       })
-      expect(html).toContain(locale === 'fa' ? 'ارجاع به این درس' : 'Cite this lesson')
-      expect(html).toMatch(new RegExp(`href="https?://[^"]+/${locale}/education/methods/lessons/sampling/"`))
+      expect(html).toContain(
+        locale === 'fa' ? 'ارجاع به این درس' : 'Cite this lesson',
+      )
+      expect(html).toMatch(
+        new RegExp(
+          `href="https?://[^"]+/${locale}/education/methods/lessons/sampling/"`,
+        ),
+      )
       const prerequisite = `href="/${locale}/education/methods/lessons/basics/"`
       expect(html.split(prerequisite)).toHaveLength(2)
       expect(html).not.toContain('/lessons/foreign/')
