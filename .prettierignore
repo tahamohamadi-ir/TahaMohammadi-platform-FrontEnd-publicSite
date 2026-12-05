@@ -13,3 +13,4 @@ src/generated
 content-snapshot/
 src/styles/vendor/
 public/katex/
+public/models/
