@@ -1,0 +1,48 @@
+{
+  "seo": {
+    "title": "PARS-SQL / VTD-Edge",
+    "description": "Local, privacy-first Persian Text-to-SQL system for mental-health and lifestyle analytics.",
+    "image": null
+  },
+  "alternates": [],
+  "relatedRecords": [],
+  "locale": "en",
+  "slug": "pars-sql-vtd-edge",
+  "title": "PARS-SQL / VTD-Edge",
+  "project_type": "ai",
+  "objective": "Local, privacy-first Persian Text-to-SQL system for mental-health and lifestyle analytics.",
+  "license": "cc-by-nc-4",
+  "code_availability": "public",
+  "data_availability": "not_available",
+  "demo_availability": "not_available",
+  "published_at": "2026-08-16T11:59:33.020Z",
+  "updated_at": "2026-08-17T11:59:33.235Z",
+  "has_case_study": false,
+  "case_study_depth": null,
+  "methods_summary": "Research runtime and edge runtime share a common normalization, linking, validation, execution, and formatting core.",
+  "role": "",
+  "start_date": null,
+  "end_date": null,
+  "code_url": "https://github.com/tahamohamadi-ir/ADHD-VTD",
+  "data_url": "",
+  "demo_url": "",
+  "story": null,
+  "topics": [
+    {
+      "slug": "pars-sql-vtd-edge",
+      "title": "PARS-SQL / VTD-Edge"
+    }
+  ],
+  "publications": [
+    {
+      "slug": "vtd-edge-persian-nlp-to-sql",
+      "title": "VTD-Edge: Reliable, Privacy-Preserving Persian NLP-to-SQL on Resource-Constrained Devices"
+    }
+  ],
+  "evidence": [],
+  "collaborators": [],
+  "funding": [],
+  "case_study": null,
+  "diagrams": [],
+  "screenshots": []
+}

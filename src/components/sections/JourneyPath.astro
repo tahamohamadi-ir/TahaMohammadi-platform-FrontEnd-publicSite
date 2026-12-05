@@ -1,0 +1,69 @@
+---
+import SectionHead from './SectionHead.astro'
+import {
+  cleanStages,
+  glyphKindFor,
+  glyphMarkup,
+} from '../../lib/visual/journey-glyphs'
+import { paragraphs, str } from '../../lib/pages-content'
+
+interface Props {
+  settings: Record<string, unknown>
+}
+const { settings } = Astro.props
+const stages = cleanStages(settings.stages)
+const closing = paragraphs(settings.closing)
+---
+
+{
+  stages.length > 1 && (
+    <section class="pg-section jp" id="journey">
+      <div class="pg-container">
+        <SectionHead
+          heading={str(settings.heading)}
+          lead={str(settings.lead)}
+        />
+        <div class="jp__body" data-journey>
+          <ol class="jp__stages">
+            {stages.map((stage, index) => (
+              <li
+                class="jp-stage"
+                data-label={stage.label}
+                data-period={stage.period}
+              >
+                <div
+                  class="jp-stage__glyph"
+                  set:html={glyphMarkup(glyphKindFor(index))}
+                />
+                <div class="jp-stage__text">
+                  <p class="pg-label">
+                    {stage.period} · {stage.label}
+                  </p>
+                  <h3 class="jp-stage__title">{stage.title}</h3>
+                  {stage.org && <p class="jp-stage__org">{stage.org}</p>}
+                  {stage.body && <p class="jp-stage__body">{stage.body}</p>}
+                  {stage.carries && (
+                    <p class="jp-stage__carries">
+                      <span class="pg-arrow" aria-hidden="true">
+                        →
+                      </span>
+                      {stage.carries}
+                    </p>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+        {closing.length > 0 && <p class="jp__closing">{closing.join(' ')}</p>}
+      </div>
+    </section>
+  )
+}
+
+<script>
+  import { initJourney } from '../../scripts/journey'
+  document
+    .querySelectorAll<HTMLElement>('[data-journey]')
+    .forEach((root) => initJourney(root))
+</script>

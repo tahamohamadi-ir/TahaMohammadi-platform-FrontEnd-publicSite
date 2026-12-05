@@ -1,0 +1,44 @@
+---
+import { paragraphs, str } from '../../lib/pages-content'
+interface Props {
+  settings: Record<string, unknown>
+}
+const { settings } = Astro.props
+const media = settings.media as { url?: string; alt?: string } | undefined
+---
+
+{
+  media?.url && (
+    <section class="pg-section">
+      <div class="pg-container">
+        <div
+          class:list={[
+            'pg-split',
+            str(settings.mediaSide) === 'end' && 'pg-split--end',
+          ]}
+        >
+          <figure class="pg-split__media">
+            <img
+              src={media.url}
+              alt={media.alt ?? ''}
+              loading="lazy"
+              width="640"
+              height="480"
+            />
+            {str(settings.caption) && (
+              <figcaption class="pg-label">{str(settings.caption)}</figcaption>
+            )}
+          </figure>
+          <div class="pg-prose">
+            {str(settings.heading) && (
+              <h2 class="pg-section__title">{str(settings.heading)}</h2>
+            )}
+            {paragraphs(settings.body).map((part) => (
+              <p>{part}</p>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}

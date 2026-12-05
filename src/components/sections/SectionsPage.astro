@@ -1,0 +1,39 @@
+---
+/** A public page made of ordered sections (home, about, contact, custom).
+ * The page document comes from the pages API or the saved snapshot; a page
+ * that is not published stops the build instead of shipping an empty shell. */
+import SiteLayout from '../../layouts/SiteLayout.astro'
+import SectionRenderer from './SectionRenderer.astro'
+import { fetchPage } from '../../lib/pages-content'
+import type { Locale } from '../../lib/navigation'
+
+interface Props {
+  locale: Locale
+  slug: string
+  /** Route tail without the locale ('' for home). Defaults to the slug. */
+  pathSegment?: string
+}
+const { locale, slug } = Astro.props
+const pathSegment = Astro.props.pathSegment ?? slug
+const other: Locale = locale === 'en' ? 'fa' : 'en'
+const [page, alternate] = await Promise.all([
+  fetchPage(locale, slug),
+  fetchPage(other, slug),
+])
+if (!page) {
+  throw new Error(
+    `The ${locale} "${slug}" page is not published. Publish page-${slug}-${locale} in the admin, or run snapshot:refresh once it is.`,
+  )
+}
+---
+
+<SiteLayout
+  title={page.meta?.seoTitle || page.title}
+  description={page.meta?.seoDescription || ''}
+  socialImage={page.meta?.socialImage?.url}
+  locale={locale}
+  pathSegment={pathSegment}
+  alternateAvailable={Boolean(alternate)}
+>
+  <SectionRenderer page={page} locale={locale} />
+</SiteLayout>

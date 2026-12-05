@@ -1,0 +1,44 @@
+---
+/** Any page the owner creates in the admin page builder (for example /en/now/).
+ * Routes owned by a family or a fixed page are never taken over. */
+import SectionsPage from '../../components/sections/SectionsPage.astro'
+import { listPageSlugs } from '../../lib/pages-content'
+import type { Locale } from '../../lib/locale-paths'
+
+export async function getStaticPaths() {
+  // Declared inside: Astro hoists this function away from the frontmatter.
+  const RESERVED = new Set([
+    'home',
+    'about',
+    'contact',
+    'projects',
+    'research',
+    'blog',
+    'writing',
+    'publications',
+    'books',
+    'talks',
+    'resources',
+    'collections',
+    'creative',
+    'gallery',
+    'education',
+    'teaching',
+    'cv',
+    'search',
+    'atlas',
+  ])
+  const paths: { params: { locale: Locale; page: string } }[] = []
+  for (const locale of ['en', 'fa'] as const) {
+    for (const slug of await listPageSlugs(locale)) {
+      if (!RESERVED.has(slug)) paths.push({ params: { locale, page: slug } })
+    }
+  }
+  return paths
+}
+
+const locale = Astro.params.locale as Locale
+const slug = Astro.params.page as string
+---
+
+<SectionsPage locale={locale} slug={slug} />

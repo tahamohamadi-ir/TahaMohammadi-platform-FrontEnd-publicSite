@@ -1,0 +1,50 @@
+{
+  "items": [
+    {
+      "locale": "en",
+      "slug": "pars-sql-vtd-edge",
+      "title": "PARS-SQL / VTD-Edge",
+      "project_type": "ai",
+      "objective": "Local, privacy-first Persian Text-to-SQL system for mental-health and lifestyle analytics.",
+      "license": "cc-by-nc-4",
+      "code_availability": "public",
+      "data_availability": "not_available",
+      "demo_availability": "not_available",
+      "published_at": "2026-08-16T11:59:33.020Z",
+      "updated_at": "2026-08-17T11:59:33.235Z",
+      "has_case_study": false,
+      "case_study_depth": null
+    },
+    {
+      "locale": "en",
+      "slug": "story-driven-dashboard-design",
+      "title": "Story-Driven Dashboard Design Framework",
+      "project_type": "design",
+      "objective": "Design-science framework for transforming static KPI panels into narrative decision-support systems.",
+      "license": "all-rights-reserved",
+      "code_availability": "not_applicable",
+      "data_availability": "not_applicable",
+      "demo_availability": "not_applicable",
+      "published_at": "2026-08-16T11:59:33.020Z",
+      "updated_at": "2026-08-17T11:59:33.261Z",
+      "has_case_study": false,
+      "case_study_depth": null
+    },
+    {
+      "locale": "en",
+      "slug": "visual-political-communication",
+      "title": "Visual Political Communication Research",
+      "project_type": "research",
+      "objective": "Comparative study of Reformist and Principlist visual discourse in Iranian presidential campaigns from 1997 to 2017.",
+      "license": "all-rights-reserved",
+      "code_availability": "not_applicable",
+      "data_availability": "not_applicable",
+      "demo_availability": "not_applicable",
+      "published_at": "2026-08-16T11:59:33.020Z",
+      "updated_at": "2026-08-17T11:59:33.301Z",
+      "has_case_study": false,
+      "case_study_depth": null
+    }
+  ],
+  "count": 3
+}

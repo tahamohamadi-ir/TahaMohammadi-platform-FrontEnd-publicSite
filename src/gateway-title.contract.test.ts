@@ -36,24 +36,25 @@ const indexSource = readRepositoryFile('src/pages/index.astro')
 const settingsSource = readRepositoryFile('src/lib/site-settings-content.ts')
 
 describe('gateway title contract', () => {
-  it('A: renders .gw__title from the settings brand name', () => {
-    // The name comes from live site settings…
-    expect(indexSource).toMatch(/settings\?\.brandName/)
-    // …and the title element is fed exactly that value.
+  it('A: renders .gw__title from the settings brand name in each language', () => {
+    // Each half takes its name from that language's live site settings…
+    expect(indexSource).toMatch(/name: settingsEn\?\.brandName/)
+    expect(indexSource).toMatch(/name: settingsFa\?\.brandName/)
+    // …and the English half's title is the page's h1, fed exactly that value.
     expect(indexSource).toMatch(
-      /name && \(\s*<h1 id="gateway-name" class="gw__title">\s*\{name\}/,
+      /h\.name &&[\s\S]*?<h1 id="gateway-name" class="gw__title">\s*\{h\.name\}/,
     )
   })
 
   it('B: omits the title when settings carry no brand name', () => {
-    // The title is guarded by `name &&` — never unconditional.
-    expect(indexSource).toMatch(/name && \(\s*<h1 id="gateway-name"/)
-    // Without a name the prompt stays the accessible h1, so the page still has
-    // exactly one heading and remains navigable.
+    // The title is guarded by `h.name &&` — never unconditional.
+    expect(indexSource).toMatch(/\{h\.name &&/)
+    // Without a name the prompt becomes the accessible h1, so the page still
+    // has exactly one heading and remains navigable.
+    expect(indexSource).toMatch(/name \? \(\s*<span>\{prompt\}<\/span>/)
     expect(indexSource).toMatch(
-      /name \? \(\s*<p id="gateway-prompt" class="gw__prompt">/,
+      /<h1 id="gateway-prompt" class="gw__prompt-title">/,
     )
-    expect(indexSource).toMatch(/<h1 id="gateway-prompt" class="gw__prompt">/)
   })
 
   it('never hardcodes the personal name into the page', () => {

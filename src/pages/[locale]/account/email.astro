@@ -1,0 +1,24 @@
+---
+import AccountShell from '../../../components/account/AccountShell.astro'
+import { accountCopy } from '../../../account/copy'
+import { localeStaticPaths, type Locale } from '../../../lib/locale-paths'
+import { localePath } from '../../../lib/navigation'
+
+export function getStaticPaths() {
+  return localeStaticPaths()
+}
+
+const locale = Astro.params.locale as Locale
+const t = accountCopy(locale)
+---
+
+<AccountShell
+  locale={locale}
+  page="email"
+  pathSegment="account/email"
+  title={t.emailConfirmTitle}
+>
+  <p class="ac__links">
+    <a href={localePath(locale, 'account')}>{t.settingsTitle}</a>
+  </p>
+</AccountShell>

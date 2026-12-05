@@ -86,18 +86,25 @@ test.describe('PUBLIC-290 performance budget', () => {
     }
   })
 
-  test('PUBLIC-290 bundled CSS retains font-display swap @performance', async ({
+  test('PUBLIC-290 page CSS retains font-display swap @performance', async ({
     page,
   }) => {
     await page.goto('/en/')
     const hasFontSwap = await page.evaluate(async () => {
+      // Phase 0 inlines page CSS (build.inlineStylesheets: 'always'); read
+      // inline <style> blocks and any remaining linked stylesheet.
+      const inline = [...document.querySelectorAll('style')].map(
+        (style) => style.textContent ?? '',
+      )
       const hrefs = [...document.querySelectorAll('link[rel="stylesheet"]')]
         .map((link) => link.getAttribute('href'))
         .filter(Boolean) as string[]
-      const texts = await Promise.all(
+      const linked = await Promise.all(
         hrefs.map((href) => fetch(href).then((response) => response.text())),
       )
-      return texts.some((text) => /font-display\s*:\s*swap/.test(text))
+      return [...inline, ...linked].some((text) =>
+        /font-display\s*:\s*swap/.test(text),
+      )
     })
 
     expect(hasFontSwap).toBe(true)

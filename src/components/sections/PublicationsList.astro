@@ -1,0 +1,11 @@
+---
+import FeaturedWork from './FeaturedWork.astro'
+import type { Locale } from '../../lib/navigation'
+interface Props {
+  settings: Record<string, unknown>
+  locale: Locale
+}
+const { settings, locale } = Astro.props
+---
+
+<FeaturedWork settings={{ ...settings, filterAreas: [] }} locale={locale} />

@@ -1,0 +1,340 @@
+---
+import { learningCopy } from '../../lib/learning/learning-copy'
+/** Course home: emblem header, chapters as cards, every lesson row clickable (Learning plan §6.2). */
+import { localePath, type Locale } from '../../lib/navigation'
+import { compileInlineLmd } from '../../lib/learning/lmd'
+import { courseEmblem } from '../../lib/learning/emblem'
+import { courseMapSvg } from '../../lib/learning/course-map'
+import GameBar from './GameBar.astro'
+import ChapterXray from './ChapterXray.astro'
+import {
+  courseGlossary,
+  loadCourseLessons,
+} from '../../lib/learning/course-lessons'
+import { fmt, localNumber } from '../../lib/learning/strings'
+import type { CourseDetailOut } from '../../lib/teaching-content'
+import '../../styles/vendor/katex.css'
+import '../../styles/learning.css'
+
+interface Props {
+  locale: Locale
+  course: CourseDetailOut
+}
+
+const { locale, course } = Astro.props
+const t = await learningCopy(locale)
+const educationHref = localePath(locale, 'education')
+const courseHref = `${educationHref}${course.slug}/`
+const chapters = course.chapters ?? []
+const kindLabel: Record<string, string> = {
+  review: t.kindReview,
+  exam: t.kindExam,
+  lab: t.kindLab,
+}
+const source = [
+  course.source_authors,
+  course.source_title,
+  course.source_edition ? `${course.source_edition}e` : '',
+]
+  .filter(Boolean)
+  .join(' · ')
+const cover = course.cover as { url?: string; alt?: string } | null | undefined
+const emblem = courseEmblem(
+  course.slug,
+  `${course.title} ${course.source_title ?? ''}`,
+  course.title,
+)
+const compiled = await loadCourseLessons(locale, course)
+const chapterQuizzes = (slug: string) =>
+  JSON.stringify(
+    Object.fromEntries(
+      compiled
+        .filter((l) => l.chapterSlug === slug && l.compiled.quizzes.length)
+        .map((l) => [l.slug, l.compiled.quizzes.map((q) => q.id)]),
+    ),
+  )
+const quizCount = (slug: string) =>
+  compiled
+    .filter((l) => l.chapterSlug === slug)
+    .reduce((n, l) => n + l.compiled.quizzes.length, 0)
+const cardTotal = new Set(
+  compiled.flatMap((l) => l.compiled.cards.map((c) => c.id)),
+).size
+const hasGlossary = courseGlossary(course).length > 0
+const quizMap = Object.fromEntries(
+  chapters
+    .filter((ch) => ch.slug)
+    .map((ch) => [ch.slug, JSON.parse(chapterQuizzes(ch.slug))]),
+)
+const chapterMap = (slug: string) =>
+  courseMapSvg(
+    compiled
+      .filter((l) => l.chapterSlug === slug)
+      .map((l) => ({
+        slug: l.slug,
+        href: `${courseHref}lessons/${l.slug}/`,
+        label: localNumber(locale, Number(l.number.split('.').pop()) || 0),
+        title: l.title,
+        requires: l.detail?.requires ?? [],
+      })),
+    locale === 'fa',
+    t.courseMap,
+  )
+const lessonTotal = chapters.reduce((n, ch) => n + ch.lessons.length, 0)
+const first = chapters[0]?.lessons[0]
+const number = (chPos: number, l: { position: number }) =>
+  chPos
+    ? `${localNumber(locale, chPos)}.${localNumber(locale, l.position + 1)}`
+    : localNumber(locale, l.position + 1)
+---
+
+<div class="lx-wrap lx-course" data-lx-course={course.slug}>
+  <header class="lx-course__head">
+    <div class="lx-course__intro">
+      <div class="lx-course__bar">
+        <nav class="lx-crumbs" aria-label="breadcrumb">
+          <a href={educationHref}>{locale === 'fa' ? 'آموزش' : 'Education'}</a>
+        </nav>
+        <GameBar locale={locale} course={course.slug} chapters={quizMap} />
+      </div>
+      <h1 class="lx-course__title">{course.title}</h1>
+      {
+        course.description ? (
+          <p class="lx-course__desc">{course.description}</p>
+        ) : null
+      }
+      <p class="lx-meta">
+        {source ? <span dir="ltr">{source}</span> : null}
+        {course.institution ? <span>{course.institution}</span> : null}
+        {course.term ? <span>{course.term}</span> : null}
+        {
+          lessonTotal ? (
+            <span>
+              {fmt(t.lessonsCount, { n: localNumber(locale, lessonTotal) })}
+            </span>
+          ) : null
+        }
+      </p>
+      {
+        first ? (
+          <a
+            class="lx-btn lx-btn--primary lx-course__start"
+            href={`${courseHref}lessons/${first.slug}/`}
+            data-lx-continue
+            data-continue-label={t.continue}
+          >
+            <span>{t.startCourse}</span>
+            <span class="lx-arrow" aria-hidden="true">
+              →
+            </span>
+          </a>
+        ) : null
+      }
+    </div>
+    <div class="lx-course__media">
+      {
+        cover?.url ? (
+          <img
+            src={cover.url}
+            alt={cover.alt ?? ''}
+            loading="eager"
+            decoding="async"
+          />
+        ) : (
+          <Fragment set:html={emblem} />
+        )
+      }
+    </div>
+  </header>
+
+  <nav class="lx-tools" aria-label={t.courseTools}>
+    {
+      cardTotal ? (
+        <a class="lx-btn" href={`${courseHref}review/`} data-lx-review-link>
+          {t.reviewTitle}
+          <span class="lx-label" data-review-due />
+        </a>
+      ) : null
+    }
+    {
+      hasGlossary ? (
+        <a class="lx-btn" href={`${courseHref}glossary/`}>
+          {t.glossary}
+        </a>
+      ) : null
+    }
+  </nav>
+
+  <div class="lx-chapters">
+    {
+      chapters.map((ch) => (
+        <section
+          class="lx-chapter"
+          id={ch.slug || 'lessons'}
+          aria-labelledby={`ch-${ch.slug || 'other'}`}
+        >
+          <header class="lx-chapter__head">
+            {ch.slug ? (
+              <p class="lx-label">
+                {t.chapter} {localNumber(locale, ch.position)}
+              </p>
+            ) : null}
+            <h2 class="lx-chapter__title" id={`ch-${ch.slug || 'other'}`}>
+              {ch.title || t.otherLessons}
+            </h2>
+            {ch.slug && quizCount(ch.slug) ? (
+              <div
+                class="lx-mastery"
+                data-lx-mastery={chapterQuizzes(ch.slug)}
+                data-none={fmt(t.masteryNone, {
+                  n: localNumber(locale, quizCount(ch.slug)),
+                })}
+                data-label={t.masteryLabel}
+              >
+                <span class="lx-mastery__bar" aria-hidden="true">
+                  <span />
+                </span>
+                <span class="lx-label" data-mastery-text>
+                  {fmt(t.masteryNone, {
+                    n: localNumber(locale, quizCount(ch.slug)),
+                  })}
+                </span>
+              </div>
+            ) : null}
+            {ch.slug ? (
+              <a
+                class="lx-chapter__print lx-label"
+                href={`${courseHref}print/${ch.slug}/`}
+              >
+                {t.printChapter}
+              </a>
+            ) : null}
+            {ch.summary ? (
+              <div
+                class="lx-chapter__summary"
+                set:html={compileInlineLmd(ch.summary, { locale })}
+              />
+            ) : null}
+          </header>
+          <ChapterXray
+            locale={locale}
+            lessons={compiled}
+            chapterSlug={ch.slug}
+            courseHref={courseHref}
+            summary={ch.summary}
+            summaryShown
+          />
+          {ch.slug && chapterMap(ch.slug) ? (
+            <figure class="lx-mapfig" data-js-only>
+              <Fragment set:html={chapterMap(ch.slug)} />
+            </figure>
+          ) : null}
+          <ol class="lx-lessons">
+            {ch.lessons.map((l) => (
+              <li data-lesson={l.slug}>
+                <a href={`${courseHref}lessons/${l.slug}/`}>
+                  <span class="n">{number(ch.slug ? ch.position : 0, l)}</span>
+                  <span class="lx-lessons__text">
+                    <span class="t">{l.title}</span>
+                    {l.summary ? <span class="s">{l.summary}</span> : null}
+                  </span>
+                  <span class="lx-label">
+                    {[
+                      kindLabel[l.lessonKind ?? ''],
+                      l.minutes
+                        ? fmt(t.minutes, { n: localNumber(locale, l.minutes) })
+                        : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                  <span class="lx-lessons__go lx-arrow" aria-hidden="true">
+                    →
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))
+    }
+  </div>
+</div>
+
+<script>
+  import { load } from '../../learning/progress'
+  import { fmt, num } from '../../learning/reader-strings'
+  import { dueIds } from '../../learning/review-model'
+  import { lessonState } from '../../learning/game-model'
+
+  const root = document.querySelector<HTMLElement>('[data-lx-course]')
+  if (root) {
+    const store = load()
+    const course = root.dataset.lxCourse
+    const rows = [...root.querySelectorAll<HTMLElement>('[data-lesson]')]
+    let next: HTMLElement | undefined
+    rows.forEach((li) => {
+      const done = store.lessons[`${course}/${li.dataset.lesson}`]?.done
+      if (done) li.classList.add('is-done')
+      else next ??= li
+    })
+    root.querySelectorAll<HTMLElement>('[data-lx-mastery]').forEach((el) => {
+      let map: Record<string, string[]>
+      try {
+        map = JSON.parse(el.dataset.lxMastery ?? '{}')
+      } catch {
+        return
+      }
+      let n = 0
+      let answered = 0
+      let right = 0
+      for (const [slug, ids] of Object.entries(map)) {
+        const quiz = store.lessons[`${course}/${slug}`]?.quiz ?? {}
+        for (const id of ids) {
+          n += 1
+          if (quiz[id]) answered += 1
+          if (quiz[id]?.ok) right += 1
+        }
+      }
+      if (!answered) return
+      const p = Math.round((100 * right) / n)
+      el.style.setProperty('--p', `${p}%`)
+      el.classList.add('is-on')
+      const text = el.querySelector('[data-mastery-text]')
+      if (text)
+        text.textContent = fmt(el.dataset.label ?? '', {
+          p: num(p),
+          a: num(right),
+          n: num(n),
+        })
+    })
+    const due = root.querySelector<HTMLElement>('[data-review-due]')
+    if (due) {
+      const ids = Object.keys(store.cards)
+      const n = dueIds(store.cards, new Set(ids), Date.now()).length
+      if (ids.length) due.textContent = `· ${num(n)}`
+    }
+    root.querySelectorAll<SVGAElement>('.lx-map [data-node]').forEach((a) => {
+      const slug = a.dataset.node ?? ''
+      const box = a
+        .closest('.lx-chapter')
+        ?.querySelector<HTMLElement>('[data-lx-mastery]')
+      let ids: string[] = []
+      try {
+        ids = JSON.parse(box?.dataset.lxMastery ?? '{}')[slug] ?? []
+      } catch {
+        /* keep no quiz ids */
+      }
+      const req = (a.dataset.req ?? '').split(' ').filter(Boolean)
+      a.classList.add(`is-${lessonState(store, course ?? '', slug, ids, req)}`)
+    })
+    const cta = root.querySelector<HTMLAnchorElement>('[data-lx-continue]')
+    const link = next?.querySelector('a')
+    if (cta && link && next !== rows[0]) {
+      cta.href = link.href
+      const label = cta.querySelector('span')
+      if (label)
+        label.textContent = cta.dataset.continueLabel ?? label.textContent
+    }
+  }
+</script>

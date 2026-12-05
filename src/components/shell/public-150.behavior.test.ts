@@ -282,8 +282,6 @@ describe('PUBLIC-150 behavior', () => {
     const siteLayout = readRepositoryFile('src/layouts/SiteLayout.astro')
 
     expect(siteLayout).toContain("import '../styles/shell.css'")
-    expect(shell).toMatch(/html\[data-theme='light'\] \.site-header/)
-    expect(shell).toMatch(/html\[data-theme='dark'\] \.site-footer/)
     expect(shell).toMatch(/inset-inline-start:/)
     expect(shell).toMatch(/margin-inline:/)
     expect(shell).toMatch(/min-height: var\(--layout-touch-target-min\)/)
@@ -294,8 +292,7 @@ describe('PUBLIC-150 behavior', () => {
     expect(shell).not.toMatch(/\.site-main:focus[\s\S]*outline:\s*none/)
     expect(shell).not.toMatch(/\bleft:/)
     expect(shell).not.toMatch(/\bright:/)
-    expect(shell).toMatch(/grid-template-columns: 1\.4fr 1fr 1fr 1fr/)
-    expect(shell).toMatch(/var\(--gradient-section-surface-light\)/)
+    expect(shell).toMatch(/grid-template-columns: 2fr repeat\(3, 1fr\)/)
     // .site-footer__social-btn was removed: no markup referenced it or the
     // footerSocial* copy keys anywhere in the repo (confirmed by grep).
   })

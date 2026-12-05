@@ -1,0 +1,38 @@
+---
+import { safeHref, str } from '../../lib/pages-content'
+interface Props {
+  settings: Record<string, unknown>
+}
+const { settings } = Astro.props
+const primary = safeHref(settings.primaryUrl)
+const secondary = safeHref(settings.secondaryUrl)
+---
+
+{
+  str(settings.title) && (
+    <section class="pg-section">
+      <div class="pg-container">
+        <div class="pg-contact">
+          <h2 class="pg-contact__title">{str(settings.title)}</h2>
+          {(primary || secondary) && (
+            <div class="pg-hero__actions">
+              {primary && str(settings.primaryLabel) && (
+                <a class="pg-btn pg-btn--primary" href={primary}>
+                  {str(settings.primaryLabel)}
+                  <span class="pg-arrow" aria-hidden="true">
+                    →
+                  </span>
+                </a>
+              )}
+              {secondary && str(settings.secondaryLabel) && (
+                <a class="pg-btn pg-btn--quiet" href={secondary}>
+                  {str(settings.secondaryLabel)}
+                </a>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  )
+}

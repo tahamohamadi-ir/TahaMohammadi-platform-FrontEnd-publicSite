@@ -1,0 +1,83 @@
+---
+import QuestionPanel from './QuestionPanel.astro'
+import { cleanViews } from '../../lib/visual/q2v'
+import { safeHref, splitAccent, str } from '../../lib/pages-content'
+import type { Locale } from '../../lib/navigation'
+
+interface Props {
+  settings: Record<string, unknown>
+  locale: Locale
+}
+const { settings } = Astro.props
+const title = str(settings.title)
+const accent = splitAccent(title, str(settings.titleAccent))
+const variant = str(settings.variant) || 'statement'
+const media = settings.media as { url?: string; alt?: string } | undefined
+const hasPanel = variant !== 'compact' && cleanViews(settings.views).length > 0
+const hasMedia = variant !== 'compact' && !hasPanel && !!media?.url
+const primary = safeHref(settings.primaryUrl)
+const secondary = safeHref(settings.secondaryUrl)
+---
+
+{
+  title && (
+    <section
+      class:list={[
+        'pg-hero',
+        variant === 'compact' && 'pg-hero--compact',
+        !hasPanel && !hasMedia && 'pg-hero--single',
+      ]}
+    >
+      <div class="pg-container pg-hero__grid">
+        <div>
+          {str(settings.statusLine) && (
+            <p class="pg-status">{str(settings.statusLine)}</p>
+          )}
+          <h1 class="pg-hero__title">
+            {accent ? (
+              <>
+                {accent.before}
+                <em>{accent.accent}</em>
+                {accent.after}
+              </>
+            ) : (
+              title
+            )}
+          </h1>
+          {str(settings.lead) && (
+            <p class="pg-hero__lead">{str(settings.lead)}</p>
+          )}
+          {(primary || secondary) && (
+            <div class="pg-hero__actions">
+              {primary && str(settings.primaryLabel) && (
+                <a class="pg-btn pg-btn--primary" href={primary}>
+                  {str(settings.primaryLabel)}
+                  <span class="pg-arrow" aria-hidden="true">
+                    →
+                  </span>
+                </a>
+              )}
+              {secondary && str(settings.secondaryLabel) && (
+                <a class="pg-btn pg-btn--quiet" href={secondary}>
+                  {str(settings.secondaryLabel)}
+                </a>
+              )}
+            </div>
+          )}
+        </div>
+        {hasPanel && <QuestionPanel settings={settings} />}
+        {hasMedia && (
+          <img
+            class="pg-hero__media"
+            src={media?.url}
+            alt={media?.alt ?? ''}
+            loading="eager"
+            fetchpriority="high"
+            width="640"
+            height="800"
+          />
+        )}
+      </div>
+    </section>
+  )
+}

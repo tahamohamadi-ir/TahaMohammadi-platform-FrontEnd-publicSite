@@ -1,0 +1,122 @@
+---
+import SectionHead from './SectionHead.astro'
+import {
+  cardRecords,
+  lines,
+  list,
+  recordHref,
+  str,
+} from '../../lib/pages-content'
+import type { Locale } from '../../lib/navigation'
+
+interface Props {
+  settings: Record<string, unknown>
+  locale: Locale
+}
+const { settings, locale } = Astro.props
+const records = cardRecords(settings.records)
+const areas = list<Record<string, unknown>>(settings.filterAreas)
+  .map((area) => ({ label: str(area.label), slugs: lines(area.slugs) }))
+  .filter((area) => area.label)
+const areaIndexes = (slug: string): number[] =>
+  areas.flatMap((area, index) => (area.slugs.includes(slug) ? [index] : []))
+const countTemplate = str(settings.filterCountTemplate)
+---
+
+{
+  records.length > 0 && (
+    <section class="pg-section" id="work">
+      <div class="pg-container" data-work-filter>
+        <SectionHead
+          heading={str(settings.heading)}
+          lead={str(settings.lead)}
+          moreLabel={str(settings.moreLabel)}
+          moreUrl={str(settings.moreUrl)}
+        />
+        {areas.length > 0 && (
+          <div class="pg-filters" role="group" data-filters>
+            {[str(settings.filterAllLabel), ...areas.map((a) => a.label)]
+              .filter(Boolean)
+              .map((label, index) => (
+                <button
+                  type="button"
+                  class="pg-chip"
+                  data-area={index - 1}
+                  aria-pressed={index === 0 ? 'true' : 'false'}
+                >
+                  {label}
+                </button>
+              ))}
+          </div>
+        )}
+        <ul class="pg-rows">
+          {records.map((record) => (
+            <li class="pg-row" data-areas={areaIndexes(record.slug).join(' ')}>
+              <div>
+                <h3 class="pg-row__title">
+                  <a href={recordHref(locale, record)}>{record.title}</a>
+                </h3>
+                {areaIndexes(record.slug).length > 0 && (
+                  <p class="pg-row__meta pg-label">
+                    {areaIndexes(record.slug)
+                      .map((index) => areas[index].label)
+                      .join(' · ')}
+                  </p>
+                )}
+              </div>
+              <p class="pg-row__summary">{record.summary}</p>
+              <span class="pg-row__go pg-arrow" aria-hidden="true">
+                →
+              </span>
+            </li>
+          ))}
+        </ul>
+        {countTemplate && areas.length > 0 && (
+          <p
+            class="pg-rows__count pg-label"
+            aria-live="polite"
+            data-count
+            data-template={countTemplate}
+          />
+        )}
+      </div>
+    </section>
+  )
+}
+
+<script>
+  document
+    .querySelectorAll<HTMLElement>('[data-work-filter]')
+    .forEach((root) => {
+      const filters = root.querySelector<HTMLElement>('[data-filters]')
+      const rows = Array.from(root.querySelectorAll<HTMLElement>('.pg-row'))
+      const count = root.querySelector<HTMLElement>('[data-count]')
+      if (!filters) return
+      const apply = (area: number): void => {
+        let shown = 0
+        for (const row of rows) {
+          const on =
+            area < 0 ||
+            (row.dataset.areas ?? '').split(' ').includes(String(area))
+          row.hidden = !on
+          if (on) shown += 1
+        }
+        filters.querySelectorAll<HTMLElement>('.pg-chip').forEach((chip) => {
+          chip.setAttribute(
+            'aria-pressed',
+            String(Number(chip.dataset.area) === area),
+          )
+        })
+        if (count) {
+          count.textContent = (count.dataset.template ?? '')
+            .replace('{n}', String(shown))
+            .replace('{total}', String(rows.length))
+        }
+      }
+      filters.addEventListener('click', (event) => {
+        const chip = (event.target as Element).closest<HTMLElement>('.pg-chip')
+        if (chip) apply(Number(chip.dataset.area))
+      })
+      apply(-1)
+    })
+</script>

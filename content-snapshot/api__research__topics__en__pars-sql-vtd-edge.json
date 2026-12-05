@@ -1,0 +1,40 @@
+{
+  "seo": {
+    "title": "PARS-SQL / VTD-Edge",
+    "description": "Local, privacy-first Persian Text-to-SQL system for mental-health and lifestyle analytics. Supports colloquial Persian, typos, Finglish, mixed Persian-English, Jalali date expressions, ambiguity handling, unsafe-query routing, validation, abstention, and explainable output. Research runtime and edge runtime share a common normalization, linking, validation, execution, and formatting core. Evaluation plan prioritizes reliability, safety, robustness, latency, memory, dataset documentation, human agreement, and reproducibility.",
+    "image": null
+  },
+  "alternates": [
+    {
+      "locale": "fa",
+      "slug": "pars-sql-vtd-edge",
+      "routeFamily": "research",
+      "courseSlug": null
+    }
+  ],
+  "relatedRecords": [],
+  "locale": "en",
+  "slug": "pars-sql-vtd-edge",
+  "title": "PARS-SQL / VTD-Edge",
+  "summary": "Local, privacy-first Persian Text-to-SQL system for mental-health and lifestyle analytics. Supports colloquial Persian, typos, Finglish, mixed Persian-English, Jalali date expressions, ambiguity handling, unsafe-query routing, validation, abstention, and explainable output. Research runtime and edge runtime share a common normalization, linking, validation, execution, and formatting core. Evaluation plan prioritizes reliability, safety, robustness, latency, memory, dataset documentation, human agreement, and reproducibility.",
+  "published_at": "2026-08-16T11:59:33.020Z",
+  "updated_at": "2026-08-17T11:59:33.126Z",
+  "motivation": "Local, privacy-first Persian Text-to-SQL system for mental-health and lifestyle analytics.",
+  "problems": "Supports colloquial Persian, typos, Finglish, mixed Persian-English, Jalali date expressions, ambiguity handling, unsafe-query routing, validation, abstention, and explainable output.",
+  "research_questions": "",
+  "methods": "Research runtime and edge runtime share a common normalization, linking, validation, execution, and formatting core.",
+  "future_directions": "Evaluation plan prioritizes reliability, safety, robustness, latency, memory, dataset documentation, human agreement, and reproducibility.",
+  "story": null,
+  "projects": [
+    {
+      "slug": "pars-sql-vtd-edge",
+      "title": "PARS-SQL / VTD-Edge"
+    }
+  ],
+  "publications": [
+    {
+      "slug": "vtd-edge-persian-nlp-to-sql",
+      "title": "VTD-Edge: Reliable, Privacy-Preserving Persian NLP-to-SQL on Resource-Constrained Devices"
+    }
+  ]
+}

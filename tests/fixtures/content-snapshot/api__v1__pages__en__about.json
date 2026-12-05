@@ -1,0 +1,79 @@
+{
+  "slug": "about",
+  "locale": "en",
+  "title": "About",
+  "updatedAt": "2026-11-14T00:00:00+00:00",
+  "meta": {
+    "seoTitle": "",
+    "seoDescription": "",
+    "socialImage": null
+  },
+  "sections": [
+    {
+      "type": "page_hero",
+      "settings": {
+        "variant": "compact",
+        "title": "Software engineer and applied AI researcher",
+        "lead": "I combine engineering, research, and design to build privacy-aware systems that translate complex data into understandable and actionable experiences."
+      }
+    },
+    {
+      "type": "journey_path",
+      "settings": {
+        "heading": "How I got here",
+        "lead": "I studied interior architecture, then visual communication, and since 2021 I've worked as a software engineer. These days that means backend systems and applied AI. It looks like a detour, but the thread is simple: I keep ending up on things people have to understand and use.",
+        "stages": [
+          {
+            "label": "Space",
+            "period": "2014 – 2018",
+            "title": "Interior architecture",
+            "org": "Sooreh University",
+            "body": "Bachelor's degree, GPA 16.48/20.",
+            "carries": "Where I learned to design."
+          },
+          {
+            "label": "Image",
+            "period": "2018 – 2022",
+            "title": "Visual communication",
+            "org": "Shahed University",
+            "body": "Master's degree. My thesis looked at how Iranian presidential campaigns used images and film between 1997 and 2017, using visual coding, semiotics and discourse analysis. GPA 17.52/20, thesis 18.19/20.",
+            "carries": "I got used to looking at images closely and backing up what I say."
+          },
+          {
+            "label": "Interface",
+            "period": "2019 – 2021",
+            "title": "Design work",
+            "org": "Mehr News Agency, Jam-e Jam Online, Hemmat, Tiro",
+            "body": "Graphics and infographics for Mehr and Jam-e Jam Online, visual work for Hemmat's campaigns, and UI/UX for in-vehicle interfaces at Tiro: user flows, wireframes, Figma.",
+            "carries": "Designing things people actually tap and click."
+          },
+          {
+            "label": "System",
+            "period": "2021 – now",
+            "title": "Software engineering",
+            "org": "Sajayanegar, Shaparak, Hamrahe Aval (MCI)",
+            "body": "Java and full-stack work at Sajayanegar (HR and school management software), then Shaparak (payments). Since 2024 I do backend and applied AI at Hamrahe Aval.",
+            "carries": "Moved from drawing the screen to building what sits behind it."
+          },
+          {
+            "label": "Signal",
+            "period": "2023 – now",
+            "title": "Applied AI and research",
+            "org": "National Administrative and Employment Organization of Iran, ICSS",
+            "body": "I designed nine dashboard suites for the National Administrative and Employment Organization and wrote a Persian book on dashboard design. I'm researching Persian text-to-SQL, working on sensor and robotics projects, and doing a master's in computer engineering (AI) at ICSS.",
+            "carries": "Where it comes together: data people can ask questions of."
+          }
+        ],
+        "closing": "That's the path. I still work across design, research and engineering."
+      }
+    },
+    {
+      "type": "cta_band",
+      "settings": {
+        "title": "Open to funded PhD and research opportunities for 2027.",
+        "primaryLabel": "Get in touch",
+        "primaryUrl": "/en/contact/"
+      }
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "items": [
+    {
+      "locale": "fa",
+      "slug": "pars-sql-vtd-edge",
+      "title": "PARS-SQL / VTD-Edge",
+      "project_type": "ai",
+      "objective": "سامانه‌ای محلی و حریم‌خصوصی‌محور برای Text-to-SQL فارسی در تحلیل سلامت روان و سبک زندگی.",
+      "license": "cc-by-nc-4",
+      "code_availability": "public",
+      "data_availability": "not_available",
+      "demo_availability": "not_available",
+      "published_at": "2026-08-16T11:59:33.020Z",
+      "updated_at": "2026-08-17T11:59:33.314Z",
+      "has_case_study": false,
+      "case_study_depth": null
+    },
+    {
+      "locale": "fa",
+      "slug": "story-driven-dashboard-design",
+      "title": "چارچوب طراحی داشبورد روایت‌محور",
+      "project_type": "design",
+      "objective": "چارچوبی مبتنی بر علم طراحی برای تبدیل پنل‌های ایستای KPI به سامانه‌های روایت‌محورِ پشتیبان تصمیم.",
+      "license": "all-rights-reserved",
+      "code_availability": "not_applicable",
+      "data_availability": "not_applicable",
+      "demo_availability": "not_applicable",
+      "published_at": "2026-08-16T11:59:33.020Z",
+      "updated_at": "2026-08-17T11:59:33.326Z",
+      "has_case_study": false,
+      "case_study_depth": null
+    },
+    {
+      "locale": "fa",
+      "slug": "visual-political-communication",
+      "title": "پژوهش ارتباطات سیاسی بصری",
+      "project_type": "research",
+      "objective": "مطالعه‌ای تطبیقی دربارهٔ گفتمان بصری اصلاح‌طلبان و اصول‌گرایان در کارزارهای انتخاباتی ریاست‌جمهوری ایران از 1997 تا 2017.",
+      "license": "all-rights-reserved",
+      "code_availability": "not_applicable",
+      "data_availability": "not_applicable",
+      "demo_availability": "not_applicable",
+      "published_at": "2026-08-16T11:59:33.020Z",
+      "updated_at": "2026-08-17T11:59:33.336Z",
+      "has_case_study": false,
+      "case_study_depth": null
+    }
+  ],
+  "count": 3
+}

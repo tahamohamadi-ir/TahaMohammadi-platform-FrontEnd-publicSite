@@ -1,0 +1,196 @@
+{
+  "slug": "home",
+  "locale": "en",
+  "title": "Home",
+  "updatedAt": "2026-11-14T00:00:00+00:00",
+  "meta": {
+    "seoTitle": "Taha Mohammadi — software engineer and applied AI researcher",
+    "seoDescription": "Software engineer and applied AI researcher working on language interfaces, sensing, robotics and decision-support dashboards.",
+    "socialImage": null
+  },
+  "sections": [
+    {
+      "type": "page_hero",
+      "settings": {
+        "variant": "statement",
+        "statusLine": "Open to funded PhD positions, 2027",
+        "title": "From a question to an answer you can check.",
+        "titleAccent": "check",
+        "lead": "Software engineer and applied AI researcher. I work where people meet data and machines: language interfaces, health and sensor signals, robotics, and the dashboards people use to decide.",
+        "primaryLabel": "See the projects",
+        "primaryUrl": "/en/projects/",
+        "secondaryLabel": "Download CV",
+        "secondaryUrl": "/en/cv/",
+        "panelChecked": "validated, read-only",
+        "panelNote": "illustrative data",
+        "labelReachable": "reachable",
+        "labelBlocked": "blocked by obstacle",
+        "labelOutOfReach": "out of reach",
+        "labelLive": "live · 4 channels",
+        "labelNoData": "no data",
+        "labelFlagged": "flagged",
+        "views": [
+          {
+            "tab": "Ask in Persian",
+            "question": "میانگین خواب من در هفتهٔ گذشته؟",
+            "sql": "SELECT day, AVG(hours) FROM sleep_log WHERE day >= date('now','-7 day') GROUP BY day",
+            "kind": "bars"
+          },
+          {
+            "tab": "Find the anomaly",
+            "question": "Which days did traffic fall outside the expected range?",
+            "sql": "SELECT day, traffic, expected_low, expected_high FROM site_daily WHERE site_id = :site",
+            "kind": "band"
+          },
+          {
+            "tab": "Brain signal",
+            "question": "Show the last four seconds of four EEG channels.",
+            "sql": "SELECT ts, fp1, fp2, c3, c4 FROM eeg_stream WHERE ts >= :now - 4",
+            "kind": "eeg"
+          },
+          {
+            "tab": "Robot arm",
+            "question": "Can the arm reach this point without touching the obstacle?",
+            "sql": "plan(target = pointer, avoid = obstacle)  -- move the pointer over the scene",
+            "kind": "arm"
+          },
+          {
+            "tab": "Wearable sensor",
+            "question": "Where are the gaps in the heart-rate stream?",
+            "sql": "SELECT ts, ppg FROM watch_stream WHERE session_id = :session ORDER BY ts",
+            "kind": "gaps"
+          }
+        ]
+      }
+    },
+    {
+      "type": "featured_work",
+      "settings": {
+        "heading": "Selected projects",
+        "layout": "list",
+        "moreLabel": "All projects",
+        "moreUrl": "/en/projects/",
+        "records": [
+          {
+            "family": "project",
+            "id": "pars-sql-vtd-edge",
+            "title": "PARS-SQL / VTD-Edge",
+            "slug": "pars-sql-vtd-edge",
+            "summary": "Local, privacy-first Persian Text-to-SQL system for mental-health and lifestyle analytics."
+          },
+          {
+            "family": "project",
+            "id": "story-driven-dashboard-design",
+            "title": "Story-Driven Dashboard Design Framework",
+            "slug": "story-driven-dashboard-design",
+            "summary": "Design-science framework for transforming static KPI panels into narrative decision-support systems."
+          }
+        ],
+        "filterAllLabel": "All",
+        "filterCountTemplate": "{n} of {total} projects",
+        "filterAreas": [
+          {
+            "label": "Language and data",
+            "slugs": "pars-sql-vtd-edge"
+          },
+          {
+            "label": "Human-computer interaction",
+            "slugs": "story-driven-dashboard-design"
+          }
+        ]
+      }
+    },
+    {
+      "type": "domains",
+      "settings": {
+        "heading": "Research interests",
+        "items": [
+          {
+            "title": "Human-computer interaction",
+            "body": "Dashboard and decision-support design\nQuestion-to-dashboard interfaces\nExplainable personalization"
+          },
+          {
+            "title": "AI in healthcare",
+            "body": "Wearable physiological signals\nPrivacy-preserving analytics on health data\nStanford Medicine AI in Healthcare series"
+          },
+          {
+            "title": "Robotics and sensing",
+            "body": "ROS 2, Gazebo and MoveIt 2\nESP32 and smartwatch acquisition\nSensor data quality"
+          },
+          {
+            "title": "Brain and cognitive signals",
+            "body": "Graduate study at a cognitive science institute\nNeurotechnology and EEG (current interest)\nResearch methods in cognitive science"
+          },
+          {
+            "title": "Language and data",
+            "body": "Persian Text-to-SQL\nSchema grounding and validation\nRetrieval and local models"
+          },
+          {
+            "title": "Machine learning",
+            "body": "Time-series forecasting\nAnomaly and defect detection\nRobustness to missing sensors"
+          }
+        ]
+      }
+    },
+    {
+      "type": "journey_path",
+      "settings": {
+        "heading": "How I got here",
+        "lead": "I studied interior architecture, then visual communication, and since 2021 I've worked as a software engineer. These days that means backend systems and applied AI. It looks like a detour, but the thread is simple: I keep ending up on things people have to understand and use.",
+        "stages": [
+          {
+            "label": "Space",
+            "period": "2014 – 2018",
+            "title": "Interior architecture",
+            "org": "Sooreh University",
+            "body": "Bachelor's degree, GPA 16.48/20.",
+            "carries": "Where I learned to design."
+          },
+          {
+            "label": "Image",
+            "period": "2018 – 2022",
+            "title": "Visual communication",
+            "org": "Shahed University",
+            "body": "Master's degree. My thesis looked at how Iranian presidential campaigns used images and film between 1997 and 2017, using visual coding, semiotics and discourse analysis. GPA 17.52/20, thesis 18.19/20.",
+            "carries": "I got used to looking at images closely and backing up what I say."
+          },
+          {
+            "label": "Interface",
+            "period": "2019 – 2021",
+            "title": "Design work",
+            "org": "Mehr News Agency, Jam-e Jam Online, Hemmat, Tiro",
+            "body": "Graphics and infographics for Mehr and Jam-e Jam Online, visual work for Hemmat's campaigns, and UI/UX for in-vehicle interfaces at Tiro: user flows, wireframes, Figma.",
+            "carries": "Designing things people actually tap and click."
+          },
+          {
+            "label": "System",
+            "period": "2021 – now",
+            "title": "Software engineering",
+            "org": "Sajayanegar, Shaparak, Hamrahe Aval (MCI)",
+            "body": "Java and full-stack work at Sajayanegar (HR and school management software), then Shaparak (payments). Since 2024 I do backend and applied AI at Hamrahe Aval.",
+            "carries": "Moved from drawing the screen to building what sits behind it."
+          },
+          {
+            "label": "Signal",
+            "period": "2023 – now",
+            "title": "Applied AI and research",
+            "org": "National Administrative and Employment Organization of Iran, ICSS",
+            "body": "I designed nine dashboard suites for the National Administrative and Employment Organization and wrote a Persian book on dashboard design. I'm researching Persian text-to-SQL, working on sensor and robotics projects, and doing a master's in computer engineering (AI) at ICSS.",
+            "carries": "Where it comes together: data people can ask questions of."
+          }
+        ],
+        "closing": "That's the path. I still work across design, research and engineering."
+      }
+    },
+    {
+      "type": "cta_band",
+      "settings": {
+        "title": "Open to funded PhD and research opportunities for 2027.",
+        "primaryLabel": "Get in touch",
+        "primaryUrl": "/en/contact/",
+        "secondaryLabel": "Download CV",
+        "secondaryUrl": "/en/cv/"
+      }
+    }
+  ]
+}

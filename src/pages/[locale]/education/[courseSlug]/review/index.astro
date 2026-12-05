@@ -1,0 +1,112 @@
+---
+import { learningCopy } from '../../../../../lib/learning/learning-copy'
+/** Card review (Learning v2 P5-06): Leitner boxes over the course's cards. */
+import SiteLayout from '../../../../../layouts/SiteLayout.astro'
+import GameBar from '../../../../../components/learning/GameBar.astro'
+import { localeStaticPaths, type Locale } from '../../../../../lib/locale-paths'
+import { brandedTitle, localePath } from '../../../../../lib/navigation'
+import {
+  courseInOtherLocale,
+  listLearningCourses,
+  loadCourseLessons,
+} from '../../../../../lib/learning/course-lessons'
+import { fmt, localNumber } from '../../../../../lib/learning/strings'
+import { getCourseDetail } from '../../../../../lib/teaching-content'
+import '../../../../../styles/vendor/katex.css'
+import '../../../../../styles/learning.css'
+
+export async function getStaticPaths() {
+  return localeStaticPaths(async (locale) =>
+    (await listLearningCourses(locale)).map((c) => ({ courseSlug: c.slug })),
+  )
+}
+
+const locale = Astro.params.locale as Locale
+const courseSlug = Astro.params.courseSlug ?? ''
+const course = await getCourseDetail(locale, courseSlug)
+if (!course) return new Response(null, { status: 404, statusText: 'Not Found' })
+
+const t = await learningCopy(locale)
+const lessons = await loadCourseLessons(locale, course)
+const seen = new Set<string>()
+const cards = lessons.flatMap((l) =>
+  l.compiled.cards
+    .filter((c) => !seen.has(c.id) && seen.add(c.id))
+    .map((c) => ({ ...c, lesson: l.slug, number: l.number })),
+)
+const kindLabel: Record<string, string> = {
+  why: t.cardWhy,
+  cloze: t.cardCloze,
+  apply: t.cardApply,
+}
+const courseHref = `${localePath(locale, 'education')}${course.slug}/`
+const numberLabel = (n: string) =>
+  n
+    .split('.')
+    .map((p) => localNumber(locale, Number(p)))
+    .join('.')
+const clientStrings = JSON.stringify(t).replace(/</g, '\\u003c')
+---
+
+<SiteLayout
+  title={brandedTitle(locale, `${t.reviewTitle} · ${course.title}`)}
+  locale={locale}
+  pathSegment={`education/${course.slug}/review`}
+  alternateAvailable={await courseInOtherLocale(locale, course.slug)}
+  robots="noindex"
+>
+  <script type="application/json" id="lx-strings" set:html={clientStrings} />
+  <div class="lx-wrap lx-review" data-lx-review data-course={course.slug}>
+    <nav class="lx-crumbs" aria-label="breadcrumb">
+      <a href={localePath(locale, 'education')}>
+        {locale === 'fa' ? 'آموزش' : 'Education'}
+      </a>
+      <span class="sep">/</span>
+      <a href={courseHref}>{course.title}</a>
+    </nav>
+    <GameBar locale={locale} course={course.slug} />
+    <h1 class="lx-course__title">{t.reviewTitle}</h1>
+    <p class="lx-course__desc">{t.reviewIntro}</p>
+    <noscript><p class="lx-feedback is-no">{t.reviewNeedJs}</p></noscript>
+    <div data-js-only>
+      <p class="lx-label" data-review-stats></p>
+      <div class="lx-review__stage" data-review-stage aria-live="polite"></div>
+      <div class="lx-review__actions">
+        <button type="button" class="lx-btn" data-add="done">
+          {t.reviewAddDone}
+        </button>
+        <button type="button" class="lx-btn" data-add="all">
+          {t.reviewAddAll} ({localNumber(locale, cards.length)})
+        </button>
+      </div>
+    </div>
+    <div hidden data-review-pool>
+      {
+        cards.map((c) => (
+          <article
+            class="lx-card lx-review__card"
+            data-card={c.id}
+            data-lesson={c.lesson}
+          >
+            <p class="lx-card__kind">
+              {kindLabel[c.kind] ?? c.kind}
+              <span class="lx-label">
+                {' · '}
+                {fmt(t.reviewFrom, { n: numberLabel(c.number) })}
+              </span>
+            </p>
+            <div class="lx-card__q" set:html={c.qHtml} />
+            <div class="lx-card__a" data-answer hidden set:html={c.aHtml} />
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</SiteLayout>
+
+<script>
+  import { mountReview } from '../../../../../learning/review'
+
+  const root = document.querySelector<HTMLElement>('[data-lx-review]')
+  if (root) mountReview(root)
+</script>

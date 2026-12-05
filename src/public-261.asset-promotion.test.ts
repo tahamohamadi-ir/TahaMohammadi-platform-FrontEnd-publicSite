@@ -106,32 +106,4 @@ describe('PUBLIC-261 asset promotion group B (previews, rails, brand shell)', ()
       expect(source).not.toContain('/media/brand/taha-mark-primary.png')
     }
   })
-
-  it('documents PromotedPicture consumer wiring for home project and rail previews', () => {
-    const featured = readFileSync(
-      path.join(
-        repositoryRoot,
-        'src',
-        'components',
-        'home',
-        'HomeFeaturedProjects.astro',
-      ),
-      'utf8',
-    )
-    expect(featured).toContain('PromotedPicture')
-    expect(featured).toContain('mediaSlot="home.project.preview"')
-
-    const rails = readFileSync(
-      path.join(
-        repositoryRoot,
-        'src',
-        'components',
-        'home',
-        'HomeExploreRails.astro',
-      ),
-      'utf8',
-    )
-    expect(rails).toContain('PromotedPicture')
-    expect(rails).toContain('mediaSlot="home.rail.preview"')
-  })
 })
