@@ -20,6 +20,8 @@ name: Admin account and mail maintenance
 #                        account must be enrolled again at /admin/security
 #   set-mail-settings    writes the EMAIL_* lines into /home/deploy/.env.prod
 #                        and recreates the cms container
+#   send-test-mail       sends one real message to ADMIN_EMAIL and fails on the
+#                        exception, so a broken relay cannot pass as working
 #
 # Delete NEW_ADMIN_PASSWORD and SMTP_PASSWORD from the repository secrets once
 # the run has finished. This workflow is a standing way to change the admin
@@ -37,6 +39,7 @@ on:
           - set-admin-username
           - reset-mfa
           - set-mail-settings
+          - send-test-mail
         default: show-status
       username:
         description: New username (set-admin-username only)
@@ -87,7 +90,7 @@ jobs:
             reset-admin-password)
               need ADMIN_EMAIL "$ADMIN_EMAIL"
               need NEW_ADMIN_PASSWORD "$NEW_ADMIN_PASSWORD" ;;
-            set-admin-username|reset-mfa)
+            set-admin-username|reset-mfa|send-test-mail)
               need ADMIN_EMAIL "$ADMIN_EMAIL" ;;
             set-mail-settings)
               need SMTP_HOST "$SMTP_HOST" ;;
@@ -235,6 +238,41 @@ jobs:
           PY
           REMOTE
 
+      - name: Send one real test message
+        if: inputs.task == 'send-test-mail'
+        env:
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+        run: |
+          set -euo pipefail
+          EMAIL_B64=$(printf '%s' "$ADMIN_EMAIL" | base64 -w0)
+          cat <<REMOTE | ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -p "$PROD_SSH_PORT" "$PROD_SSH_USER@$PROD_SSH_HOST" "CMS='$CMS_CONTAINER' bash -s"
+          set -euo pipefail
+          docker exec -i "\$CMS" python manage.py shell <<'PY'
+          import base64
+          from django.conf import settings
+          from django.core.mail import send_mail
+
+          to = base64.b64decode("$EMAIL_B64").decode()
+          host = getattr(settings, "EMAIL_HOST", "")
+          if not host or "mailpit" in host.lower():
+              raise SystemExit("EMAIL_HOST is empty or still mailpit: run set-mail-settings first.")
+          # fail_silently=False so the relay's own refusal reaches this log
+          # instead of being swallowed, which is the failure this whole task exists to catch.
+          sent = send_mail(
+              "Account mail check",
+              "If this arrives, account mail works end to end.",
+              None,
+              [to],
+              fail_silently=False,
+          )
+          if sent != 1:
+              raise SystemExit("send_mail reported %s messages sent." % sent)
+          print("Accepted by the relay, from", settings.DEFAULT_FROM_EMAIL)
+          print("Acceptance is not delivery: check the inbox and the spam folder.")
+          PY
+          REMOTE
+
       - name: Write the mail settings and recreate cms
         if: inputs.task == 'set-mail-settings'
         env:
@@ -245,6 +283,9 @@ jobs:
           SMTP_USE_TLS: ${{ secrets.SMTP_USE_TLS }}
           MAIL_FROM: ${{ secrets.MAIL_FROM }}
         run: |
+          # Without this, a failure on the runner (an expansion error, a dead
+          # ssh) can still leave the job green while nothing reached the server.
+          set -euo pipefail
           BLOCK=$(printf 'EMAIL_HOST=%s\nEMAIL_PORT=%s\nEMAIL_HOST_USER=%s\nEMAIL_HOST_PASSWORD=%s\nEMAIL_USE_TLS=%s\nDEFAULT_FROM_EMAIL=%s\n' \
             "$SMTP_HOST" "${SMTP_PORT:-587}" "$SMTP_USER" "$SMTP_PASSWORD" "${SMTP_USE_TLS:-true}" "${MAIL_FROM:-noreply@tahamohamadi.ir}" | base64 -w0)
           HOST_B64=$(printf '%s' "$SMTP_HOST" | base64 -w0)
@@ -264,7 +305,7 @@ jobs:
           # A literal EMAIL_* under the cms service's environment: block beats
           # the env file, which is how EMAIL_HOST currently points at mailpit.
           # Turn each literal into a reference, so the env file decides.
-          if grep -qE '^[[:space:]]*-?[[:space:]]*(EMAIL_[A-Z_]+|DEFAULT_FROM_EMAIL)[:=][[:space:]]*[^$[:space:]]' "\$COMPOSE"; then
+          if grep -qE '^[[:space:]]*-?[[:space:]]*(EMAIL_[A-Z_]+|DEFAULT_FROM_EMAIL)[:=][[:space:]]*[^[:space:]\$]' "\$COMPOSE"; then
             cp "\$COMPOSE" "\$COMPOSE.bak-\$(date -u +%Y%m%dT%H%M%SZ)"
             # Both forms a compose file uses: "- KEY=value" and "KEY: value".
             sed -i -E 's/^([[:space:]]*-[[:space:]]*)(EMAIL_[A-Z_]+|DEFAULT_FROM_EMAIL)=[^$].*/\1\2=\$\{\2\}/' "\$COMPOSE"
