@@ -5,7 +5,14 @@
  * validator tests. Geometry is schematic, in a 400 × 280 viewBox.
  */
 
-export const VIEWS = ['lateral', 'medial', 'eeg1020'] as const
+export const VIEWS = [
+  'lateral',
+  'medial',
+  'eeg1020',
+  'eye',
+  'ear',
+  'pathway',
+] as const
 export type View = (typeof VIEWS)[number]
 
 type Pt = [number, number]
@@ -20,7 +27,370 @@ interface Site {
   kind: 'site'
   at: Pt
 }
-type Shape = Area | Site
+/**
+ * A drawn part of the eye, ear and visual pathway views: any SVG path, an
+ * anchor for arrows, an optional label spot with a leader line, a draw
+ * order and how far it moves in the exploded view. Every part is drawn,
+ * faintly when the lesson does not list it, so the organ stays whole.
+ */
+interface Part {
+  kind: 'part'
+  d: string
+  at: Pt
+  z: number
+  lab?: Pt
+  ex?: Pt
+  /** Decoration drawn inside the part's group (the cochlea's spiral). */
+  deco?: string
+}
+type Shape = Area | Site | Part
+
+const f1 = (n: number) => Math.round(n * 10) / 10
+const pol = (cx: number, cy: number, r: number, deg: number): Pt => [
+  f1(cx + r * Math.cos((deg * Math.PI) / 180)),
+  f1(cy + r * Math.sin((deg * Math.PI) / 180)),
+]
+/** Annular sector between radii r1 < r2 from angle a0 to a1 (degrees). */
+const band = (
+  cx: number,
+  cy: number,
+  r1: number,
+  r2: number,
+  a0: number,
+  a1: number,
+) => {
+  const [x0, y0] = pol(cx, cy, r2, a0)
+  const [x1, y1] = pol(cx, cy, r2, a1)
+  const [x2, y2] = pol(cx, cy, r1, a1)
+  const [x3, y3] = pol(cx, cy, r1, a0)
+  const large = a1 - a0 > 180 ? 1 : 0
+  return `M${x0} ${y0}A${r2} ${r2} 0 ${large} 1 ${x1} ${y1}L${x2} ${y2}A${r1} ${r1} 0 ${large} 0 ${x3} ${y3}Z`
+}
+const oval = (cx: number, cy: number, rx: number, ry: number) =>
+  `M${cx - rx} ${cy}a${rx} ${ry} 0 1 0 ${2 * rx} 0a${rx} ${ry} 0 1 0 ${-2 * rx} 0Z`
+/** A ring (fill-rule evenodd). */
+const ring = (cx: number, cy: number, r1: number, r2: number) =>
+  oval(cx, cy, r2, r2) + oval(cx, cy, r1, r1)
+const poly = (pts: Pt[]) => `M${pts.map((p) => p.join(' ')).join('L')}Z`
+const mirror = (pts: Pt[]): Pt[] => pts.map(([x, y]) => [400 - x, y])
+const part = (
+  d: string,
+  at: Pt,
+  z: number,
+  extra: Partial<Omit<Part, 'kind' | 'd' | 'at' | 'z'>> = {},
+): Part => ({ kind: 'part', d, at, z, ...extra })
+
+// Horizontal section of the right eye, light from the left, optic nerve
+// leaving at the back.
+const EC: Pt = [205, 140]
+const EYE: Record<string, Part> = {
+  vitreous: part(
+    `M${pol(...EC, 79, -128).join(' ')}A79 79 0 1 1 ${pol(...EC, 79, 128).join(' ')}Q186 140 ${pol(...EC, 79, -128).join(' ')}Z`,
+    [232, 140],
+    0,
+  ),
+  retina: part(band(...EC, 79, 86, -135, 135), pol(...EC, 82, -40), 1, {
+    lab: [352, 52],
+    ex: [14, 0],
+  }),
+  choroid: part(band(...EC, 86, 92, -140, 140), pol(...EC, 89, -62), 2, {
+    lab: [262, 18],
+    ex: [26, 0],
+  }),
+  sclera: part(band(...EC, 92, 100, -150, 150), pol(...EC, 96, 62), 3, {
+    lab: [300, 266],
+    ex: [38, 0],
+  }),
+  'optic-nerve': part(
+    poly([
+      [278, 150],
+      [330, 147],
+      [330, 173],
+      [274, 170],
+    ]),
+    [318, 160],
+    4,
+    { lab: [330, 200], ex: [38, 0] },
+  ),
+  fovea: part(oval(286, 140, 4, 8), [286, 140], 5, {
+    lab: [356, 116],
+    ex: [14, 0],
+  }),
+  cornea: part(
+    'M118.4 90Q60 140 118.4 190L122 184Q70 140 122 96Z',
+    [94, 120],
+    3,
+    { lab: [62, 56], ex: [-40, 0] },
+  ),
+  aqueous: part('M122 96Q70 140 122 184L128 184L128 96Z', [112, 160], 1, {
+    lab: [56, 222],
+    ex: [-30, 0],
+  }),
+  ciliary: part(
+    poly([
+      [128, 84],
+      [146, 82],
+      [152, 102],
+      [140, 108],
+    ]) +
+      poly([
+        [128, 196],
+        [146, 198],
+        [152, 178],
+        [140, 172],
+      ]),
+    [145, 186],
+    4,
+    { lab: [122, 262], ex: [-10, 0] },
+  ),
+  iris: part('M128 94H138V125H128Z M128 155H138V186H128Z', [133, 108], 5, {
+    lab: [126, 22],
+    ex: [-24, 0],
+  }),
+  pupil: part('M128 125H138V155H128Z', [133, 140], 5, {
+    lab: [40, 140],
+    ex: [-24, 0],
+  }),
+  lens: part(oval(156, 140, 15, 34), [156, 140], 6, {
+    lab: [196, 266],
+    ex: [-10, 0],
+  }),
+}
+
+// Section of the right ear: outer ear on the left, inner ear on the right.
+const spiral = (() => {
+  let d = ''
+  for (let i = 0; i <= 64; i++) {
+    const a = (i / 64) * 4.6 * Math.PI
+    const r = 30 * Math.exp(-0.2 * (a / Math.PI) * 1.6)
+    const [x, y] = pol(300, 176, r, (a * 180) / Math.PI - 90)
+    d += `${i ? 'L' : 'M'}${x} ${y}`
+  }
+  return d
+})()
+const EAR: Record<string, Part> = {
+  'middle-ear': part(
+    poly([
+      [176, 96],
+      [244, 96],
+      [248, 178],
+      [176, 178],
+    ]),
+    [212, 160],
+    0,
+    { lab: [190, 200] },
+  ),
+  pinna: part(
+    'M64 66C22 76 18 150 40 192C50 212 72 216 80 200C68 186 62 162 66 150L72 150C68 120 72 96 86 88C82 74 74 64 64 66Z',
+    [48, 140],
+    1,
+    { lab: [46, 240], ex: [-30, 0] },
+  ),
+  canal: part(
+    'M68 132C100 128 140 122 170 122L170 150C140 150 100 154 68 156Z',
+    [120, 140],
+    2,
+    { lab: [114, 102], ex: [-18, 0] },
+  ),
+  eardrum: part(
+    'M164 116Q180 138 170 162L176 162Q186 138 170 116Z',
+    [173, 139],
+    3,
+    {
+      lab: [146, 62],
+      ex: [-6, 0],
+    },
+  ),
+  malleus: part(
+    poly([
+      [176, 140],
+      [180, 112],
+      [188, 100],
+      [198, 102],
+      [194, 116],
+      [184, 136],
+    ]),
+    [187, 116],
+    4,
+    { lab: [172, 36], ex: [-2, -14] },
+  ),
+  incus: part(
+    poly([
+      [198, 102],
+      [214, 98],
+      [222, 108],
+      [214, 128],
+      [207, 124],
+      [208, 112],
+    ]),
+    [212, 108],
+    4,
+    { lab: [226, 44], ex: [8, -20] },
+  ),
+  stapes: part(
+    poly([
+      [214, 126],
+      [238, 118],
+      [240, 124],
+      [218, 132],
+    ]) +
+      poly([
+        [238, 110],
+        [245, 110],
+        [245, 136],
+        [238, 136],
+      ]),
+    [236, 124],
+    5,
+    { lab: [270, 214], ex: [20, -8] },
+  ),
+  vestibule: part(oval(262, 124, 13, 17), [262, 124], 3, {
+    lab: [226, 238],
+    ex: [24, 0],
+  }),
+  canals: part(
+    ring(250, 80, 15, 21) + ring(284, 72, 15, 21) + ring(304, 104, 11, 16),
+    [276, 70],
+    2,
+    { lab: [330, 28], ex: [30, -24] },
+  ),
+  nerve: part(
+    poly([
+      [272, 128],
+      [330, 122],
+      [366, 118],
+      [366, 140],
+      [330, 142],
+      [298, 146],
+    ]),
+    [348, 130],
+    2,
+    { lab: [345, 100], ex: [20, 0] },
+  ),
+  cochlea: part(oval(300, 176, 36, 32), [300, 176], 4, {
+    lab: [330, 248],
+    ex: [34, 24],
+    deco: spiral,
+  }),
+  eustachian: part(
+    poly([
+      [212, 178],
+      [230, 178],
+      [204, 256],
+      [188, 252],
+    ]),
+    [208, 222],
+    1,
+    { lab: [150, 262] },
+  ),
+}
+
+// The visual pathway seen from below: eyes at the top, occipital poles at
+// the bottom. Nasal fibres cross at the chiasm.
+const PATH: Record<string, Part> = {
+  retina: part(
+    band(150, 34, 15, 20, 0, 180) + band(250, 34, 15, 20, 0, 180),
+    [200, 50],
+    2,
+    { lab: [200, 16] },
+  ),
+  'optic-nerve': part(
+    poly([
+      [146, 52],
+      [156, 52],
+      [196, 92],
+      [189, 98],
+    ]) +
+      poly(
+        mirror([
+          [146, 52],
+          [156, 52],
+          [196, 92],
+          [189, 98],
+        ]),
+      ),
+    [200, 74],
+    1,
+    { lab: [300, 76] },
+  ),
+  chiasm: part(
+    poly([
+      [188, 92],
+      [212, 92],
+      [218, 104],
+      [206, 109],
+      [194, 109],
+      [182, 104],
+    ]),
+    [200, 100],
+    3,
+    { lab: [100, 100] },
+  ),
+  'optic-tract': part(
+    poly([
+      [182, 104],
+      [194, 109],
+      [166, 150],
+      [155, 145],
+    ]) +
+      poly(
+        mirror([
+          [182, 104],
+          [194, 109],
+          [166, 150],
+          [155, 145],
+        ]),
+      ),
+    [200, 128],
+    1,
+    { lab: [306, 124] },
+  ),
+  lgn: part(oval(158, 153, 12, 8) + oval(242, 153, 12, 8), [200, 153], 3, {
+    lab: [96, 152],
+  }),
+  colliculus: part(oval(192, 172, 6, 5) + oval(208, 172, 6, 5), [200, 172], 3, {
+    lab: [200, 196],
+  }),
+  radiation: part(
+    'M156 160C130 192 140 232 176 250L184 243C154 224 148 194 166 161Z' +
+      'M244 160C270 192 260 232 224 250L216 243C246 224 252 194 234 161Z',
+    [200, 210],
+    1,
+    { lab: [306, 210] },
+  ),
+  v1: part(
+    poly([
+      [172, 244],
+      [197, 240],
+      [197, 268],
+      [178, 266],
+    ]) +
+      poly(
+        mirror([
+          [172, 244],
+          [197, 240],
+          [197, 268],
+          [178, 266],
+        ]),
+      ),
+    [200, 256],
+    2,
+    { lab: [110, 256] },
+  ),
+}
+/** Fibre routes of the pathway view, for the flow animation (stage = order). */
+const PATH_FLOWS: { d: string; stage: number; eye: 1 | 2 }[] = [
+  { d: 'M146 52L189 97L160 148', stage: 0, eye: 1 },
+  { d: 'M154 52L200 100L240 148', stage: 0, eye: 1 },
+  { d: 'M254 52L211 97L240 148', stage: 0, eye: 2 },
+  { d: 'M246 52L200 100L160 148', stage: 0, eye: 2 },
+  { d: 'M160 158C136 192 146 228 182 247', stage: 1, eye: 1 },
+  { d: 'M240 158C264 192 254 228 218 247', stage: 1, eye: 2 },
+]
+const PATH_DECO =
+  `<ellipse cx="200" cy="165" rx="140" ry="108"/>` +
+  `<circle cx="150" cy="34" r="20"/><circle cx="250" cy="34" r="20"/>` +
+  `<ellipse cx="150" cy="18" rx="7" ry="3"/><ellipse cx="250" cy="18" rx="7" ry="3"/>`
 
 const area = (pts: Pt[], base = false): Area => ({ kind: 'area', pts, base })
 
@@ -433,6 +803,39 @@ const ATLAS: Record<View, Record<string, Shape>> = {
   lateral: LATERAL,
   medial: MEDIAL,
   eeg1020: EEG,
+  eye: EYE,
+  ear: EAR,
+  pathway: PATH,
+}
+const PART_VIEWS: View[] = ['eye', 'ear', 'pathway']
+/** Views the exploded view works on. */
+export const EXPLODE_VIEWS: View[] = ['lateral', 'medial', 'eye', 'ear']
+
+/** Sub-areas move with their lobe in the exploded view. */
+const LOBE_OF: Record<string, string> = {
+  prefrontal: 'frontal',
+  motor: 'frontal',
+  broca: 'frontal',
+  somatosensory: 'parietal',
+  ppc: 'parietal',
+  a1: 'temporal',
+  wernicke: 'temporal',
+  it: 'temporal',
+  v1: 'occipital',
+  amygdala: 'temporal',
+  hippocampus: 'temporal',
+  reticular: 'brainstem',
+}
+
+/** How far a region moves when the figure is pulled apart. */
+export function explodeOffset(view: View, id: string): Pt {
+  const s = ATLAS[view][id]
+  if (!s || !EXPLODE_VIEWS.includes(view)) return [0, 0]
+  if (s.kind === 'part') return s.ex ?? [0, 0]
+  const lobe = LOBE_OF[id] ?? id
+  if (!ATLAS[view][lobe] || !(ATLAS[view][lobe] as Area).base) return [0, 0]
+  const [x, y] = centre(view, lobe)
+  return [f1((x - 200) * 0.22), f1((y - 140) * 0.22)]
 }
 
 /** Region ids a view knows (aliases included). */
@@ -465,6 +868,12 @@ export interface BrainmapConfig {
   regions: BrainRegion[]
   arrows: BrainArrow[]
   questions: BrainQuestion[]
+  /** A button pulls the parts apart (lateral, medial, eye, ear). */
+  explode: boolean
+  /** Signals travel along the arrows (and the pathway view's fibres). */
+  flow: boolean
+  /** The 10–20 measuring lines (eeg1020). */
+  measure: boolean
   alt: string
 }
 
@@ -550,6 +959,13 @@ export function normalizeBrainmap(raw: Record<string, unknown>): {
   if (v !== 'eeg1020')
     for (const r of regions)
       if (!r.label) errors.push(`region '${r.id}' needs a label`)
+  for (const k of ['explode', 'flow', 'measure'])
+    if (raw[k] !== undefined && typeof raw[k] !== 'boolean')
+      errors.push(`${k} must be true or false`)
+  if (raw.explode === true && !EXPLODE_VIEWS.includes(v))
+    errors.push(`explode works in the ${EXPLODE_VIEWS.join(', ')} views`)
+  if (raw.measure === true && v !== 'eeg1020')
+    errors.push('measure works in the eeg1020 view')
 
   return {
     cfg: {
@@ -559,6 +975,9 @@ export function normalizeBrainmap(raw: Record<string, unknown>): {
       regions,
       arrows,
       questions,
+      explode: raw.explode === true && EXPLODE_VIEWS.includes(v),
+      flow: raw.flow === true,
+      measure: raw.measure === true && v === 'eeg1020',
       alt: typeof raw.alt === 'string' ? raw.alt : '',
     },
     errors,
@@ -578,7 +997,7 @@ const r1 = (n: number) => Math.round(n * 10) / 10
 export function centre(view: View, id: string): Pt {
   const s = ATLAS[view][canon(view, id)]
   if (!s) return [HEAD.cx, HEAD.cy]
-  if (s.kind === 'site') return s.at
+  if (s.kind === 'site' || s.kind === 'part') return s.at
   const p = s.pts
   let a = 0
   let cx = 0
@@ -617,15 +1036,67 @@ function outline(view: View): string {
       `<text x="${cx - 88}" y="${cy + 30}">T</text><text x="${cx + 88}" y="${cy + 30}">T</text></g>`
     )
   }
+  if (PART_VIEWS.includes(view))
+    return view === 'pathway'
+      ? `<g class="lx-bm__head" aria-hidden="true">${PATH_DECO}</g>`
+      : ''
   const shapes = ATLAS[view] as Record<string, Area>
   return (
     `<g class="lx-bm__base" aria-hidden="true">` +
-    Object.values(shapes)
-      .filter((s) => s.base)
-      .map((s) => `<polygon points="${points(s.pts)}"/>`)
+    Object.entries(shapes)
+      .filter(([, s]) => s.base)
+      .map(
+        ([id, s]) => `<polygon points="${points(s.pts)}"${exAttr(view, id)}/>`,
+      )
       .join('') +
     `</g>`
   )
+}
+
+function exAttr(view: View, id: string): string {
+  const [dx, dy] = explodeOffset(view, id)
+  return dx || dy ? ` data-ex="${dx} ${dy}"` : ''
+}
+
+/** Measuring tape of the 10–20 system: nasion to inion, ear to ear. */
+function measureSvg(): string {
+  const { cx, cy } = HEAD
+  const L = R * 1.25
+  const marks = [-L, -R, -R / 2, 0, R / 2, R, L]
+  const pct = ['10%', '20%', '20%', '20%', '20%', '10%']
+  let tick = ''
+  let lab = ''
+  marks.forEach((m, i) => {
+    tick += `M${cx - 5} ${cy + m}h10M${cx + m} ${cy - 5}v10`
+    if (i < 6) {
+      const mid = (m + marks[i + 1]) / 2
+      lab +=
+        `<text class="lx-bm__pct" data-i="${i}" x="${cx + 9}" y="${f1(cy + mid + 3)}">${pct[i]}</text>` +
+        `<text class="lx-bm__pct" data-i="${i + 6}" text-anchor="middle" x="${f1(cx + (i === 0 ? -L - 14 : i === 5 ? L + 14 : mid))}" y="${i === 0 || i === 5 ? cy - 26 : cy - 9}">${pct[i]}</text>`
+    }
+  })
+  return (
+    `<g class="lx-bm__measure" aria-hidden="true">` +
+    `<path class="lx-bm__tape" d="M${cx} ${cy - L}V${cy + L}"/>` +
+    `<path class="lx-bm__tape" d="M${cx - L} ${cy}H${cx + L}"/>` +
+    `<path class="lx-bm__ticks" d="${tick}"/>` +
+    `<text class="lx-bm__pt" x="${cx + 9}" y="${cy - L - 2}">Nz</text>` +
+    `<text class="lx-bm__pt" x="${cx + 9}" y="${cy + L - 2}">Iz</text>` +
+    lab +
+    `</g>`
+  )
+}
+
+/** Each arrow's place in its chain, so signals run one stage after another. */
+export function arrowStages(arrows: BrainArrow[]): number[] {
+  const stage = arrows.map(() => 0)
+  for (let pass = 0; pass < arrows.length; pass++)
+    arrows.forEach((a, i) => {
+      for (const [j, b] of arrows.entries())
+        if (b.to === a.from && j !== i && stage[j] + 1 > stage[i])
+          stage[i] = Math.min(stage[j] + 1, arrows.length)
+    })
+  return stage
 }
 
 /**
@@ -638,39 +1109,71 @@ export function renderBrainmapSvg(cfg: BrainmapConfig): string {
   // Large areas first, so small areas stay on top and clickable.
   const size = (id: string) => {
     const s = ATLAS[view][id]
-    if (s.kind === 'site') return 0
+    if (s.kind !== 'area') return 0
     let a = 0
     const p = s.pts
     for (let i = 0, j = p.length - 1; i < p.length; j = i++)
       a += p[j][0] * p[i][1] - p[i][0] * p[j][1]
     return Math.abs(a)
   }
-  const order = cfg.regions
-    .map((r, i) => ({ r, i }))
-    .sort((a, b) => size(b.r.id) - size(a.r.id))
-  for (const { r, i } of order) {
-    const s = ATLAS[view][r.id]
+  const listed = new Map(cfg.regions.map((r, i) => [r.id, i]))
+  const order = PART_VIEWS.includes(view)
+    ? // Parts keep the organ's own drawing order; unlisted ones draw faintly.
+      Object.entries(ATLAS[view] as Record<string, Part>)
+        .sort((a, b) => a[1].z - b[1].z)
+        .map(([id]) => id)
+    : cfg.regions.map((r) => r.id).sort((a, b) => size(b) - size(a))
+  for (const id of order) {
+    const s = ATLAS[view][id]
+    const i = listed.get(id)
+    if (i === undefined) {
+      if (s.kind === 'part')
+        parts.push(
+          `<g class="lx-bm__base" aria-hidden="true"${exAttr(view, id)}><path class="lx-bm__shape" d="${s.d}" fill-rule="evenodd"/>${
+            s.deco ? `<path class="lx-bm__deco" d="${s.deco}"/>` : ''
+          }</g>`,
+        )
+      continue
+    }
+    const r = cfg.regions[i]
     const name = r.label || r.id
-    const [lx, ly] = centre(view, r.id)
+    const [lx, ly] = s.kind === 'part' && s.lab ? s.lab : centre(view, r.id)
     const shape =
       s.kind === 'site'
         ? `<circle cx="${s.at[0]}" cy="${s.at[1]}" r="13"/>`
-        : `<polygon points="${points(s.pts)}"/>`
+        : s.kind === 'part'
+          ? `<path class="lx-bm__shape" d="${s.d}" fill-rule="evenodd"/>` +
+            (s.deco ? `<path class="lx-bm__deco" d="${s.deco}"/>` : '') +
+            (s.lab
+              ? `<path class="lx-bm__lead" d="M${s.at.join(' ')}L${lx} ${ly - 4}"/>`
+              : '')
+          : `<polygon points="${points(s.pts)}"/>`
     const lbl =
       s.kind === 'site'
         ? `<text class="lx-bm__site" x="${lx}" y="${ly + 4}">${escXml(r.id)}</text>`
         : `<text class="lx-bm__lbl" x="${lx}" y="${ly + 4}">${escXml(name)}</text>`
     parts.push(
-      `<g class="lx-bm__r lx-bm__r--${slot(i)}" data-region="${escXml(r.id)}"><title>${escXml(
+      `<g class="lx-bm__r lx-bm__r--${slot(i)}" data-region="${escXml(r.id)}"${exAttr(view, r.id)}><title>${escXml(
         cfg.mode === 'quiz' && s.kind !== 'site' ? '' : name,
       )}</title>${shape}${lbl}</g>`,
     )
   }
+  if (cfg.measure) parts.splice(1, 0, measureSvg())
+  if (cfg.flow && view === 'pathway')
+    parts.push(
+      `<g class="lx-bm__flows" aria-hidden="true">` +
+        PATH_FLOWS.map(
+          (f) =>
+            `<path class="lx-bm__route lx-bm__route--${f.eye}" d="${f.d}" data-stage="${f.stage}"/>`,
+        ).join('') +
+        `</g>`,
+    )
   if (cfg.arrows.length) {
     parts.push(
       `<defs><marker id="lx-bm-arrow-${escXml(cfg.id)}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs>`,
     )
-    for (const a of cfg.arrows) {
+    const stages = arrowStages(cfg.arrows)
+    for (const [k, a] of cfg.arrows.entries()) {
       const [x1, y1] = centre(view, a.from)
       const [x2, y2] = centre(view, a.to)
       // Bend each arrow away from the straight line so two streams that
@@ -691,7 +1194,7 @@ export function renderBrainmapSvg(cfg: BrainmapConfig): string {
       const tx = r1(0.25 * sx + 0.5 * qx + 0.25 * ex)
       const ty = r1(0.25 * sy + 0.5 * qy + 0.25 * ey)
       parts.push(
-        `<g class="lx-bm__arrow"><path d="M${sx} ${sy}Q${qx} ${qy} ${ex} ${ey}" marker-end="url(#lx-bm-arrow-${escXml(cfg.id)})"/>` +
+        `<g class="lx-bm__arrow" data-stage="${stages[k]}"><path d="M${sx} ${sy}Q${qx} ${qy} ${ex} ${ey}" marker-end="url(#lx-bm-arrow-${escXml(cfg.id)})"/>` +
           (a.label
             ? `<text x="${tx}" y="${ty - 6}">${escXml(a.label)}</text>`
             : '') +
@@ -699,5 +1202,5 @@ export function renderBrainmapSvg(cfg: BrainmapConfig): string {
       )
     }
   }
-  return `<svg class="lx-bm__svg lx-bm__svg--${view}" viewBox="0 0 400 280" role="img" aria-label="${escXml(cfg.alt)}">${parts.join('')}</svg>`
+  return `<svg class="lx-bm__svg lx-bm__svg--${view}${cfg.explode ? ' has-explode' : ''}"${cfg.measure ? ' data-measure' : ''} viewBox="0 0 400 280" role="img" aria-label="${escXml(cfg.alt)}">${parts.join('')}</svg>`
 }

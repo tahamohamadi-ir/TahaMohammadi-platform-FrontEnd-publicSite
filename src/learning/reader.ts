@@ -29,6 +29,7 @@ const loaders: Record<string, () => Promise<unknown>> = {
   'lx-brainmap': () => import('./widgets/brainmap'),
   'lx-signal': () => import('./widgets/signal'),
   'lx-lif': () => import('./widgets/lif'),
+  'lx-erp': () => import('./widgets/erp'),
   'lx-conceptmap': () => import('./widgets/conceptmap'),
 }
 
