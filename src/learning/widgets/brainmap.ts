@@ -11,7 +11,20 @@ interface Data {
   tags: string[]
   flow?: boolean
   measure?: boolean
+  model3d?: boolean
+  labels?: Record<string, string>
 }
+
+/** The 3D model's parts; the brainstem stands for whichever stem part is listed. */
+const PARTS3D = [
+  'frontal',
+  'parietal',
+  'temporal',
+  'occipital',
+  'cerebellum',
+  'brainstem',
+]
+const STEM = ['pons', 'midbrain', 'medulla']
 
 const SVGNS = 'http://www.w3.org/2000/svg'
 
@@ -129,6 +142,7 @@ class LxBrainmap extends HTMLElement {
     if (!svg || !fig) return
     const tools = document.createElement('div')
     tools.className = 'lx-bm__tools'
+    let view3d: import('./brain3d').Viewer | null = null
     if (svg.classList.contains('has-explode')) {
       const b = document.createElement('button')
       b.type = 'button'
@@ -141,6 +155,7 @@ class LxBrainmap extends HTMLElement {
         }
         b.textContent = on ? t.bmAssemble : t.bmExplode
         b.setAttribute('aria-pressed', String(on))
+        view3d?.explode(on)
       }
       b.addEventListener('click', () =>
         set(!svg.classList.contains('is-exploded')),
@@ -162,9 +177,98 @@ class LxBrainmap extends HTMLElement {
       } else set(open)
       tools.append(b)
     }
+    if (cfg.model3d) this.model3d(cfg, svg, fig, tools, (v) => (view3d = v))
     if (cfg.measure) this.measure(svg, tools)
     else if (cfg.flow) this.flow(svg, tools)
     if (tools.childElementCount) fig.after(tools)
+  }
+
+  /** deep: a button swaps the drawing for a 3D model, loaded only then. */
+  private model3d(
+    cfg: Data,
+    svg: SVGSVGElement,
+    fig: HTMLElement,
+    tools: HTMLElement,
+    keep: (v: import('./brain3d').Viewer | null) => void,
+  ): void {
+    if (
+      typeof DecompressionStream === 'undefined' ||
+      !('WebGLRenderingContext' in window)
+    )
+      return
+    const t = strings()
+    const labels = cfg.labels ?? {}
+    const stem = STEM.find((id) => labels[id])
+    const regionOf = (part: string) => (part === 'brainstem' ? stem : part)
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.className = 'lx-play lx-bm__3d'
+    b.textContent = t.bm3d
+    b.setAttribute('aria-pressed', 'false')
+    const box = document.createElement('div')
+    box.className = 'lx-b3'
+    box.hidden = true
+    const note = document.createElement('p')
+    note.className = 'lx-b3__credit'
+    note.hidden = true
+    note.innerHTML =
+      `${t.bm3dHint} ${t.bm3dCredit}: <span dir="ltr">“<a href="https://sketchfab.com/3d-models/brain-diagram-4a8c8a85ec3243f4bfed6017b468460a" rel="noopener">Brain Diagram</a>” by Aeceus, ` +
+      `<a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener license">CC BY 4.0</a></span>`
+    fig.append(box)
+    fig.after(note)
+    let viewer: import('./brain3d').Viewer | null = null
+    let loading = false
+    const status = this.querySelector<HTMLElement>(':scope > .lx-status')
+    const show = (on: boolean) => {
+      fig.classList.toggle('is-3d', on)
+      box.hidden = !on
+      note.hidden = !on
+      b.textContent = on ? t.bm2d : t.bm3d
+      b.setAttribute('aria-pressed', String(on))
+    }
+    b.addEventListener('click', async () => {
+      if (fig.classList.contains('is-3d')) return show(false)
+      if (viewer) return show(true)
+      if (loading) return
+      loading = true
+      b.disabled = true
+      if (status) status.textContent = t.bm3dLoading
+      show(true)
+      try {
+        const m = await import('./brain3d')
+        viewer = await m.mount(
+          box,
+          PARTS3D.map((id) => ({
+            id,
+            label: id === 'brainstem' ? t.bmStem : (labels[id] ?? ''),
+          })),
+          {
+            reduced: reducedMotion(),
+            onPick: (part) => {
+              const id = regionOf(part)
+              const g = id
+                ? this.querySelector<SVGGElement>(
+                    `.lx-bm__fig g[data-region="${id}"]`,
+                  )
+                : null
+              g?.dispatchEvent(new MouseEvent('click'))
+              if (cfg.mode === 'explore') viewer?.select(g ? part : null)
+            },
+          },
+        )
+        keep(viewer)
+        viewer.explode(svg.classList.contains('is-exploded'))
+        if (status) status.textContent = ''
+      } catch {
+        show(false)
+        b.hidden = true
+        if (status) status.textContent = t.bm3dFail
+      } finally {
+        loading = false
+        b.disabled = false
+      }
+    })
+    tools.append(b)
   }
 
   private flow(svg: SVGSVGElement, tools: HTMLElement): void {

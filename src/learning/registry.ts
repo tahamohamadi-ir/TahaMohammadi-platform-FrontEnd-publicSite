@@ -384,6 +384,11 @@ export const WIDGETS: WidgetEntry[] = [
         type: 'boolean',
         description: 'eeg1020: the 10% / 20% measuring lines, animated',
       },
+      model3d: {
+        type: 'boolean',
+        description:
+          'deep: a button opens a 3D model of the lobes to turn and pull apart (loads only when asked)',
+      },
       caption,
       alt,
     }),

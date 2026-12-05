@@ -102,6 +102,19 @@ describe('brainmap motion (P6-07)', () => {
     expect(svg.match(/lx-bm__back/g)).toHaveLength(atlasIds('deep').length)
   })
 
+  it('offers the 3D model only in the deep view', () => {
+    const e = (raw: Record<string, unknown>) =>
+      normalizeBrainmap({ id: 'x', ...raw }).errors.join(' | ')
+    expect(e({ view: 'lateral', model3d: true })).toMatch(/model3d works/)
+    expect(e({ view: 'deep', model3d: 'yes' })).toMatch(/model3d must be/)
+    const out = compile(
+      '```widget brainmap\nid: d3\nview: deep\nmodel3d: true\nregions:\n  - { id: frontal, label: Front }\n```',
+    )
+    expect(out.issues).toEqual([])
+    expect(out.html).toContain('"model3d":true')
+    expect(out.html).toContain('"labels":{"frontal":"Front"}')
+  })
+
   it('draws the 10–20 tape and the pathway routes without JS', () => {
     const out = compile(
       '```widget brainmap\nid: m\nview: eeg1020\nmeasure: true\n```\n\n```widget brainmap\nid: p\nview: pathway\nflow: true\nregions:\n  - { id: chiasm, label: Chiasm }\n```',
