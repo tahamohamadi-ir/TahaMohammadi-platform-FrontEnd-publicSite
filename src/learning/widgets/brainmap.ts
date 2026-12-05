@@ -2,7 +2,7 @@
 import { emit, lessonKey } from '../events'
 import { lesson as lessonProgress, save } from '../progress'
 import { fmt, num, strings } from '../reader-strings'
-import { phase, player } from './motion'
+import { phase, player, reducedMotion } from './motion'
 
 interface Data {
   id: string
@@ -145,7 +145,21 @@ class LxBrainmap extends HTMLElement {
       b.addEventListener('click', () =>
         set(!svg.classList.contains('is-exploded')),
       )
-      set(false)
+      // A figure drawn pulled apart (the deep view) starts whole and comes
+      // apart the first time it scrolls into view.
+      const open = svg.classList.contains('is-exploded')
+      if (open && !reducedMotion() && 'IntersectionObserver' in window) {
+        set(false)
+        const io = new IntersectionObserver(
+          (es) => {
+            if (!es.some((e) => e.isIntersecting)) return
+            io.disconnect()
+            window.setTimeout(() => set(true), 500)
+          },
+          { threshold: 0.5 },
+        )
+        io.observe(svg)
+      } else set(open)
       tools.append(b)
     }
     if (cfg.measure) this.measure(svg, tools)

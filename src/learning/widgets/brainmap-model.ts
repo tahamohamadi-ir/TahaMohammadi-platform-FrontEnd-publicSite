@@ -12,6 +12,7 @@ export const VIEWS = [
   'eye',
   'ear',
   'pathway',
+  'deep',
 ] as const
 export type View = (typeof VIEWS)[number]
 
@@ -391,6 +392,115 @@ const PATH_DECO =
   `<ellipse cx="200" cy="165" rx="140" ry="108"/>` +
   `<circle cx="150" cy="34" r="20"/><circle cx="250" cy="34" r="20"/>` +
   `<ellipse cx="150" cy="18" rx="7" ry="3"/><ellipse cx="250" cy="18" rx="7" ry="3"/>`
+
+// Deep view: a side view of the left hemisphere, front on the left, whose
+// lobes lift away to show the structures inside. Drawn in a 400 × 280 design
+// space and shrunk into the figure, so there is room around it to pull apart.
+const S = (x: number, y: number): Pt => [
+  f1(200 + (x - 200) * 0.74),
+  f1(128 + (y - 140) * 0.74),
+]
+/** Map an absolute M/L/C/Q path from design space into the figure. */
+const tf = (d: string) =>
+  d.replace(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g, (_m, x, y) =>
+    S(+x, +y).join(' '),
+  )
+/** An ellipse as two cubic curves, so `tf` can map it. */
+const blob = (cx: number, cy: number, rx: number, ry: number) =>
+  `M${cx - rx} ${cy}C${cx - rx} ${cy - ry * 1.33} ${cx + rx} ${cy - ry * 1.33} ${cx + rx} ${cy}C${cx + rx} ${cy + ry * 1.33} ${cx - rx} ${cy + ry * 1.33} ${cx - rx} ${cy}Z`
+/** A deep-view part: shape and anchor in design space, label in the figure. */
+const deep = (
+  d: string,
+  at: Pt,
+  z: number,
+  extra: { lab?: Pt; ex?: Pt; deco?: string } = {},
+): Part =>
+  part(tf(d), S(...at), z, {
+    ...extra,
+    deco: extra.deco && tf(extra.deco),
+  })
+const DEEP: Record<string, Part> = {
+  cerebellum: deep(
+    'M262 190C270 168 330 160 362 172C382 182 378 212 352 224C320 238 274 226 262 190Z',
+    [322, 196],
+    0,
+    {
+      ex: [44, 24],
+      lab: [318, 236],
+      deco: 'M272 186C296 174 336 170 364 180M268 198C296 188 340 186 372 196M272 210C298 202 338 202 366 210M286 222C310 218 334 218 352 222',
+    },
+  ),
+  medulla: deep(
+    'M238 200C246 203 258 203 264 200L258 262C254 266 248 266 244 262Z',
+    [251, 236],
+    1,
+    { lab: [212, 250] },
+  ),
+  pons: deep(blob(250, 186, 22, 18), [250, 186], 2, { lab: [282, 226] }),
+  midbrain: deep(
+    'M228 140C240 135 258 135 266 141L268 168C256 173 238 173 230 168Z',
+    [248, 156],
+    1,
+    { lab: [292, 160] },
+  ),
+  'corpus-callosum': deep(
+    'M128 118C130 78 260 66 302 104C306 110 302 118 294 118C268 92 176 90 150 116C146 128 132 130 128 118Z',
+    [215, 84],
+    2,
+    { lab: [284, 96] },
+  ),
+  thalamus: deep(blob(225, 127, 22, 13), [225, 127], 3, { lab: [306, 120] }),
+  hippocampus: deep(
+    'M214 164C232 150 266 140 296 140C303 142 303 150 296 153C268 153 240 161 222 176Z',
+    [276, 146],
+    4,
+    { lab: [300, 146] },
+  ),
+  hypothalamus: deep(blob(192, 148, 12, 8), [192, 148], 3, {
+    lab: [124, 124],
+  }),
+  pituitary: deep(blob(183, 170, 7, 6), [183, 170], 3, {
+    lab: [132, 156],
+    deco: 'M189 155L186 164',
+  }),
+  amygdala: deep(blob(207, 166, 8, 7), [207, 166], 5, { lab: [128, 140] }),
+  frontal: deep(
+    'M30 120C30 60 110 22 205 22C200 55 190 92 175 128C150 135 128 142 112 150C100 172 60 178 42 160C32 150 30 135 30 120Z',
+    [100, 88],
+    10,
+    {
+      ex: [-46, -30],
+      deco: 'M70 58C92 50 106 66 132 52C148 44 160 50 176 42M44 92C70 82 92 104 120 88C138 78 152 92 182 76M42 128C66 116 88 136 114 120C130 110 146 120 164 112M56 156C72 148 88 160 104 152',
+    },
+  ),
+  parietal: deep(
+    'M205 22C250 22 292 28 318 38C312 70 304 100 300 122C260 120 215 124 175 128C190 92 200 55 205 22Z',
+    [250, 70],
+    10,
+    {
+      ex: [10, -36],
+      deco: 'M222 40C240 52 262 38 290 50M212 70C236 84 258 66 284 82C294 88 300 80 308 86M196 104C222 98 244 110 270 100C282 96 290 104 298 100',
+    },
+  ),
+  occipital: deep(
+    'M318 38C350 55 372 90 372 125C374 150 360 170 330 172C318 155 306 138 300 122C304 100 312 70 318 38Z',
+    [340, 112],
+    10,
+    {
+      ex: [62, -4],
+      deco: 'M326 62C342 76 338 92 358 104M314 112C332 120 346 116 362 136M318 140C332 148 340 146 352 160',
+    },
+  ),
+  temporal: deep(
+    'M112 150C128 142 150 135 175 128C215 124 260 120 300 122C306 138 318 155 330 172C300 190 250 205 200 200C160 196 128 185 112 165C108 158 108 153 112 150Z',
+    [210, 162],
+    11,
+    {
+      ex: [-74, 50],
+      deco: 'M130 160C160 148 196 162 232 148C258 140 280 150 302 140M140 178C172 172 204 186 240 178C262 174 284 180 306 166',
+    },
+  ),
+}
 
 const area = (pts: Pt[], base = false): Area => ({ kind: 'area', pts, base })
 
@@ -806,10 +916,11 @@ const ATLAS: Record<View, Record<string, Shape>> = {
   eye: EYE,
   ear: EAR,
   pathway: PATH,
+  deep: DEEP,
 }
-const PART_VIEWS: View[] = ['eye', 'ear', 'pathway']
+const PART_VIEWS: View[] = ['eye', 'ear', 'pathway', 'deep']
 /** Views the exploded view works on. */
-export const EXPLODE_VIEWS: View[] = ['lateral', 'medial', 'eye', 'ear']
+export const EXPLODE_VIEWS: View[] = ['lateral', 'medial', 'eye', 'ear', 'deep']
 
 /** Sub-areas move with their lobe in the exploded view. */
 const LOBE_OF: Record<string, string> = {
@@ -1055,8 +1166,17 @@ function outline(view: View): string {
 
 function exAttr(view: View, id: string): string {
   const [dx, dy] = explodeOffset(view, id)
-  return dx || dy ? ` data-ex="${dx} ${dy}"` : ''
+  if (!dx && !dy) return ''
+  // The deep view is drawn pulled apart, so the figure shows every part
+  // without JS; the button puts it together.
+  const open =
+    view === 'deep' ? ` style="transform:translate(${dx}px,${dy}px)"` : ''
+  return ` data-ex="${dx} ${dy}"${open}`
 }
+
+/** An opaque layer under a deep-view part, so the lobes hide what is inside. */
+const back = (view: View, d: string) =>
+  view === 'deep' ? `<path class="lx-bm__back" d="${d}"/>` : ''
 
 /** Measuring tape of the 10–20 system: nasion to inion, ear to ear. */
 function measureSvg(): string {
@@ -1129,7 +1249,7 @@ export function renderBrainmapSvg(cfg: BrainmapConfig): string {
     if (i === undefined) {
       if (s.kind === 'part')
         parts.push(
-          `<g class="lx-bm__base" aria-hidden="true"${exAttr(view, id)}><path class="lx-bm__shape" d="${s.d}" fill-rule="evenodd"/>${
+          `<g class="lx-bm__base" aria-hidden="true"${exAttr(view, id)}>${back(view, s.d)}<path class="lx-bm__shape" d="${s.d}" fill-rule="evenodd"/>${
             s.deco ? `<path class="lx-bm__deco" d="${s.deco}"/>` : ''
           }</g>`,
         )
@@ -1142,7 +1262,8 @@ export function renderBrainmapSvg(cfg: BrainmapConfig): string {
       s.kind === 'site'
         ? `<circle cx="${s.at[0]}" cy="${s.at[1]}" r="13"/>`
         : s.kind === 'part'
-          ? `<path class="lx-bm__shape" d="${s.d}" fill-rule="evenodd"/>` +
+          ? back(view, s.d) +
+            `<path class="lx-bm__shape" d="${s.d}" fill-rule="evenodd"/>` +
             (s.deco ? `<path class="lx-bm__deco" d="${s.deco}"/>` : '') +
             (s.lab
               ? `<path class="lx-bm__lead" d="M${s.at.join(' ')}L${lx} ${ly - 4}"/>`
@@ -1202,5 +1323,5 @@ export function renderBrainmapSvg(cfg: BrainmapConfig): string {
       )
     }
   }
-  return `<svg class="lx-bm__svg lx-bm__svg--${view}${cfg.explode ? ' has-explode' : ''}"${cfg.measure ? ' data-measure' : ''} viewBox="0 0 400 280" role="img" aria-label="${escXml(cfg.alt)}">${parts.join('')}</svg>`
+  return `<svg class="lx-bm__svg lx-bm__svg--${view}${cfg.explode ? ' has-explode' : ''}${cfg.explode && view === 'deep' ? ' is-exploded' : ''}"${cfg.measure ? ' data-measure' : ''} viewBox="0 0 400 280" role="img" aria-label="${escXml(cfg.alt)}">${parts.join('')}</svg>`
 }
