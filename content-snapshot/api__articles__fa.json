@@ -1,0 +1,31 @@
+{
+  "items": [
+    {
+      "locale": "fa",
+      "slug": "pars-sql-vtd-edge-overview",
+      "title": "PARS-SQL / VTD-Edge: Text-to-SQL فارسی محلی و حریم‌خصوصی‌محور",
+      "excerpt": "چرا Text-to-SQL فارسی محلی و حریم‌خصوصی‌محور برای تحلیل سلامت روان و سبک زندگی اهمیت دارد — و PARS-SQL / VTD-Edge چگونه استحکام، ایمنی و استقرار edge را دنبال می‌کند.",
+      "license": "cc-by-nc-4",
+      "reading_time_minutes": 1,
+      "published_at": "2026-08-16T13:18:19.026Z",
+      "updated_at": "2026-08-17T13:18:19.142Z",
+      "topic_tags": [],
+      "series": [],
+      "featured_image": null
+    },
+    {
+      "locale": "fa",
+      "slug": "story-driven-dashboard-design-intro",
+      "title": "طراحی داشبورد روایت‌محور: از پنل KPI تا تصمیم روایی",
+      "excerpt": "چارچوب علم طراحی برای تبدیل پنل‌های KPI ایستا به سامانه‌های پشتیبان تصمیم روایی.",
+      "license": "cc-by-nc-4",
+      "reading_time_minutes": 1,
+      "published_at": "2026-08-16T13:18:19.026Z",
+      "updated_at": "2026-08-19T18:23:12.747Z",
+      "topic_tags": [],
+      "series": [],
+      "featured_image": null
+    }
+  ],
+  "count": 2
+}

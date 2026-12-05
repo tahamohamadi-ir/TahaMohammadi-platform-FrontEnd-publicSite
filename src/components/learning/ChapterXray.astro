@@ -1,0 +1,79 @@
+---
+import { learningCopy } from '../../lib/learning/learning-copy'
+/**
+ * Chapter x-ray panel (Learning v2 P5-04). Collapsed by default; opening it
+ * fetches the chapter's static SVG and inlines it, so the diagram costs the
+ * page nothing until the reader asks for it.
+ */
+import type { Locale } from '../../lib/navigation'
+import type { CourseLesson } from '../../lib/learning/course-lessons'
+import { localNumber } from '../../lib/learning/strings'
+import { compileInlineLmd } from '../../lib/learning/lmd'
+import {
+  hasXray,
+  manualXray,
+  outsideRequires,
+  xrayLessons,
+} from '../../lib/learning/xray'
+
+interface Props {
+  locale: Locale
+  lessons: CourseLesson[]
+  chapterSlug: string
+  courseHref: string
+  /** The chapter summary; a `:::xray` box in it replaces the diagram. */
+  summary?: string | null
+  /** The page already shows the summary (course home), so show nothing. */
+  summaryShown?: boolean
+}
+
+const { locale, lessons, chapterSlug, courseHref, summary, summaryShown } =
+  Astro.props
+const t = await learningCopy(locale)
+const x = xrayLessons(lessons, chapterSlug, [], courseHref, (l) => l.number)
+const manual = manualXray(summary)
+const manualHtml =
+  manual && !summaryShown ? compileInlineLmd(manual, { locale }) : ''
+const show = !manual && !!chapterSlug && hasXray(x)
+const num = (n: string) =>
+  n
+    .split('.')
+    .map((p) => localNumber(locale, Number(p)))
+    .join('.')
+const outside = show
+  ? outsideRequires(x)
+      .map((slug) => lessons.find((l) => l.slug === slug))
+      .filter((l): l is CourseLesson => !!l)
+  : []
+const src = `${courseHref}xray/${chapterSlug}.svg`
+---
+
+{manualHtml ? <div class="lx-xray-manual" set:html={manualHtml} /> : null}
+{
+  show ? (
+    <details class="lx-xray" data-xray-src={src}>
+      <summary>
+        <span>{t.chXray}</span>
+        <span class="lx-label">{t.chXrayHint}</span>
+      </summary>
+      {outside.length ? (
+        <p class="lx-xray__from">
+          <span class="lx-label">{t.chXrayFrom}</span>
+          {outside.map((l) => (
+            <a href={`${courseHref}lessons/${l.slug}/`}>
+              {num(l.number)} {l.title}
+            </a>
+          ))}
+        </p>
+      ) : null}
+      <div class="lx-xray__body" data-xray-body>
+        <a href={src}>{t.chXrayOpen}</a>
+      </div>
+    </details>
+  ) : null
+}
+
+<script>
+  import { mountXray } from '../../learning/xray-panel'
+  mountXray()
+</script>

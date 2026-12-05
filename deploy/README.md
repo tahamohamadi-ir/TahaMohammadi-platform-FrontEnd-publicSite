@@ -94,3 +94,20 @@ a single-repo build — `web` is deployed on its own — and is otherwise
 the same multi-stage `node:22-bookworm` build → `nginx:1.27-alpine`
 serve pattern, with the matching `nginx-public.conf` (the edge-deny
 manifest map, so revoked paths can still 404 without a rebuild).
+
+## Backend and admin (`deploy-platform.yml`)
+
+**Actions → Deploy backend and admin → Run workflow** rebuilds the `cms`
+and/or `admin` containers from the public backend and admin repositories
+(default ref `main`) using the same `PROD_SSH_*` secrets. The workflow runs
+[`deploy-platform.sh`](deploy-platform.sh) on the server, which:
+
+- backs up the database to `/home/deploy/backups/` before migrating;
+- runs `manage.py migrate` with the new image, then recreates `cms`;
+- rolls back to the previous image when the new container does not answer;
+- builds the admin SPA into an nginx image and recreates `admin`.
+
+`cms` and `admin` use their own `CMS_RELEASE_ID` / `ADMIN_RELEASE_ID` in
+`/home/deploy/.env.prod`; the web workflow keeps `RELEASE_ID`. After
+publishing content in the admin, run **Deploy production** so the static
+pages are rebuilt.

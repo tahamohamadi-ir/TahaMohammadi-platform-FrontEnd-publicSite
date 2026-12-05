@@ -1,0 +1,40 @@
+{
+  "seo": {
+    "title": "Story-Driven Dashboard Design Framework",
+    "description": "Design-science framework for transforming static KPI panels into narrative decision-support systems. Integrates data storytelling, DIKW, SMART/GQM/GQMD, data architecture, visual perception, cognitive load, HCI, interaction, evaluation, training, governance, and AI-enhanced analytics. Applied in a national public-administration case with nine organizational dashboard suites.",
+    "image": null
+  },
+  "alternates": [
+    {
+      "locale": "fa",
+      "slug": "story-driven-dashboard-design",
+      "routeFamily": "research",
+      "courseSlug": null
+    }
+  ],
+  "relatedRecords": [],
+  "locale": "en",
+  "slug": "story-driven-dashboard-design",
+  "title": "Story-Driven Dashboard Design Framework",
+  "summary": "Design-science framework for transforming static KPI panels into narrative decision-support systems. Integrates data storytelling, DIKW, SMART/GQM/GQMD, data architecture, visual perception, cognitive load, HCI, interaction, evaluation, training, governance, and AI-enhanced analytics. Applied in a national public-administration case with nine organizational dashboard suites.",
+  "published_at": "2026-08-16T11:59:33.020Z",
+  "updated_at": "2026-08-17T11:59:33.132Z",
+  "motivation": "Design-science framework for transforming static KPI panels into narrative decision-support systems.",
+  "problems": "",
+  "research_questions": "",
+  "methods": "Integrates data storytelling, DIKW, SMART/GQM/GQMD, data architecture, visual perception, cognitive load, HCI, interaction, evaluation, training, governance, and AI-enhanced analytics.",
+  "future_directions": "Applied in a national public-administration case with nine organizational dashboard suites.",
+  "story": null,
+  "projects": [
+    {
+      "slug": "story-driven-dashboard-design",
+      "title": "Story-Driven Dashboard Design Framework"
+    }
+  ],
+  "publications": [
+    {
+      "slug": "dashboard-design-data-storytelling",
+      "title": "Guidelines for Designing Information Dashboards Using Data Storytelling Methodology"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+---
+import SectionsPage from '../../../components/sections/SectionsPage.astro'
+import { localeStaticPaths, type Locale } from '../../../lib/locale-paths'
+
+export function getStaticPaths() {
+  return localeStaticPaths()
+}
+
+const locale = Astro.params.locale as Locale
+---
+
+<SectionsPage locale={locale} slug="contact" />

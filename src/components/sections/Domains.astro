@@ -1,0 +1,43 @@
+---
+import SectionHead from './SectionHead.astro'
+import { lines, list, str } from '../../lib/pages-content'
+import { safeHref } from '../../lib/pages-content'
+
+interface Props {
+  settings: Record<string, unknown>
+}
+const { settings } = Astro.props
+const items = list<Record<string, unknown>>(settings.items).filter((item) =>
+  str(item.title),
+)
+---
+
+{
+  items.length > 0 && (
+    <section class="pg-section" id="domains">
+      <div class="pg-container">
+        <SectionHead heading={str(settings.heading)} />
+        <div class="pg-cols">
+          {items.map((item) => (
+            <div class="pg-col">
+              <h3 class="pg-col__title">
+                {safeHref(item.url) ? (
+                  <a href={safeHref(item.url)}>{str(item.title)}</a>
+                ) : (
+                  str(item.title)
+                )}
+              </h3>
+              {lines(item.body).length > 0 && (
+                <ul>
+                  {lines(item.body).map((line) => (
+                    <li>{line}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}

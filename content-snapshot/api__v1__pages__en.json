@@ -1,0 +1,17 @@
+[
+  {
+    "slug": "about",
+    "title": "About",
+    "updatedAt": "2026-11-14T00:00:00+00:00"
+  },
+  {
+    "slug": "contact",
+    "title": "Contact",
+    "updatedAt": "2026-11-14T00:00:00+00:00"
+  },
+  {
+    "slug": "home",
+    "title": "Home",
+    "updatedAt": "2026-11-14T00:00:00+00:00"
+  }
+]

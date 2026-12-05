@@ -1,0 +1,75 @@
+name: Deploy backend and admin
+
+# Rebuilds the cms (Django backend) and/or admin containers of the
+# taha-cms-prod stack from the public backend and admin repositories, with a
+# database backup before migrations and an automatic rollback when the new
+# container does not answer. Runs deploy/deploy-platform.sh on the server.
+# Manual only: Actions -> Deploy backend and admin -> Run workflow.
+# The public site has its own workflow (deploy-production.yml); run it after
+# this one when published content changed, so the static pages are rebuilt.
+
+on:
+  workflow_dispatch:
+    inputs:
+      components:
+        description: What to deploy
+        type: choice
+        options: ['cms admin', cms, admin]
+        default: 'cms admin'
+      backend_ref:
+        description: Backend git ref (branch, tag or SHA)
+        default: main
+      admin_ref:
+        description: Admin git ref (branch, tag or SHA)
+        default: main
+
+concurrency:
+  group: deploy-production-platform
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy cms/admin to production
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      PROD_SSH_PRIVATE_KEY: ${{ secrets.PROD_SSH_PRIVATE_KEY }}
+      PROD_SSH_KNOWN_HOSTS: ${{ secrets.PROD_SSH_KNOWN_HOSTS }}
+      PROD_SSH_HOST: ${{ secrets.PROD_SSH_HOST }}
+      PROD_SSH_PORT: ${{ secrets.PROD_SSH_PORT }}
+      PROD_SSH_USER: ${{ secrets.PROD_SSH_USER }}
+      COMPONENTS: ${{ inputs.components }}
+      BACKEND_REF: ${{ inputs.backend_ref }}
+      ADMIN_REF: ${{ inputs.admin_ref }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Validate inputs
+        shell: bash
+        run: |
+          for ref in "$BACKEND_REF" "$ADMIN_REF"; do
+            if [[ ! "$ref" =~ ^[A-Za-z0-9._/-]{1,100}$ ]]; then
+              echo "::error::Invalid git ref: $ref"
+              exit 1
+            fi
+          done
+
+      - name: Configure production SSH access
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$PROD_SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$PROD_SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Deploy on the server
+        run: |
+          ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -o ServerAliveInterval=30 -o ServerAliveCountMax=10 \
+            -p "$PROD_SSH_PORT" "$PROD_SSH_USER@$PROD_SSH_HOST" \
+            "COMPONENTS='$COMPONENTS' BACKEND_REF='$BACKEND_REF' ADMIN_REF='$ADMIN_REF' bash -s" \
+            < deploy/deploy-platform.sh

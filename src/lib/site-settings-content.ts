@@ -5,7 +5,8 @@
 
 import type { components } from '../generated/public-api'
 import { parseJsonResponse } from './api/client'
-import { buildPublicApiUrl, canFetchPublicApi } from './api/resolve-url'
+import { canFetchPublicApi } from './api/resolve-url'
+import { publicFetch } from './api/public-fetch'
 import type { Locale } from './navigation'
 
 export type PublicSiteSettingsOut =
@@ -24,7 +25,7 @@ export async function fetchLocalizedSiteSettings(
   }
 
   try {
-    const response = await fetch(buildPublicApiUrl(`/api/v1/site/${locale}`), {
+    const response = await publicFetch(`/api/v1/site/${locale}`, {
       headers: { Accept: 'application/json' },
     })
     const settings =
@@ -41,7 +42,7 @@ export async function fetchPublicSiteSettings(): Promise<PublicSiteSettingsOut |
   }
 
   try {
-    const response = await fetch(buildPublicApiUrl('/api/site'), {
+    const response = await publicFetch('/api/site', {
       headers: { Accept: 'application/json' },
     })
     return await parseJsonResponse<PublicSiteSettingsOut>(response)

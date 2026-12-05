@@ -1,0 +1,47 @@
+{
+  "locale": "fa",
+  "milestones": [
+    {
+      "kind": "experience",
+      "title": "مهندس نرم‌افزار — مهندسی بک‌اند و هوش مصنوعی کاربردی",
+      "subtitle": "MCI (Hamrah-e Aval)",
+      "period": "2020–اکنون"
+    },
+    {
+      "kind": "experience",
+      "title": "پژوهشگر و طراح محصول",
+      "subtitle": "National Administrative and Employment Organization of Iran",
+      "period": "2022–2025"
+    },
+    {
+      "kind": "experience",
+      "title": "توسعه‌دهندهٔ فول‌استک",
+      "subtitle": "Shaparak Electronic Card Payment Network System",
+      "period": "2024"
+    },
+    {
+      "kind": "experience",
+      "title": "توسعه‌دهندهٔ فول‌استک و مشاور UI/UX",
+      "subtitle": "Sajaya Negar",
+      "period": "2020"
+    },
+    {
+      "kind": "experience",
+      "title": "طراح UI/UX — نرم‌افزار داخل خودروهای برقی",
+      "subtitle": "Tiro",
+      "period": "همکاری پروژه‌ای"
+    },
+    {
+      "kind": "education",
+      "title": "کارشناسی ارشد, ارتباط تصویری",
+      "subtitle": "Shahed University",
+      "period": "2018–2022"
+    },
+    {
+      "kind": "education",
+      "title": "کارشناسی, معماری داخلی",
+      "subtitle": "Sooreh University",
+      "period": "2014–2018"
+    }
+  ]
+}

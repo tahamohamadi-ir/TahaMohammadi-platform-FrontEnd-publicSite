@@ -90,12 +90,9 @@ const {
     text-transform: uppercase;
   }
 
+  /* v4: one accent — the coral tone is kept as a prop but renders as the accent. */
   .ui-section-lead__eyebrow--coral {
-    color: color-mix(
-      in srgb,
-      var(--primitive-coral-500) 58%,
-      var(--primitive-navy-950)
-    );
+    color: var(--color-brand);
   }
 
   .ui-section-lead__title {

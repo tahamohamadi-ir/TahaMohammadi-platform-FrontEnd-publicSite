@@ -1,0 +1,47 @@
+{
+  "locale": "en",
+  "milestones": [
+    {
+      "kind": "experience",
+      "title": "Software Engineer — Backend Engineering & Applied AI",
+      "subtitle": "MCI (Hamrah-e Aval)",
+      "period": "2020–Present"
+    },
+    {
+      "kind": "experience",
+      "title": "Researcher & Product Designer",
+      "subtitle": "National Administrative and Employment Organization of Iran",
+      "period": "2022–2025"
+    },
+    {
+      "kind": "experience",
+      "title": "Full-Stack Developer",
+      "subtitle": "Shaparak Electronic Card Payment Network System",
+      "period": "2024"
+    },
+    {
+      "kind": "experience",
+      "title": "Full-Stack Developer & UI/UX Consultant",
+      "subtitle": "Sajaya Negar",
+      "period": "2020"
+    },
+    {
+      "kind": "experience",
+      "title": "UI/UX Designer — Electric-Vehicle In-Vehicle Software",
+      "subtitle": "Tiro",
+      "period": "Project engagement"
+    },
+    {
+      "kind": "education",
+      "title": "Master's Degree, Visual Communication",
+      "subtitle": "Shahed University",
+      "period": "2018–2022"
+    },
+    {
+      "kind": "education",
+      "title": "Bachelor's Degree, Interior Architecture",
+      "subtitle": "Sooreh University",
+      "period": "2014–2018"
+    }
+  ]
+}

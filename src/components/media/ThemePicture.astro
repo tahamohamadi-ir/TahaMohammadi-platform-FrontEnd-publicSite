@@ -42,6 +42,7 @@ const pictureProps = (media: typeof light) => ({
   alt: '',
   widths: [...media.transform.widths],
   formats: [...media.transform.formats],
+  fallbackFormat: 'webp' as const,
   sizes: media.transform.sizes,
   fit: media.transform.fit,
   loading: media.transform.loading,

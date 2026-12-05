@@ -9,7 +9,8 @@ import {
   parseJsonResponse,
   PublicApiError,
 } from './api/client'
-import { buildPublicApiUrl, canFetchPublicApi } from './api/resolve-url'
+import { canFetchPublicApi } from './api/resolve-url'
+import { publicFetch } from './api/public-fetch'
 import { type Locale } from './navigation'
 
 export interface ResourceListOut {
@@ -69,7 +70,7 @@ export function formatFileSize(bytes?: number | null): string {
 }
 
 async function fetchJson<T>(path: string): Promise<T> {
-  const response = await fetch(buildPublicApiUrl(path), {
+  const response = await publicFetch(path, {
     headers: { Accept: 'application/json' },
   })
   return parseJsonResponse<T>(response)

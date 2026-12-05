@@ -26,14 +26,8 @@ export const PERFORMANCE_PROBE_ROUTES = [
 /** Locale-specific body + display preloads wired in BaseLayout.astro (PUBLIC-050).
  * PS-10 subsets: latin for EN; arabic for FA (latin on FA pages loads on demand). */
 export const LOCALE_FONT_PRELOADS = {
-  en: [
-    '/fonts/inter/InterVariable-latin.woff2',
-    '/fonts/newsreader/Newsreader-Variable-latin.woff2',
-  ],
-  fa: [
-    '/fonts/vazirmatn/Vazirmatn-Variable-arabic.woff2',
-    '/fonts/estedad/Estedad-Variable-arabic.woff2',
-  ],
+  en: ['/fonts/inter/InterVariable-latin.woff2'],
+  fa: ['/fonts/vazirmatn/Vazirmatn-Variable-arabic.woff2'],
 } as const
 
 export type PerformanceProbeRoute = (typeof PERFORMANCE_PROBE_ROUTES)[number]

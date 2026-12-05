@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 const testDir = path.dirname(fileURLToPath(import.meta.url))
 const repositoryRoot = path.resolve(testDir, '..', '..')
 const acceptedPublicSchemaSha256 =
-  'bead273e13a6296030e3255b4a527e956cac8c09ccfff6b2c056df61bbf42139'
+  '5fca98bf684bf35285462e9286bfd75b5f13a744f8b3048551620611e024f9ee'
 const generatedPath = path.join(
   repositoryRoot,
   'src',
@@ -43,7 +43,9 @@ describe('PU-SYNC-public product contract (I08)', () => {
     // then journey projection + the two Task-19 Atlas routes
     // (GET /api/atlas/{locale}, GET /api/atlas/preview): 51 paths, version 0.4.0.
     expect(pin.openapiVersion).toBe('0.4.0')
-    expect(pin.pathCount).toBe(51)
+    // 2026-11-13: + GET /api/v1/pages/{locale} and /api/v1/pages/{locale}/{slug}: 53 paths.
+    // 2026-12-04 (ADR-0012): + the 19 /api/account/* member paths: 75 paths.
+    expect(pin.pathCount).toBe(75)
   })
 
   it('exposes the final public operations in generated types', () => {

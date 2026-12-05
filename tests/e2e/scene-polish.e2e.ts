@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test'
 
-test('orbital arrival stops rendering when settled and respects live reduced motion', async ({
+// Phase 0 (2026-11-09): the gateway GLB/Three.js runtime is retired, so
+// scene-only checks are skipped until ADR-0012 removes them with portal-scene.ts.
+test.skip('orbital arrival stops rendering when settled and respects live reduced motion', async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -71,7 +73,9 @@ test('orbital arrival stops rendering when settled and respects live reduced mot
   expect(await draws()).toBe(reduced)
 })
 
-test('a ready gateway never leaves its portal invisible during entrance', async ({
+// Phase 0 (2026-11-09): the gateway GLB/Three.js runtime is retired, so
+// scene-only checks are skipped until ADR-0012 removes them with portal-scene.ts.
+test.skip('a ready gateway never leaves its portal invisible during entrance', async ({
   page,
 }) => {
   await page.goto('/')
@@ -104,7 +108,9 @@ test('language links remain usable without JavaScript', async ({
   await context.close()
 })
 
-test('language entry never lands on a visually empty Home', async ({
+// Phase 0 (2026-11-09): the gateway GLB/Three.js runtime is retired, so
+// scene-only checks are skipped until ADR-0012 removes them with portal-scene.ts.
+test.skip('language entry never lands on a visually empty Home', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
@@ -157,7 +163,9 @@ test('gateway WebGL failure cannot be promoted back to ready', async ({
 })
 
 for (const width of [320, 390, 768, 1440]) {
-  test(`rendered portal survives motion/theme/context changes at ${width}`, async ({
+  // Phase 0 (2026-11-09): the gateway GLB/Three.js runtime is retired, so
+  // scene-only checks are skipped until ADR-0012 removes them with portal-scene.ts.
+  test.skip(`rendered portal survives motion/theme/context changes at ${width}`, async ({
     page,
   }) => {
     const errors: string[] = []

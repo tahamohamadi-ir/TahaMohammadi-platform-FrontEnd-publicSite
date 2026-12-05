@@ -1,0 +1,338 @@
+name: Admin account and mail maintenance
+
+# Runs owner-only maintenance on the production stack over the same SSH path
+# the deploy workflows use, for when the owner's own network cannot reach the
+# server (TCP connects, the SSH banner never arrives).
+#
+# Every secret value travels on stdin, never on a command line, so it does not
+# appear in the server's process list. GitHub masks registered secrets in the
+# logs, and nothing here prints a password or an API key back.
+#
+# Tasks:
+#   show-status          what the server has now: staff accounts, which mail
+#                        variables are set (names only), whether the cms
+#                        container actually receives them
+#   reset-admin-password sets the password of ADMIN_EMAIL to NEW_ADMIN_PASSWORD,
+#                        after Django's own validators accept it
+#   set-admin-username   sets that account's username (sign-in still uses email)
+#   reset-mfa            deletes ADMIN_EMAIL's TOTP device and recovery codes,
+#                        so the next sign-in asks for no second factor and the
+#                        account must be enrolled again at /admin/security
+#   set-mail-settings    writes the EMAIL_* lines into /home/deploy/.env.prod
+#                        and recreates the cms container
+#   send-test-mail       sends one real message to ADMIN_EMAIL and fails on the
+#                        exception, so a broken relay cannot pass as working
+#
+# Delete NEW_ADMIN_PASSWORD and SMTP_PASSWORD from the repository secrets once
+# the run has finished. This workflow is a standing way to change the admin
+# password, so remove the file when the work is done.
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: What to do
+        type: choice
+        options:
+          - show-status
+          - reset-admin-password
+          - set-admin-username
+          - reset-mfa
+          - set-mail-settings
+          - send-test-mail
+        default: show-status
+      username:
+        description: New username (set-admin-username only)
+        default: tahamohamadi_admin
+
+concurrency:
+  group: admin-maintenance
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    name: ${{ inputs.task }}
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      PROD_SSH_PRIVATE_KEY: ${{ secrets.PROD_SSH_PRIVATE_KEY }}
+      PROD_SSH_KNOWN_HOSTS: ${{ secrets.PROD_SSH_KNOWN_HOSTS }}
+      PROD_SSH_HOST: ${{ secrets.PROD_SSH_HOST }}
+      PROD_SSH_PORT: ${{ secrets.PROD_SSH_PORT }}
+      PROD_SSH_USER: ${{ secrets.PROD_SSH_USER }}
+      CMS_CONTAINER: taha-cms-prod-cms-1
+    steps:
+      - name: Configure production SSH access
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$PROD_SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$PROD_SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Check the inputs this task needs
+        env:
+          TASK: ${{ inputs.task }}
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+          NEW_ADMIN_PASSWORD: ${{ secrets.NEW_ADMIN_PASSWORD }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+        run: |
+          need() {
+            if [ -z "${2:-}" ]; then
+              echo "::error::Repository secret $1 is required for $TASK. Add it under Settings -> Secrets and variables -> Actions."
+              exit 1
+            fi
+          }
+          case "$TASK" in
+            reset-admin-password)
+              need ADMIN_EMAIL "$ADMIN_EMAIL"
+              need NEW_ADMIN_PASSWORD "$NEW_ADMIN_PASSWORD" ;;
+            set-admin-username|reset-mfa|send-test-mail)
+              need ADMIN_EMAIL "$ADMIN_EMAIL" ;;
+            set-mail-settings)
+              need SMTP_HOST "$SMTP_HOST" ;;
+          esac
+
+      - name: Show what production has now
+        if: inputs.task == 'show-status'
+        run: |
+          cat <<'REMOTE' | ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -p "$PROD_SSH_PORT" "$PROD_SSH_USER@$PROD_SSH_HOST" "CMS='$CMS_CONTAINER' bash -s"
+          set -euo pipefail
+          echo "--- mail variables in /home/deploy/.env.prod (names only) ---"
+          grep -oE '^(EMAIL_[A-Z_]+|DEFAULT_FROM_EMAIL|MEMBER_[A-Z_]+)' /home/deploy/.env.prod || echo "none set"
+          echo "--- the same, as the cms container sees them ---"
+          docker exec "$CMS" printenv | grep -oE '^(EMAIL_[A-Z_]+|DEFAULT_FROM_EMAIL|MEMBER_[A-Z_]+)' || echo "the container receives none"
+          echo "--- where the compose file sets mail (keys only, values masked) ---"
+          # A key under the cms service's environment: block beats the env file,
+          # so a variable written into .env.prod alone may never take effect.
+          grep -nE '^[[:space:]]*-?[[:space:]]*(EMAIL_[A-Z_]+|DEFAULT_FROM_EMAIL)[:=]' \
+            /home/deploy/prod/docker-compose.prod.yml \
+            | sed -E 's/^([0-9]+:[[:space:]]*-?[[:space:]]*[A-Z_]+)([:=]).*/\1\2 <value hidden>/' \
+            || echo "the compose file sets none of them"
+          echo "--- staff accounts ---"
+          docker exec -i "$CMS" python manage.py shell <<'PY'
+          from django.contrib.auth import get_user_model
+          for u in get_user_model().objects.filter(is_staff=True).order_by("pk"):
+              print(u.pk, u.email, "username=" + (u.username or "-"),
+                    "superuser" if u.is_superuser else "staff",
+                    "active" if u.is_active else "inactive")
+          PY
+          echo "--- the address the relay sees us as (authorize this one) ---"
+          docker exec "$CMS" python -c "from urllib.request import urlopen; print(urlopen('https://api.ipify.org', timeout=10).read().decode())"             || echo "could not reach api.ipify.org from the cms container"
+          echo "--- is mail usable at all ---"
+          docker exec -i "$CMS" python manage.py shell <<'PY'
+          from django.conf import settings
+          host = getattr(settings, "EMAIL_HOST", "")
+          print("EMAIL_HOST set:", bool(host))
+          if host:
+              print("host looks like mailpit:", "mailpit" in host.lower())
+          print("registration open:", getattr(settings, "MEMBER_REGISTRATION_OPEN", None))
+          print("account link base:", getattr(settings, "MEMBER_ACCOUNT_BASE_URL", None))
+          PY
+          REMOTE
+
+      - name: Reset the admin password
+        if: inputs.task == 'reset-admin-password'
+        env:
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+          NEW_ADMIN_PASSWORD: ${{ secrets.NEW_ADMIN_PASSWORD }}
+        run: |
+          # base64 so a quote or a $ in either value cannot break the script,
+          # and so neither appears literally in any process list.
+          EMAIL_B64=$(printf '%s' "$ADMIN_EMAIL" | base64 -w0)
+          PASSWORD_B64=$(printf '%s' "$NEW_ADMIN_PASSWORD" | base64 -w0)
+          cat <<REMOTE | ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -p "$PROD_SSH_PORT" "$PROD_SSH_USER@$PROD_SSH_HOST" "CMS='$CMS_CONTAINER' bash -s"
+          set -euo pipefail
+          docker exec -i "\$CMS" python manage.py shell <<'PY'
+          import base64
+          from django.contrib.auth import get_user_model
+          from django.contrib.auth.password_validation import validate_password
+          from django.core.exceptions import ValidationError
+
+          email = base64.b64decode("$EMAIL_B64").decode()
+          password = base64.b64decode("$PASSWORD_B64").decode()
+          User = get_user_model()
+          try:
+              user = User.objects.get(email=email)
+          except User.DoesNotExist:
+              raise SystemExit("No account with that email. Run show-status to see the staff accounts.")
+          try:
+              validate_password(password, user)
+          except ValidationError as exc:
+              raise SystemExit("The password was refused: " + "; ".join(exc.messages))
+          user.set_password(password)
+          user.save(update_fields=["password"])
+          print("Password set for", user.email)
+          print("Other sessions are not signed out; the authenticator code is unchanged.")
+          PY
+          REMOTE
+
+      - name: Clear the second factor
+        if: inputs.task == 'reset-mfa'
+        env:
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+        run: |
+          # Account recovery for a lost authenticator. purge_mfa_state deletes the
+          # TOTP devices and the recovery codes in one transaction and writes an
+          # mfa.disabled entry to the audit log. The account is left with its
+          # password alone until it is enrolled again at /admin/security, so this
+          # is run deliberately and followed by re-enrolment.
+          EMAIL_B64=$(printf '%s' "$ADMIN_EMAIL" | base64 -w0)
+          cat <<REMOTE | ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -p "$PROD_SSH_PORT" "$PROD_SSH_USER@$PROD_SSH_HOST" "CMS='$CMS_CONTAINER' bash -s"
+          set -euo pipefail
+          docker exec -i "\$CMS" python manage.py shell <<'PY'
+          import base64
+          from django.contrib.auth import get_user_model
+          from django_otp.plugins.otp_totp.models import TOTPDevice
+          from apps.security.models import RecoveryCode
+          from apps.security.recovery import purge_mfa_state
+
+          email = base64.b64decode("$EMAIL_B64").decode()
+          User = get_user_model()
+          try:
+              user = User.objects.get(email=email)
+          except User.DoesNotExist:
+              raise SystemExit("No account with that email. Run show-status to see the staff accounts.")
+
+          devices = TOTPDevice.objects.filter(user=user).count()
+          codes = RecoveryCode.objects.filter(user=user).count()
+          purge_mfa_state(user)
+          left = TOTPDevice.objects.filter(user=user).count()
+          if left:
+              raise SystemExit("A TOTP device survived the purge; the account is unchanged in effect.")
+          print("Removed", devices, "TOTP device(s) and", codes, "recovery code(s) for", user.email)
+          print("The next sign-in asks for the password only.")
+          print("Enrol again at /admin/security straight away; until then the password is the only factor.")
+          PY
+          REMOTE
+
+      - name: Set the admin username
+        if: inputs.task == 'set-admin-username'
+        env:
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+          NEW_USERNAME: ${{ inputs.username }}
+        run: |
+          EMAIL_B64=$(printf '%s' "$ADMIN_EMAIL" | base64 -w0)
+          NAME_B64=$(printf '%s' "$NEW_USERNAME" | base64 -w0)
+          cat <<REMOTE | ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -p "$PROD_SSH_PORT" "$PROD_SSH_USER@$PROD_SSH_HOST" "CMS='$CMS_CONTAINER' bash -s"
+          set -euo pipefail
+          docker exec -i "\$CMS" python manage.py shell <<'PY'
+          import base64
+          from django.contrib.auth import get_user_model
+
+          email = base64.b64decode("$EMAIL_B64").decode()
+          username = base64.b64decode("$NAME_B64").decode()
+          User = get_user_model()
+          user = User.objects.get(email=email)
+          if User.objects.filter(username=username).exclude(pk=user.pk).exists():
+              raise SystemExit("Another account already uses that username.")
+          user.username = username
+          user.save(update_fields=["username"])
+          print("username is now", user.username)
+          print("Sign-in still uses the email address:", user.email)
+          PY
+          REMOTE
+
+      - name: Send one real test message
+        if: inputs.task == 'send-test-mail'
+        env:
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+        run: |
+          set -euo pipefail
+          EMAIL_B64=$(printf '%s' "$ADMIN_EMAIL" | base64 -w0)
+          cat <<REMOTE | ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -p "$PROD_SSH_PORT" "$PROD_SSH_USER@$PROD_SSH_HOST" "CMS='$CMS_CONTAINER' bash -s"
+          set -euo pipefail
+          docker exec -i "\$CMS" python manage.py shell <<'PY'
+          import base64
+          from django.conf import settings
+          from django.core.mail import send_mail
+
+          to = base64.b64decode("$EMAIL_B64").decode()
+          host = getattr(settings, "EMAIL_HOST", "")
+          if not host or "mailpit" in host.lower():
+              raise SystemExit("EMAIL_HOST is empty or still mailpit: run set-mail-settings first.")
+          # fail_silently=False so the relay's own refusal reaches this log
+          # instead of being swallowed, which is the failure this whole task exists to catch.
+          sent = send_mail(
+              "Account mail check",
+              "If this arrives, account mail works end to end.",
+              None,
+              [to],
+              fail_silently=False,
+          )
+          if sent != 1:
+              raise SystemExit("send_mail reported %s messages sent." % sent)
+          print("Accepted by the relay, from", settings.DEFAULT_FROM_EMAIL)
+          print("Acceptance is not delivery: check the inbox and the spam folder.")
+          PY
+          REMOTE
+
+      - name: Write the mail settings and recreate cms
+        if: inputs.task == 'set-mail-settings'
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          SMTP_USE_TLS: ${{ secrets.SMTP_USE_TLS }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+        run: |
+          # Without this, a failure on the runner (an expansion error, a dead
+          # ssh) can still leave the job green while nothing reached the server.
+          set -euo pipefail
+          BLOCK=$(printf 'EMAIL_HOST=%s\nEMAIL_PORT=%s\nEMAIL_HOST_USER=%s\nEMAIL_HOST_PASSWORD=%s\nEMAIL_USE_TLS=%s\nDEFAULT_FROM_EMAIL=%s\n' \
+            "$SMTP_HOST" "${SMTP_PORT:-587}" "$SMTP_USER" "$SMTP_PASSWORD" "${SMTP_USE_TLS:-true}" "${MAIL_FROM:-noreply@tahamohamadi.ir}" | base64 -w0)
+          HOST_B64=$(printf '%s' "$SMTP_HOST" | base64 -w0)
+          cat <<REMOTE | ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -p "$PROD_SSH_PORT" "$PROD_SSH_USER@$PROD_SSH_HOST" "CMS='$CMS_CONTAINER' bash -s"
+          set -euo pipefail
+          ENV_FILE=/home/deploy/.env.prod
+          COMPOSE=/home/deploy/prod/docker-compose.prod.yml
+          cp "\$ENV_FILE" "\$ENV_FILE.bak-\$(date -u +%Y%m%dT%H%M%SZ)"
+          # Drop any existing mail lines, then append one fresh block.
+          grep -vE '^(EMAIL_HOST|EMAIL_PORT|EMAIL_HOST_USER|EMAIL_HOST_PASSWORD|EMAIL_USE_TLS|DEFAULT_FROM_EMAIL)=' "\$ENV_FILE" > "\$ENV_FILE.tmp"
+          echo "$BLOCK" | base64 -d >> "\$ENV_FILE.tmp"
+          mv "\$ENV_FILE.tmp" "\$ENV_FILE"
+          chmod 600 "\$ENV_FILE"
+          echo "env file now carries:"
+          grep -oE '^(EMAIL_[A-Z_]+|DEFAULT_FROM_EMAIL)' "\$ENV_FILE"
+          # A literal EMAIL_* under the cms service's environment: block beats
+          # the env file, which is how EMAIL_HOST currently points at mailpit.
+          # Turn each literal into a reference, so the env file decides.
+          if grep -qE '^[[:space:]]*-?[[:space:]]*(EMAIL_[A-Z_]+|DEFAULT_FROM_EMAIL)[:=][[:space:]]*[^[:space:]\$]' "\$COMPOSE"; then
+            cp "\$COMPOSE" "\$COMPOSE.bak-\$(date -u +%Y%m%dT%H%M%SZ)"
+            # Both forms a compose file uses: "- KEY=value" and "KEY: value".
+            sed -i -E 's/^([[:space:]]*-[[:space:]]*)(EMAIL_[A-Z_]+|DEFAULT_FROM_EMAIL)=[^$].*/\1\2=\$\{\2\}/' "\$COMPOSE"
+            sed -i -E 's/^([[:space:]]*)(EMAIL_[A-Z_]+|DEFAULT_FROM_EMAIL):[[:space:]]+[^$].*/\1\2: \$\{\2\}/' "\$COMPOSE"
+            echo "compose: inline mail values now read from the env file"
+          fi
+          docker compose -p taha-cms-prod --env-file "\$ENV_FILE" -f "\$COMPOSE" config --quiet
+          docker compose -p taha-cms-prod --env-file "\$ENV_FILE" -f "\$COMPOSE" up -d --force-recreate cms
+          sleep 5
+          docker exec "\$CMS" printenv | grep -oE '^(EMAIL_[A-Z_]+|DEFAULT_FROM_EMAIL)' || {
+            echo "::error::The cms container still has no mail variables: the compose file is not passing them through."
+            exit 1
+          }
+          docker exec -i "\$CMS" python manage.py shell <<PY
+          import base64
+          from django.conf import settings
+          wanted = base64.b64decode("$HOST_B64").decode()
+          host = getattr(settings, "EMAIL_HOST", "")
+          if host != wanted:
+              raise SystemExit(
+                  "EMAIL_HOST is still not the one just written"
+                  + (" (it still looks like mailpit)" if "mailpit" in host.lower() else "")
+                  + ": something else sets it for the cms service."
+              )
+          print("EMAIL_HOST is now the host you configured.")
+          PY
+          echo "Mail settings applied. Send a test message before trusting it."
+          REMOTE

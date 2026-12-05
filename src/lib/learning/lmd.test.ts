@@ -1,0 +1,98 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { compileInlineLmd, compileLmd } from './lmd'
+
+const pilot = readFileSync(
+  new URL('./__fixtures__/linear-combinations.fa.lmd', import.meta.url),
+  'utf8',
+)
+
+describe('compileLmd', () => {
+  const out = compileLmd(pilot, {
+    locale: 'fa',
+    glossaryHref: '/fa/education/x/glossary/',
+  })
+
+  it('compiles the pilot lesson without issues', () => {
+    expect(out.issues).toEqual([])
+    expect(out.steps.map((s) => s.title)).toEqual([
+      'دو حرکت، چند مقصد؟',
+      'تعریف',
+      'مثال: رسیدن به w',
+      'بررسی: نوبت تو',
+      'وقتی نمی‌شود',
+    ])
+  })
+
+  it('renders math at build time and keeps boxes, quizzes, cards and stages', () => {
+    const all = out.steps.map((s) => s.html + s.stageHtml).join('')
+    expect(all).toContain('class="katex"')
+    expect(all).not.toContain(String.raw`$\mathbf`)
+    expect(out.steps[1].html).toContain('lx-box--definition')
+    expect(out.steps[1].html).toContain('<lx-depth')
+    expect(out.steps[0].html).toContain('data-core="0"')
+    expect(out.steps[1].core).toBe(true)
+    expect(out.steps.every((s) => s.stageHtml.includes('<lx-vectors'))).toBe(
+      true,
+    )
+    expect(out.quizzes.map((q) => q.id)).toEqual(['ch4-l03-q1', 'ch4-l03-q2'])
+    expect(out.cards).toHaveLength(3)
+    expect(out.steps[2].html).toContain('data-steps="1"')
+    expect(out.widgets.sort()).toEqual(['cards', 'quiz', 'vectors'])
+  })
+
+  it('shows a scene caption with inline math', () => {
+    const r = compileLmd(
+      [
+        '## S',
+        '',
+        ':::stage',
+        '```widget vectors',
+        'id: s1',
+        'u: [1, 0]',
+        'v: [0, 1]',
+        String.raw`caption: "The plane $\\mathbb{R}^2$"`,
+        '```',
+        ':::',
+        '',
+      ].join('\n'),
+      { locale: 'en', glossaryHref: '/g/' },
+    )
+    expect(r.issues).toEqual([])
+    const html = r.steps.map((s) => s.html + s.stageHtml).join('')
+    expect(html).toContain('class="lx-widget-caption"')
+    expect(html).toContain('class="katex"')
+  })
+
+  it('drops raw HTML and reports unknown directives', () => {
+    const r = compileLmd(
+      '## A\n\n<script>alert(1)</script>\n\n:::nope\nx\n:::\n\n::chart\n',
+      { locale: 'en' },
+    )
+    expect(r.steps[0].html).not.toContain('<script>alert')
+    expect(r.issues.map((i) => i.code)).toEqual([
+      'unknown-directive',
+      'unknown-directive',
+    ])
+  })
+
+  it('reports broken YAML and missing media', () => {
+    const r = compileLmd('```quiz\nid: [\n```\n\n::figure{media=4}\n', {
+      locale: 'en',
+    })
+    expect(r.issues.map((i) => i.code)).toEqual(['yaml-error', 'media-missing'])
+  })
+
+  it('renders figures from the media map and inline english', () => {
+    const html = compileInlineLmd(
+      '::figure{media=4 caption="a $x$"}\n\nsee :en[Span]',
+      {
+        locale: 'fa',
+        media: { '4': { url: '/m/4.png', altFa: 'شکل' } },
+      },
+    )
+    expect(html).toContain('<img src="/m/4.png" alt="شکل"')
+    expect(html).toContain('<bdi lang="en" dir="ltr">Span</bdi>')
+    expect(html).toContain('class="katex"')
+  })
+})

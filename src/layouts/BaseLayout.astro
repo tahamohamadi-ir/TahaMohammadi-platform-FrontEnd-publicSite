@@ -69,26 +69,12 @@ const {
             type="font/woff2"
             crossorigin
           />
-          <link
-            rel="preload"
-            href="/fonts/newsreader/Newsreader-Variable-latin.woff2"
-            as="font"
-            type="font/woff2"
-            crossorigin
-          />
         </>
       ) : (
         <>
           <link
             rel="preload"
             href="/fonts/vazirmatn/Vazirmatn-Variable-arabic.woff2"
-            as="font"
-            type="font/woff2"
-            crossorigin
-          />
-          <link
-            rel="preload"
-            href="/fonts/estedad/Estedad-Variable-arabic.woff2"
             as="font"
             type="font/woff2"
             crossorigin
@@ -100,7 +86,39 @@ const {
       ;(function () {
         const storageKey = 'tm-theme'
         const root = document.documentElement
-        const modes = ['system', 'light', 'dark']
+        root.classList.add('js')
+        // Page loading bar: shown until the window has loaded, and again as
+        // soon as an internal link starts a navigation.
+        root.classList.add('tm-loading')
+        window.addEventListener('load', () =>
+          root.classList.remove('tm-loading'),
+        )
+        window.addEventListener('pageshow', (e) => {
+          if (e.persisted) root.classList.remove('tm-loading')
+        })
+        document.addEventListener('click', (event) => {
+          const link =
+            event.target instanceof Element
+              ? event.target.closest('a[href]')
+              : null
+          if (
+            !link ||
+            event.defaultPrevented ||
+            event.button !== 0 ||
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey ||
+            link.target === '_blank' ||
+            link.hasAttribute('download')
+          )
+            return
+          const url = new URL(link.href, location.href)
+          if (url.origin !== location.origin) return
+          if (url.pathname === location.pathname && url.hash) return
+          root.classList.add('tm-loading')
+        })
+        const modes = ['dark', 'light', 'system']
 
         /**
          * Stable theme interface: `tm-themechange` is dispatched once after
@@ -182,46 +200,12 @@ const {
   </head>
   <body
     class:list={[
-      'min-h-screen bg-canvas text-ink antialiased',
+      'min-h-screen bg-bg text-text antialiased',
       gateway && 'gateway-body',
       !gateway && 'site-body',
     ]}
   >
+    <div class="tm-loadbar" aria-hidden="true"></div>
     <slot />
-
-    <script>
-      const finePointer = window.matchMedia('(pointer: fine)')
-      const reducedMotion = window.matchMedia(
-        '(prefers-reduced-motion: reduce)',
-      )
-      if (!reducedMotion.matches && finePointer.matches) {
-        let frame = 0
-        let active: HTMLElement | null = null
-        document.addEventListener(
-          'pointermove',
-          (event) => {
-            const target = (event.target as Element | null)?.closest?.(
-              '[data-glow-card]',
-            )
-            if (!(target instanceof HTMLElement)) return
-            active = target
-            if (frame) cancelAnimationFrame(frame)
-            frame = requestAnimationFrame(() => {
-              if (!active) return
-              const rect = active.getBoundingClientRect()
-              active.style.setProperty(
-                '--glow-x',
-                `${event.clientX - rect.left}px`,
-              )
-              active.style.setProperty(
-                '--glow-y',
-                `${event.clientY - rect.top}px`,
-              )
-            })
-          },
-          { passive: true },
-        )
-      }
-    </script>
   </body>
 </html>

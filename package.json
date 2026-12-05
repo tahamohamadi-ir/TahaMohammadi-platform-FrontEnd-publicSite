@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && npm run build:widgets",
     "preview": "astro preview",
     "astro": "astro",
     "lint": "eslint .",
@@ -17,6 +17,7 @@
     "generate:api-types": "node scripts/generate-api-types.mjs",
     "validate:design": "node scripts/validate-design-authority.mjs",
     "validate:seo": "node scripts/validate-seo.mjs",
+    "check:budget": "node scripts/check-budget.mjs",
     "test:foundation": "playwright test --grep @foundation",
     "test:visual": "playwright test --grep @visual",
     "test:a11y": "playwright test --grep @a11y",
@@ -27,13 +28,29 @@
     "report:signoff-hashes": "node scripts/extract-visual-signoff-hashes.mjs",
     "extract:visual-hashes": "node scripts/extract-visual-signoff-hashes.mjs",
     "review:visual": "node scripts/review-visual.mjs",
-    "build:atlas": "set \"DESIGN_ATLAS=1\"&& astro build"
+    "build:atlas": "set \"DESIGN_ATLAS=1\"&& astro build",
+    "snapshot:refresh": "node scripts/refresh-content-snapshot.mjs",
+    "vendor:katex": "node scripts/vendor-katex.mjs",
+    "contracts:widgets": "node scripts/contracts-widgets.mjs",
+    "build:widgets": "vite build -c vite.widgets.config.ts && vite build -c vite.widgets.config.ts --mode lmd && node scripts/widgets-index.mjs",
+    "contracts:copy": "node scripts/export-learning-copy.mjs",
+    "test:learning": "playwright test -c playwright.learning.config.ts"
   },
   "dependencies": {
     "astro": "^7.2.9",
     "gsap": "^3.15.0",
+    "katex": "^0.19.1",
     "lucide-astro": "^0.556.0",
-    "three": "^0.173.0"
+    "rehype-katex": "^7.0.1",
+    "rehype-stringify": "^10.0.1",
+    "remark-directive": "^4.0.0",
+    "remark-gfm": "^4.0.1",
+    "remark-math": "^6.0.0",
+    "remark-parse": "^11.0.0",
+    "remark-rehype": "^11.1.2",
+    "three": "^0.173.0",
+    "unified": "^11.0.5",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@astrojs/sitemap": "^3.7.4",

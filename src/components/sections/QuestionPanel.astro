@@ -1,0 +1,39 @@
+---
+import { cleanViews, panelMarkup, type PanelLabels } from '../../lib/visual/q2v'
+import { str } from '../../lib/pages-content'
+
+interface Props {
+  settings: Record<string, unknown>
+}
+const { settings } = Astro.props
+const views = cleanViews(settings.views)
+const labels: PanelLabels = {
+  checked: str(settings.panelChecked),
+  note: str(settings.panelNote),
+  reachable: str(settings.labelReachable),
+  blocked: str(settings.labelBlocked),
+  outOfReach: str(settings.labelOutOfReach),
+  live: str(settings.labelLive),
+  noData: str(settings.labelNoData),
+  flagged: str(settings.labelFlagged),
+}
+---
+
+{
+  views.length > 0 && (
+    <div
+      class="q2v"
+      data-q2v
+      data-views={JSON.stringify(views)}
+      data-labels={JSON.stringify(labels)}
+      set:html={panelMarkup(views, labels, 0)}
+    />
+  )
+}
+
+<script>
+  import { initQuestionPanel } from '../../scripts/q2v'
+  document
+    .querySelectorAll<HTMLElement>('[data-q2v]')
+    .forEach((root) => initQuestionPanel(root))
+</script>

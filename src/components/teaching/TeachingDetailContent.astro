@@ -20,6 +20,8 @@ import {
   formatLicense,
 } from '../../lib/catalog-labels'
 import { localePath, type Locale } from '../../lib/navigation'
+import CourseHome from '../learning/CourseHome.astro'
+import type { CourseDetailOut } from '../../lib/teaching-content'
 
 interface Props {
   locale: Locale
@@ -43,6 +45,10 @@ const teachingHref = localePath(locale, 'education')
         actionHref={teachingHref}
       />
     </div>
+  ) : model.kind === 'course' &&
+    ((model.record as CourseDetailOut).course_kind === 'study' ||
+      (model.record as CourseDetailOut).chapters?.length) ? (
+    <CourseHome locale={locale} course={model.record as CourseDetailOut} />
   ) : model.kind === 'talk' ? (
     <LongFormDetailTemplate class="teaching-page teaching-page--detail">
       <SectionLead
