@@ -1,0 +1,17 @@
+[
+  {
+    "locale": "en",
+    "slug": "about",
+    "title": "About",
+    "seoTitle": "About",
+    "seoDescription": "Software engineer and applied AI researcher focused on local LLM systems, Persian NLP-to-SQL, backend platforms, and human-centered analytical interfaces. I combine engineering, research, and design to build privacy-aware systems that translate complex data into understandable and actionable experiences.",
+    "shortBio": "Software engineer and applied AI researcher focused on local LLM systems, Persian NLP-to-SQL, backend platforms, and human-centered analytical interfaces. I combine engineering, research, and design to build privacy-aware systems that translate complex data into understandable and actionable experiences.",
+    "longBio": "Taha Mohammadi is a software engineer, applied AI researcher, and human-centered data-product designer. His work connects enterprise backend engineering with local language models, natural-language interfaces, data storytelling, and decision-support systems. He has contributed to software and analytics initiatives in telecommunications, electronic payments, education, and public administration, while developing a research agenda around reliable Persian NLP-to-SQL, edge AI, explainable analytical interfaces, and privacy-preserving healthcare systems. His multidisciplinary background in visual communication and interior architecture informs a distinctive approach that treats software not only as infrastructure, but also as an interface between complex data, human cognition, and accountable action.",
+    "availability": "Open to PhD opportunities, research collaboration, and professional opportunities.",
+    "publishedAt": "2026-08-16T11:59:33.020366+00:00",
+    "availableLocales": [
+      "en",
+      "fa"
+    ]
+  }
+]

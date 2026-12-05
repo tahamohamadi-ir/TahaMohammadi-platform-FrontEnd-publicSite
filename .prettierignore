@@ -10,3 +10,6 @@ contracts/design-authority
 tests/fixtures/contracts
 tests/fixtures/atlas
 src/generated
+content-snapshot/
+src/styles/vendor/
+public/katex/

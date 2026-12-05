@@ -80,6 +80,22 @@ describe('PUBLIC-050/PS-10 font subsets', () => {
     }
   })
 
+  it('references only font files within the 45 KB per-response budget', () => {
+    // Phase 0 (2026-11-09): on throttled networks every response above
+    // ~58 KB stalled, so no @font-face may point at a larger binary — the
+    // full unsubset files are no longer declared.
+    const css = readFileSync(
+      path.join(repositoryRoot, 'src', 'styles', 'fonts.css'),
+      'utf8',
+    )
+    const urls = [...css.matchAll(/url\('([^']+)'\)/g)].map((m) => m[1]!)
+    expect(urls.length).toBeGreaterThan(0)
+    for (const url of urls) {
+      const bytes = statSync(publicPath(url)).size
+      expect(bytes, `${url} is ${bytes} bytes`).toBeLessThanOrEqual(45 * 1024)
+    }
+  })
+
   it('preloads the subset files per locale in BaseLayout.astro', () => {
     const layout = readFileSync(
       path.join(repositoryRoot, 'src', 'layouts', 'BaseLayout.astro'),

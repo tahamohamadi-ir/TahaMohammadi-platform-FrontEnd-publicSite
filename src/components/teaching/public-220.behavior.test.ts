@@ -81,7 +81,7 @@ describe('PUBLIC-220 teaching pages', () => {
     })
     expect(html).toContain('Intro to AI')
     expect(html).toContain('AI Summit Keynote')
-    expect(html).toMatch(/href="\/en\/teaching\/intro-ai\/"/)
+    expect(html).toMatch(/href="\/en\/education\/intro-ai\/"/)
     expect(html).toMatch(/href="\/en\/teaching\/ai-summit-keynote\/"/)
   })
 

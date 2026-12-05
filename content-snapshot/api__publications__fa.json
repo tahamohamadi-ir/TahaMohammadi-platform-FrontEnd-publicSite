@@ -1,0 +1,50 @@
+{
+  "items": [
+    {
+      "locale": "fa",
+      "slug": "dashboard-design-data-storytelling",
+      "title": "راهنمای طراحی داشبوردهای اطلاعاتی با استفاده از روش‌شناسی روایت‌گری داده",
+      "authors": "Mohammadi, T.",
+      "venue": "دست‌نوشتهٔ کتاب فارسی، در حدود 330 صفحه و 12 فصل؛ بازبینی ویراستاری دوم برای آماده‌سازی انتشار در دست انجام است",
+      "date": null,
+      "doi": "",
+      "license": "cc-by-nc-4",
+      "publication_type": "other",
+      "academic_stage": "other",
+      "access_state": "public",
+      "published_at": "2026-08-16T11:59:33.020Z",
+      "updated_at": "2026-08-17T11:59:33.183Z"
+    },
+    {
+      "locale": "fa",
+      "slug": "visual-discourse-presidential-elections",
+      "title": "تحلیلی تطبیقی از گفتمان‌های بصری اصلاح‌طلبان و اصول‌گرایان در انتخابات ریاست‌جمهوری (1997–2017)",
+      "authors": "Mohammadi, T., & Emamifar, S. N.",
+      "venue": "دست‌نوشته در مرحلهٔ بازبینی نهایی",
+      "date": null,
+      "doi": "",
+      "license": "cc-by-nc-4",
+      "publication_type": "other",
+      "academic_stage": "other",
+      "access_state": "public",
+      "published_at": "2026-08-16T11:59:33.020Z",
+      "updated_at": "2026-08-17T11:59:33.178Z"
+    },
+    {
+      "locale": "fa",
+      "slug": "vtd-edge-persian-nlp-to-sql",
+      "title": "VTD-Edge: NLP-to-SQL فارسیِ قابل‌اعتماد و حافظ حریم خصوصی روی دستگاه‌های با منابع محدود",
+      "authors": "Mohammadi, T.",
+      "venue": "دست‌نوشتهٔ فنی در دست تهیه",
+      "date": null,
+      "doi": "",
+      "license": "cc-by-nc-4",
+      "publication_type": "other",
+      "academic_stage": "other",
+      "access_state": "public",
+      "published_at": "2026-08-16T11:59:33.020Z",
+      "updated_at": "2026-08-17T11:59:33.194Z"
+    }
+  ],
+  "count": 3
+}

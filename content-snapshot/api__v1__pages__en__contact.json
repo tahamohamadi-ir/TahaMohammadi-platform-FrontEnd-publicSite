@@ -1,0 +1,27 @@
+{
+  "slug": "contact",
+  "locale": "en",
+  "title": "Contact",
+  "updatedAt": "2026-11-14T00:00:00+00:00",
+  "meta": {
+    "seoTitle": "",
+    "seoDescription": "",
+    "socialImage": null
+  },
+  "sections": [
+    {
+      "type": "page_hero",
+      "settings": {
+        "variant": "compact",
+        "title": "Get in touch",
+        "lead": "Open to funded PhD and research opportunities for 2027."
+      }
+    },
+    {
+      "type": "contact_links",
+      "settings": {
+        "heading": "Ways to reach me"
+      }
+    }
+  ]
+}

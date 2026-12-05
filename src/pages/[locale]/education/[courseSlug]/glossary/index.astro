@@ -1,0 +1,67 @@
+---
+import { learningCopy } from '../../../../../lib/learning/learning-copy'
+/** Course glossary (Learning v2 P5-05): the target of `:term[...]` links. */
+import SiteLayout from '../../../../../layouts/SiteLayout.astro'
+import { localeStaticPaths, type Locale } from '../../../../../lib/locale-paths'
+import { brandedTitle, localePath } from '../../../../../lib/navigation'
+import {
+  courseGlossary,
+  courseInOtherLocale,
+  listLearningCourses,
+} from '../../../../../lib/learning/course-lessons'
+import { compileInlineLmd } from '../../../../../lib/learning/lmd'
+import { getCourseDetail } from '../../../../../lib/teaching-content'
+import '../../../../../styles/vendor/katex.css'
+import '../../../../../styles/learning.css'
+
+export async function getStaticPaths() {
+  return localeStaticPaths(async (locale) =>
+    (await listLearningCourses(locale)).map((c) => ({ courseSlug: c.slug })),
+  )
+}
+
+const locale = Astro.params.locale as Locale
+const courseSlug = Astro.params.courseSlug ?? ''
+const course = await getCourseDetail(locale, courseSlug)
+if (!course) return new Response(null, { status: 404, statusText: 'Not Found' })
+
+const t = await learningCopy(locale)
+const terms = courseGlossary(course).sort((a, b) =>
+  a.term.localeCompare(b.term, locale),
+)
+const courseHref = `${localePath(locale, 'education')}${course.slug}/`
+---
+
+<SiteLayout
+  title={brandedTitle(locale, `${t.glossary} · ${course.title}`)}
+  locale={locale}
+  pathSegment={`education/${course.slug}/glossary`}
+  alternateAvailable={await courseInOtherLocale(locale, course.slug)}
+  robots={terms.length ? undefined : 'noindex'}
+>
+  <div class="lx-wrap lx-glossary">
+    <nav class="lx-crumbs" aria-label="breadcrumb">
+      <a href={localePath(locale, 'education')}>
+        {locale === 'fa' ? 'آموزش' : 'Education'}
+      </a>
+      <span class="sep">/</span>
+      <a href={courseHref}>{course.title}</a>
+    </nav>
+    <h1 class="lx-course__title">{t.glossary}</h1>
+    <p class="lx-course__desc">
+      {terms.length ? t.glossaryIntro : t.glossaryEmpty}
+    </p>
+    {
+      terms.length ? (
+        <dl class="lx-glossary__list">
+          {terms.map((g) => (
+            <div class="lx-glossary__item" id={g.slug}>
+              <dt>{g.term}</dt>
+              <dd set:html={compileInlineLmd(g.definition ?? '', { locale })} />
+            </div>
+          ))}
+        </dl>
+      ) : null
+    }
+  </div>
+</SiteLayout>

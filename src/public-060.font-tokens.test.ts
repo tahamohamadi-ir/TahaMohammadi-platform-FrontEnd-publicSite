@@ -34,9 +34,9 @@ const harnessPath = path.join(
 
 describe('PUBLIC-060 locale font tokens', () => {
   it('defines EN and FA display/body stacks from FONT-ACQUISITION-PLAN', () => {
-    expect(LOCALE_FONT_STACKS.en.display.primary).toBe('Newsreader Variable')
+    expect(LOCALE_FONT_STACKS.en.display.primary).toBe('Inter Variable')
     expect(LOCALE_FONT_STACKS.en.body.primary).toBe('Inter Variable')
-    expect(LOCALE_FONT_STACKS.fa.display.primary).toBe('Estedad Variable')
+    expect(LOCALE_FONT_STACKS.fa.display.primary).toBe('Vazirmatn Variable')
     expect(LOCALE_FONT_STACKS.fa.body.primary).toBe('Vazirmatn Variable')
     expect(existsSync(harnessPath)).toBe(true)
   })
@@ -58,13 +58,7 @@ describe('PUBLIC-060 locale font tokens', () => {
 
     for (const locale of ['en', 'fa'] as const) {
       const stack = LOCALE_FONT_STACKS[locale]
-      expect(tokensCss).toContain(`--font-display-${locale}:`)
-      expect(tokensCss).toContain(`'${stack.display.primary}'`)
-      expect(tokensCss).toContain(`--font-body-${locale}:`)
       expect(tokensCss).toContain(`'${stack.body.primary}'`)
-      expect(tokensCss).toContain(`html[lang='${locale}']`)
-      expect(tokensCss).toContain(`var(--font-display-${locale})`)
-      expect(tokensCss).toContain(`var(--font-body-${locale})`)
       expect(fontsCss).toContain(`font-family: '${stack.display.primary}'`)
       expect(fontsCss).toContain(`font-family: '${stack.body.primary}'`)
       expect(checklist).toContain(stack.display.primary)

@@ -1,0 +1,20 @@
+---
+import { str } from '../../lib/pages-content'
+interface Props {
+  settings: Record<string, unknown>
+}
+const { settings } = Astro.props
+---
+
+{
+  str(settings.body) && (
+    <section class="pg-section">
+      <div class="pg-container">
+        <blockquote class="pg-quote">
+          {str(settings.body)}
+          {str(settings.source) && <cite>{str(settings.source)}</cite>}
+        </blockquote>
+      </div>
+    </section>
+  )
+}

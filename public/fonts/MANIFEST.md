@@ -22,11 +22,22 @@ Variation axes preserved (`wght` everywhere; `opsz` on Inter/Newsreader). Full b
 Coverage proofs: `tests/fixtures/fonts/subset-coverage.json` (per-file cmap probes, enforced by `src/public-050.font-subsets.test.ts`).
 Preloads: EN latin pair (231 KB vs 554 KB full); FA arabic pair (100 KB vs 234 KB full). U+200E/U+200F are absent from the upstream Inter binary too (default-ignorable controls: no tofu).
 
-| Family (script)      | File                                         | Size (full)         | SHA-256                                                            |
-| -------------------- | -------------------------------------------- | ------------------- | ------------------------------------------------------------------ |
-| Inter Variable latin | `inter/InterVariable-latin.woff2`            | 97.4 KB (344.0 KB)  | `13f685d4b9cf5384a2b01a5692fed6e537ba5a80b0ad968aa93d0efe176a8df5` |
-| Newsreader latin     | `newsreader/Newsreader-Variable-latin.woff2` | 133.6 KB (209.8 KB) | `9c8b500fc31dcd61005dc78bfc09428f68f915edef4233f059a8a41dd0ed89b2` |
-| Vazirmatn latin      | `vazirmatn/Vazirmatn-Variable-latin.woff2`   | 43.4 KB (108.5 KB)  | `779d9ba754ac7f46dcc25c337ec97d53ed13c7de995cc27d548fab477f7ec2a7` |
-| Vazirmatn arabic     | `vazirmatn/Vazirmatn-Variable-arabic.woff2`  | 43.3 KB (108.5 KB)  | `c0601f44e37bcc1a78f59488edde078c78ea0f2313b504cf38ba07ff6546eb09` |
-| Estedad latin        | `estedad/Estedad-Variable-latin.woff2`       | 39.0 KB (125.3 KB)  | `529c91a2d078b35f40ee47141a6fac5549fdf5760196f85d23328dcdb82383c6` |
-| Estedad arabic       | `estedad/Estedad-Variable-arabic.woff2`      | 56.4 KB (125.3 KB)  | `9862262e5fbb6535c1493964b726e83c68956b8a030d5396978d3362d7c4a68c` |
+| Family (script)      | File                                         | Size (full)        | SHA-256                                                            |
+| -------------------- | -------------------------------------------- | ------------------ | ------------------------------------------------------------------ |
+| Inter Variable latin | `inter/InterVariable-latin.woff2`            | 35.4 KB (344.0 KB) | `06a28c89ecac6312b7524d1b1781eaf9df58fa509631b8a5ed3a6849268594bf` |
+| Newsreader latin     | `newsreader/Newsreader-Variable-latin.woff2` | 38.9 KB (209.8 KB) | `598c8dab32149372e252be6f0696b4b4c8b12d8521136943a09020ccc2410f63` |
+| Vazirmatn latin      | `vazirmatn/Vazirmatn-Variable-latin.woff2`   | 43.4 KB (108.5 KB) | `779d9ba754ac7f46dcc25c337ec97d53ed13c7de995cc27d548fab477f7ec2a7` |
+| Vazirmatn arabic     | `vazirmatn/Vazirmatn-Variable-arabic.woff2`  | 43.3 KB (108.5 KB) | `c0601f44e37bcc1a78f59488edde078c78ea0f2313b504cf38ba07ff6546eb09` |
+| Estedad latin        | `estedad/Estedad-Variable-latin.woff2`       | 39.0 KB (125.3 KB) | `529c91a2d078b35f40ee47141a6fac5549fdf5760196f85d23328dcdb82383c6` |
+| Estedad arabic       | `estedad/Estedad-Variable-arabic.woff2`      | 42.1 KB (125.3 KB) | `4282596ec6f37cd19f94136b18c3f78a524ff13f41d040da71973dd749f97efd` |
+
+## Phase 0 resilience instances (2026-11-09)
+
+Measured from Iran without a proxy, responses above ~58 KB stalled and never completed, so every declared face must be <= 45 KB.
+`scripts/subset-fonts-core.py` (fonttools 4.64.0, deterministic: upstream `head.modified` kept) subsets the full upstream binary with the same unicode ranges, then instances the variation axes. Re-running it with the arguments below reproduces the SHA-256 values above:
+
+- Inter latin: `wght` 400-700, `opsz` pinned at 14; layout features limited to `calt,ccmp,clig,curs,dist,kern,liga,locl,mark,mkmk,rlig,rclt,case,tnum,lnum,frac,sups,numr,dnom`.
+- Newsreader latin: `wght` 400-700, `opsz` pinned at 24; same feature list.
+- Estedad arabic: `wght` 400-800; all layout features.
+
+The full binaries stay in the repository but are no longer declared in `src/styles/fonts.css`; characters outside a subset use the system fallback stack.

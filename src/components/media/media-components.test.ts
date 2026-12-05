@@ -63,7 +63,10 @@ function expectResponsivePicture(
 
   expect(img).toMatch(/\bsrc="\/_image\?/)
   expect(img).toMatch(/\bsrcset="/)
-  expect(img).toMatch(/f=png/)
+  // Fallback <img> is WebP: PNG fallbacks reached 1.6 MB and stall on
+  // throttled networks (Phase 0 budget: no single response > 45 KB).
+  expect(img).toMatch(/f=webp/)
+  expect(img).not.toMatch(/f=png/)
   for (const width of widths) {
     expect(img).toMatch(new RegExp(`\\b${width}w\\b`))
   }

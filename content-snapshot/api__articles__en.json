@@ -1,0 +1,31 @@
+{
+  "items": [
+    {
+      "locale": "en",
+      "slug": "pars-sql-vtd-edge-overview",
+      "title": "PARS-SQL / VTD-Edge: Privacy-First Persian NLP-to-SQL",
+      "excerpt": "Why local, privacy-first Persian Text-to-SQL matters for mental-health and lifestyle analytics — and how PARS-SQL / VTD-Edge approaches robustness, safety, and edge deployment.",
+      "license": "cc-by-nc-4",
+      "reading_time_minutes": 1,
+      "published_at": "2026-08-16T13:18:19.026Z",
+      "updated_at": "2026-08-17T13:18:19.118Z",
+      "topic_tags": [],
+      "series": [],
+      "featured_image": null
+    },
+    {
+      "locale": "en",
+      "slug": "story-driven-dashboard-design-intro",
+      "title": "Story-Driven Dashboard Design: From KPI Panels to Narrative Decisions",
+      "excerpt": "A design-science framework for transforming static KPI panels into narrative decision-support systems — applied in national public-administration dashboard programmes.",
+      "license": "cc-by-nc-4",
+      "reading_time_minutes": 1,
+      "published_at": "2026-08-16T13:18:19.026Z",
+      "updated_at": "2026-08-17T13:18:19.134Z",
+      "topic_tags": [],
+      "series": [],
+      "featured_image": null
+    }
+  ],
+  "count": 2
+}

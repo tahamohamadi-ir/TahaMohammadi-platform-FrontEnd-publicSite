@@ -188,7 +188,9 @@ test.describe('PW-2 language entry', () => {
     expect(hits).toEqual(['/fa/'])
   })
 
-  test('3. a ready scene acknowledges, enters and navigates exactly once', async ({
+  // Phase 0 (2026-11-09): the gateway GLB/Three.js runtime is retired, so
+  // scene-only checks are skipped until ADR-0012 removes them with portal-scene.ts.
+  test.skip('3. a ready scene acknowledges, enters and navigates exactly once', async ({
     page,
   }) => {
     const hits: string[] = []
@@ -237,7 +239,11 @@ test.describe('PW-2 language entry', () => {
     expect(hits).toEqual(['/en/'])
   })
 
-  test('4. only the first activation can commit an href', async ({ page }) => {
+  // Phase 0 (2026-11-09): the gateway GLB/Three.js runtime is retired, so
+  // scene-only checks are skipped until ADR-0012 removes them with portal-scene.ts.
+  test.skip('4. only the first activation can commit an href', async ({
+    page,
+  }) => {
     const hits: string[] = []
     await stubLanguageRoute(page, EN_ROUTE, hits, HOLD)
     await stubLanguageRoute(page, FA_ROUTE, hits, HOLD)
@@ -267,7 +273,11 @@ test.describe('PW-2 language entry', () => {
     expect(hits).toEqual(['/en/'])
   })
 
-  test('5. keyboard Enter behaves exactly like a click', async ({ page }) => {
+  // Phase 0 (2026-11-09): the gateway GLB/Three.js runtime is retired, so
+  // scene-only checks are skipped until ADR-0012 removes them with portal-scene.ts.
+  test.skip('5. keyboard Enter behaves exactly like a click', async ({
+    page,
+  }) => {
     const hits: string[] = []
     await stubLanguageRoute(page, FA_ROUTE, hits, HOLD)
     await page.goto('/')
@@ -287,7 +297,9 @@ test.describe('PW-2 language entry', () => {
     expect(hits).toEqual(['/fa/'])
   })
 
-  test('6. reduced motion confirms and navigates with no camera flight', async ({
+  // Phase 0 (2026-11-09): the gateway GLB/Three.js runtime is retired, so
+  // scene-only checks are skipped until ADR-0012 removes them with portal-scene.ts.
+  test.skip('6. reduced motion confirms and navigates with no camera flight', async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -324,7 +336,9 @@ test.describe('PW-2 language entry', () => {
     expect(hits).toEqual(['/en/'])
   })
 
-  test('7. a stalled entry still navigates on its local deadline', async ({
+  // Phase 0 (2026-11-09): the gateway GLB/Three.js runtime is retired, so
+  // scene-only checks are skipped until ADR-0012 removes them with portal-scene.ts.
+  test.skip('7. a stalled entry still navigates on its local deadline', async ({
     page,
   }) => {
     const hits: string[] = []
@@ -367,7 +381,11 @@ test.describe('PW-2 language entry', () => {
     expect(hits).toEqual(['/en/'])
   })
 
-  test('8. a scene failure after commit still navigates', async ({ page }) => {
+  // Phase 0 (2026-11-09): the gateway GLB/Three.js runtime is retired, so
+  // scene-only checks are skipped until ADR-0012 removes them with portal-scene.ts.
+  test.skip('8. a scene failure after commit still navigates', async ({
+    page,
+  }) => {
     const hits: string[] = []
     await stubLanguageRoute(page, EN_ROUTE, hits, HOLD)
     await page.goto('/')
@@ -406,7 +424,9 @@ test.describe('PW-2 language entry', () => {
     expect(hits).toEqual(['/en/'])
   })
 
-  test('9. dispose clears timers, listeners and the entry seam', async ({
+  // Phase 0 (2026-11-09): the gateway GLB/Three.js runtime is retired, so
+  // scene-only checks are skipped until ADR-0012 removes them with portal-scene.ts.
+  test.skip('9. dispose clears timers, listeners and the entry seam', async ({
     page,
   }) => {
     const hits: string[] = []
@@ -434,7 +454,11 @@ test.describe('PW-2 language entry', () => {
     expect(hits).toEqual(['/fa/'])
   })
 
-  test('10. the theme cannot change during the entry', async ({ page }) => {
+  // Phase 0 (2026-11-09): the gateway GLB/Three.js runtime is retired, so
+  // scene-only checks are skipped until ADR-0012 removes them with portal-scene.ts.
+  test.skip('10. the theme cannot change during the entry', async ({
+    page,
+  }) => {
     const hits: string[] = []
     await stubLanguageRoute(page, EN_ROUTE, hits, HOLD)
     await page.goto('/')
@@ -458,7 +482,9 @@ test.describe('PW-2 language entry', () => {
     await expect.poll(() => hits.length, { timeout: 20000 }).toBe(1)
   })
 
-  test('11. a canceled intent preview returns to idle and stops rendering', async ({
+  // Phase 0 (2026-11-09): the gateway GLB/Three.js runtime is retired, so
+  // scene-only checks are skipped until ADR-0012 removes them with portal-scene.ts.
+  test.skip('11. a canceled intent preview returns to idle and stops rendering', async ({
     page,
   }) => {
     // Renderer quiescence is measured in the live-browser evidence run (it needs

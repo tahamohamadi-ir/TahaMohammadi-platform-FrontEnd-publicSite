@@ -392,6 +392,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/learning/game/{locale}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Learning game rules, levels and enabled badges for a locale (Learning v2 B4-01) */
+        get: operations["apps_api_api_get_learning_game"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learning/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Store learning progress behind a new random code (Learning v2 P6-06) */
+        post: operations["apps_api_public_learning_sync_create_sync"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learning/sync/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read synced learning progress (Learning v2 P6-06) */
+        get: operations["apps_api_public_learning_sync_read_sync"];
+        /** Replace synced learning progress if rev matches (Learning v2 P6-06) */
+        put: operations["apps_api_public_learning_sync_write_sync"];
+        post?: never;
+        /** Delete synced learning progress (Learning v2 P6-06) */
+        delete: operations["apps_api_public_learning_sync_delete_sync"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/profiles/{locale}": {
         parameters: {
             query?: never;
@@ -872,6 +925,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pages/{locale}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Published pages of a locale
+         * @description Fail-closed: 404 for an unknown locale; drafts never appear.
+         */
+        get: operations["apps_api_api_list_pages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pages/{locale}/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One published page as ordered sections
+         * @description Fail-closed: 404 unless the page exists, matches the locale and is published.
+         */
+        get: operations["apps_api_api_get_page"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/records/{locale}/resolve": {
         parameters: {
             query?: never;
@@ -1145,6 +1238,45 @@ export interface components {
             trade_offs: string;
         };
         /**
+         * ChapterOut
+         * @description Course chapter with its published lessons (Learning plan B-L03).
+         */
+        ChapterOut: {
+            /** Lessons */
+            lessons?: components["schemas"]["LessonCardOut"][];
+            /**
+             * Position
+             * @default 0
+             */
+            position: number;
+            /** Slug */
+            slug: string;
+            /**
+             * Source Ref
+             * @default
+             */
+            source_ref: string;
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
+            /** Title */
+            title: string;
+        };
+        /** ChapterRefOut */
+        ChapterRefOut: {
+            /**
+             * Position
+             * @default 0
+             */
+            position: number;
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+        };
+        /**
          * CollaboratorOut
          * @description Approved collaborator credit only.
          */
@@ -1226,8 +1358,20 @@ export interface components {
             availability: string;
             /** Body */
             body: string;
+            /**
+             * Chapter Count
+             * @default 0
+             */
+            chapter_count: number;
+            /** Chapters */
+            chapters?: components["schemas"]["ChapterOut"][];
             /** Course Format */
             course_format: string;
+            /**
+             * Course Kind
+             * @default teaching
+             */
+            course_kind: string;
             /** Course Language */
             course_language: string;
             /** Cover */
@@ -1236,8 +1380,20 @@ export interface components {
             } | null;
             /** Description */
             description: string;
+            /** Glossary */
+            glossary?: components["schemas"]["GlossaryTermOut"][];
+            /**
+             * Institution
+             * @default
+             */
+            institution: string;
             /** Last Updated */
             last_updated: string | null;
+            /**
+             * Lesson Count
+             * @default 0
+             */
+            lesson_count: number;
             /** Level */
             level: string;
             /** License */
@@ -1255,7 +1411,27 @@ export interface components {
             seo?: components["schemas"]["PublicSeoOut"] | null;
             /** Slug */
             slug: string;
+            /**
+             * Source Authors
+             * @default
+             */
+            source_authors: string;
+            /**
+             * Source Edition
+             * @default
+             */
+            source_edition: string;
+            /**
+             * Source Title
+             * @default
+             */
+            source_title: string;
             story?: components["schemas"]["StoryDocumentOut"] | null;
+            /**
+             * Term
+             * @default
+             */
+            term: string;
             /** Title */
             title: string;
             /** Updated At */
@@ -1265,14 +1441,34 @@ export interface components {
         CourseListOut: {
             /** Availability */
             availability: string;
+            /**
+             * Chapter Count
+             * @default 0
+             */
+            chapter_count: number;
             /** Course Format */
             course_format: string;
+            /**
+             * Course Kind
+             * @default teaching
+             */
+            course_kind: string;
             /** Course Language */
             course_language: string;
             /** Description */
             description: string;
+            /**
+             * Institution
+             * @default
+             */
+            institution: string;
             /** Last Updated */
             last_updated: string | null;
+            /**
+             * Lesson Count
+             * @default 0
+             */
+            lesson_count: number;
             /** Level */
             level: string;
             /** License */
@@ -1283,6 +1479,26 @@ export interface components {
             published_at: string | null;
             /** Slug */
             slug: string;
+            /**
+             * Source Authors
+             * @default
+             */
+            source_authors: string;
+            /**
+             * Source Edition
+             * @default
+             */
+            source_edition: string;
+            /**
+             * Source Title
+             * @default
+             */
+            source_title: string;
+            /**
+             * Term
+             * @default
+             */
+            term: string;
             /** Title */
             title: string;
             /** Updated At */
@@ -1541,6 +1757,44 @@ export interface components {
             /** Url */
             url: string;
         };
+        /** GameBadgeOut */
+        GameBadgeOut: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Icon
+             * @default star
+             */
+            icon: string;
+            /** Rule */
+            rule?: {
+                [key: string]: unknown;
+            };
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+        };
+        /** GlossaryTermOut */
+        GlossaryTermOut: {
+            /**
+             * Definition
+             * @default
+             */
+            definition: string;
+            /** Slug */
+            slug: string;
+            /** Term */
+            term: string;
+            /**
+             * Term Alt
+             * @default
+             */
+            term_alt: string;
+        };
         /**
          * GraphEdgePublicOut
          * @description Public edge - camelCase mapping of GraphEdge (blank explanation omitted).
@@ -1694,15 +1948,49 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** LearningGameOut */
+        LearningGameOut: {
+            /** Badges */
+            badges?: components["schemas"]["GameBadgeOut"][];
+            /** Celebrations */
+            celebrations?: {
+                [key: string]: string;
+            };
+            /**
+             * Level Step
+             * @default 100
+             */
+            level_step: number;
+            /** Levels */
+            levels?: string[];
+            /** Locale */
+            locale: string;
+            /** Rules */
+            rules?: {
+                [key: string]: number;
+            };
+        };
         /**
          * LessonCardOut
          * @description Public lesson card projection for course lesson list (§I05).
          */
         LessonCardOut: {
+            /**
+             * Chapterslug
+             * @default
+             */
+            chapterSlug: string;
             /** Courseslug */
             courseSlug: string;
+            /**
+             * Lessonkind
+             * @default lesson
+             */
+            lessonKind: string;
             /** Locale */
             locale: string;
+            /** Minutes */
+            minutes?: number | null;
             /** Position */
             position: number;
             /** Slug */
@@ -1719,19 +2007,38 @@ export interface components {
         LessonDetailOut: {
             /** Alternates */
             alternates?: components["schemas"]["AlternateLocaleOut"][];
+            chapter?: components["schemas"]["ChapterRefOut"] | null;
+            /** Concepts */
+            concepts?: string[];
             /** Courseslug */
             courseSlug: string;
+            /**
+             * Lessonkind
+             * @default lesson
+             */
+            lessonKind: string;
             /** Locale */
             locale: string;
+            /** Minutes */
+            minutes?: number | null;
             next?: components["schemas"]["WorkRefOut"] | null;
+            /** Objectives */
+            objectives?: string[];
             /** Position */
             position: number;
             previous?: components["schemas"]["WorkRefOut"] | null;
+            /** Requires */
+            requires?: string[];
             /** Resources */
             resources?: components["schemas"]["WorkRefOut"][];
             seo?: components["schemas"]["PublicSeoOut"] | null;
             /** Slug */
             slug: string;
+            /**
+             * Sourceref
+             * @default
+             */
+            sourceRef: string;
             story?: components["schemas"]["StoryDocumentOut"] | null;
             /** Summary */
             summary: string;
@@ -1852,6 +2159,67 @@ export interface components {
             tagline: string;
             /** Updatedat */
             updatedAt: string;
+        };
+        /**
+         * PageDocumentOut
+         * @description Published page document.
+         */
+        PageDocumentOut: {
+            /** Locale */
+            locale: string;
+            meta: components["schemas"]["PageMetaOut"];
+            /** Sections */
+            sections?: components["schemas"]["PageSectionOut"][];
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Updatedat */
+            updatedAt: string;
+        };
+        /**
+         * PageListItemOut
+         * @description One published page of a locale.
+         */
+        PageListItemOut: {
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Updatedat */
+            updatedAt: string;
+        };
+        /**
+         * PageMetaOut
+         * @description Head metadata lifted from the page's ``page_meta`` block.
+         */
+        PageMetaOut: {
+            /**
+             * Seodescription
+             * @default
+             */
+            seoDescription: string;
+            /**
+             * Seotitle
+             * @default
+             */
+            seoTitle: string;
+            /** Socialimage */
+            socialImage?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
+         * PageSectionOut
+         * @description One visual section: its type and the public projection of its settings.
+         */
+        PageSectionOut: {
+            /** Settings */
+            settings?: {
+                [key: string]: unknown;
+            };
+            /** Type */
+            type: string;
         };
         /** PagedArticleListOut */
         PagedArticleListOut: {
@@ -2470,6 +2838,36 @@ export interface components {
             layout: string;
             /** Ratio */
             ratio: string;
+        };
+        /** SyncError */
+        SyncError: {
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /** Error */
+            error: string;
+        };
+        /** SyncIn */
+        SyncIn: {
+            /** Data */
+            data: {
+                [key: string]: unknown;
+            };
+            /** Rev */
+            rev?: number | null;
+        };
+        /** SyncOut */
+        SyncOut: {
+            /** Code */
+            code: string;
+            /** Data */
+            data?: {
+                [key: string]: unknown;
+            } | null;
+            /** Rev */
+            rev: number;
         };
         /** TalkDetailOut */
         TalkDetailOut: {
@@ -3144,6 +3542,309 @@ export interface operations {
             };
         };
     };
+    apps_api_api_get_learning_game: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                locale: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearningGameOut"];
+                };
+            };
+        };
+    };
+    apps_api_public_learning_sync_create_sync: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncError"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncError"];
+                };
+            };
+        };
+    };
+    apps_api_public_learning_sync_read_sync: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncError"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncError"];
+                };
+            };
+        };
+    };
+    apps_api_public_learning_sync_write_sync: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncOut"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncError"];
+                };
+            };
+        };
+    };
+    apps_api_public_learning_sync_delete_sync: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncError"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncError"];
+                };
+            };
+        };
+    };
     apps_api_api_list_profiles: {
         parameters: {
             query?: never;
@@ -3805,6 +4506,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LessonDetailOut"];
+                };
+            };
+        };
+    };
+    apps_api_api_list_pages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                locale: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageListItemOut"][];
+                };
+            };
+        };
+    };
+    apps_api_api_get_page: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                locale: string;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageDocumentOut"];
                 };
             };
         };

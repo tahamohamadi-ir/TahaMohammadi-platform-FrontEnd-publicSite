@@ -1,0 +1,84 @@
+---
+import { learningCopy } from '../../lib/learning/learning-copy'
+/**
+ * Game bar for learning pages (Learning v2 P4-06): level, XP, streak flame and
+ * the daily-goal ring. Filled by `src/learning/game.ts`; hidden without JS.
+ * Also carries the game settings (`#lx-game`) and the celebration area.
+ */
+import { localePath, type Locale } from '../../lib/navigation'
+import { loadGameConfig } from '../../lib/learning/game-config'
+import type { ChapterQuizzes } from '../../learning/game-model'
+
+interface Props {
+  locale: Locale
+  course?: string
+  chapters?: ChapterQuizzes
+  /** Render only the data and the toasts, not the bar itself. */
+  barless?: boolean
+  /** Keep badge descriptions (progress page). */
+  full?: boolean
+}
+
+const { locale, course, chapters, barless = false, full = false } = Astro.props
+const t = await learningCopy(locale)
+const config = await loadGameConfig(locale)
+const meHref = `${localePath(locale, 'education')}me/`
+const data = JSON.stringify({
+  ...config,
+  // Descriptions are shown only on the progress page.
+  badges: config.badges.map((b) =>
+    full ? b : { slug: b.slug, title: b.title, icon: b.icon, rule: b.rule },
+  ),
+  course,
+  chapters,
+  t: {
+    level: t.gameLevel,
+    xp: t.gameXp,
+    streak: t.gameStreak,
+    goal: t.gameGoal,
+  },
+}).replace(/</g, '\\u003c')
+---
+
+<script type="application/json" id="lx-game" set:html={data} />
+{
+  barless ? null : (
+    <a
+      class="lx-gamebar"
+      href={meHref}
+      data-lx-gamebar
+      hidden
+      aria-label={t.gameBar}
+    >
+      <span class="lx-gamebar__lvl">
+        <b data-g="level" />
+        <span data-g="name" />
+      </span>
+      <span class="lx-gamebar__xp" data-g="xp" dir="ltr" />
+      <span class="lx-gamebar__streak">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 22a7 7 0 0 0 7-7c0-4-3-6-4-9-1 3-3 4-4 2-1 2-6 4-6 7a7 7 0 0 0 7 7z" />
+        </svg>
+        <b data-g="streak" />
+      </span>
+      <svg class="lx-gamebar__ring" viewBox="0 0 36 36" aria-hidden="true">
+        <circle cx="18" cy="18" r="15.9" pathLength="100" />
+        <circle cx="18" cy="18" r="15.9" pathLength="100" data-g="ring" />
+      </svg>
+    </a>
+  )
+}
+<div class="lx-toasts" data-lx-toasts aria-live="polite"></div>
+
+<script>
+  import { startAccountSync } from '../../account/progress-sync'
+  import { startGame } from '../../learning/game'
+  import { startSync } from '../../learning/sync'
+  startGame()
+  // A signed-in member syncs to their own account (ADR-0012); everyone else
+  // keeps the anonymous code sync. Only one of the two ever runs on a page, so
+  // progress never lands in two places and disagrees.
+  void startAccountSync().then((tookOver) => {
+    if (!tookOver) startSync()
+  })
+</script>
