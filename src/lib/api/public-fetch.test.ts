@@ -41,6 +41,31 @@ describe('publicFetch', () => {
     )
   })
 
+  it('retries a transient course failure in a production learning build', async () => {
+    vi.stubEnv('PUBLIC_STRICT_LEARNING_BUILD', '1')
+    const fetchSpy = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('{}', { status: 429 }))
+      .mockResolvedValueOnce(new Response('{"live":true}'))
+    vi.stubGlobal('fetch', fetchSpy)
+    expect(await (await publicFetch('/api/courses/en')).json()).toEqual({
+      live: true,
+    })
+    expect(fetchSpy).toHaveBeenCalledTimes(2)
+  })
+
+  it('never retries or replaces a publication 404 in a learning build', async () => {
+    vi.stubEnv('PUBLIC_STRICT_LEARNING_BUILD', '1')
+    const fetchSpy = vi
+      .fn()
+      .mockResolvedValue(new Response('{}', { status: 404 }))
+    vi.stubGlobal('fetch', fetchSpy)
+    expect(
+      (await publicFetch('/api/v1/lessons/en/course/missing')).status,
+    ).toBe(404)
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+  })
+
   it('answers 404 in snapshot mode when the file is missing', async () => {
     vi.stubEnv('PUBLIC_CONTENT_SOURCE', 'snapshot')
     const fetchSpy = vi.fn()
