@@ -11,11 +11,11 @@ RUN npm ci
 COPY . .
 ARG PUBLIC_SITE_URL
 ARG PUBLIC_API_BASE_URL
-ENV PUBLIC_SITE_URL=$PUBLIC_SITE_URL PUBLIC_API_BASE_URL=$PUBLIC_API_BASE_URL
+ENV PUBLIC_SITE_URL=$PUBLIC_SITE_URL PUBLIC_API_BASE_URL=$PUBLIC_API_BASE_URL PUBLIC_STRICT_LEARNING_BUILD=1
 # Content lives in the CMS, so the same commit must rebuild when content
 # changed. A fresh CONTENT_BUILD_ID per deploy invalidates this layer.
 ARG CONTENT_BUILD_ID=local
-RUN echo "content build $CONTENT_BUILD_ID" && npm run build
+RUN echo "content build $CONTENT_BUILD_ID" && npm run build && node scripts/verify-production-learning.mjs
 
 FROM nginx:1.27-alpine
 COPY deploy/nginx-public.conf /etc/nginx/conf.d/default.conf
