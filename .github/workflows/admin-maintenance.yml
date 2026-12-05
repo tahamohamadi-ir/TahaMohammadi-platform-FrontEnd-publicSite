@@ -121,6 +121,8 @@ jobs:
                     "superuser" if u.is_superuser else "staff",
                     "active" if u.is_active else "inactive")
           PY
+          echo "--- the address the relay sees us as (authorize this one) ---"
+          docker exec "$CMS" python -c "from urllib.request import urlopen; print(urlopen('https://api.ipify.org', timeout=10).read().decode())"             || echo "could not reach api.ipify.org from the cms container"
           echo "--- is mail usable at all ---"
           docker exec -i "$CMS" python manage.py shell <<'PY'
           from django.conf import settings
