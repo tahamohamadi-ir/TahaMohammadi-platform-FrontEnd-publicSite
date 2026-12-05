@@ -93,6 +93,7 @@ import {
   initialState as signalState,
   normalizeSignal,
   renderSpectrumSvg,
+  renderStackSvg,
   renderTimeSvg,
   signalStatus,
   FILTERS,
@@ -101,10 +102,17 @@ import {
   initialLif,
   normalizeLif,
   rheobase,
+  renderCellSvg,
   renderFiSvg,
   renderLifSvg,
   simulate,
 } from '../../learning/widgets/lif-model'
+import {
+  noiseLeft,
+  normalizeErp,
+  renderErpSvg,
+  trials as erpTrials,
+} from '../../learning/widgets/erp-model'
 import { normalizeChart, renderChartSvg } from './chart'
 import {
   ExprError,
@@ -977,6 +985,7 @@ class Compiler {
     if (name === 'brainmap') return this.brainmap(node, raw)
     if (name === 'signal') return this.signal(node, raw)
     if (name === 'lif') return this.lif(node, raw)
+    if (name === 'erp') return this.erp(node, raw)
     if (name !== 'vectors') {
       this.issue(
         node,
@@ -1495,6 +1504,8 @@ class Compiler {
       mode: cfg.mode,
       answers: cfg.questions.map((q) => q.answer),
       tags,
+      flow: cfg.flow,
+      measure: cfg.measure,
     }
     // Explore: every region with its note, as a list; JS turns the list into
     // a panel that shows the region tapped last.
@@ -1557,6 +1568,9 @@ class Compiler {
         : '') +
       (cfg.view !== 'time'
         ? `<figure class="lx-sg__view"><figcaption>${esc(t.sgSpectrum)}</figcaption><div class="lx-sg__spec">${renderSpectrumSvg(cfg, st, a, { freq: t.sgFreq })}</div></figure>`
+        : '') +
+      (cfg.stack
+        ? `<figure class="lx-sg__view lx-sg__stackv"><figcaption>${esc(t.sgStack)}</figcaption><div class="lx-sg__stack">${renderStackSvg(cfg, st)}</div></figure>`
         : '')
     const comps =
       `<table class="lx-sg__comps"><caption>${esc(t.sgComps)}</caption>` +
@@ -1723,6 +1737,7 @@ class Compiler {
     return (
       `<lx-lif class="lx-lif" id="lx-${id}" data-loading="${esc(t.loading)}">` +
       `<script type="application/json">${JSON.stringify(cfg).replace(/</g, '\\u003c')}</script>` +
+      `<div class="lx-lif__cellwrap" dir="ltr">${renderCellSvg()}</div>` +
       `<div class="lx-lif__plane" dir="ltr">${renderLifSvg(cfg, st, run, labels)}</div>` +
       (cfg.fi
         ? `<div class="lx-lif__fiwrap" dir="ltr">${renderFiSvg(cfg, st, labels)}</div>`
@@ -1740,6 +1755,34 @@ class Compiler {
             }),
       )}</p>` +
       `</lx-lif>` +
+      this.widgetCaption(raw)
+    )
+  }
+
+  /** Learning v2 P6-07: averaging trials pulls an ERP out of the EEG. */
+  private erp(node: MdNode, raw: Record<string, unknown>): string {
+    if (!raw?.id) {
+      this.issue(node, 'widget-missing-id', 'widget needs an id')
+      return ''
+    }
+    const { cfg, errors } = normalizeErp(raw)
+    if (errors.length) {
+      errors.forEach((e) => this.issue(node, 'widget-config', e))
+      return ''
+    }
+    this.widgets.add('erp')
+    const t = this.t
+    const id = esc(cfg.id)
+    const n = cfg.start
+    return (
+      `<lx-erp class="lx-erp" id="lx-${id}" data-loading="${esc(t.loading)}">` +
+      `<script type="application/json">${JSON.stringify(cfg).replace(/</g, '\\u003c')}</script>` +
+      `<div class="lx-erp__plot" dir="ltr">${renderErpSvg(cfg, erpTrials(cfg), n, { time: t.erpTime })}</div>` +
+      `<ul class="lx-erp__key"><li class="is-avg">${esc(t.erpAvg)}</li><li class="is-true">${esc(t.erpTrue)}</li><li class="is-trial">${esc(t.erpTrial)}</li></ul>` +
+      `<div class="lx-params" dir="ltr" hidden><div class="lx-slider"><label for="lx-${id}-n">${esc(t.erpTrials)}</label>` +
+      `<input id="lx-${id}-n" data-k="n" type="range" min="1" max="${cfg.trials}" step="1" value="${n}"><output>${esc(this.localNum(n))}</output></div></div>` +
+      `<p class="lx-status" aria-live="polite">${esc(fmt(t.erpStatus, { n: this.localNum(n), p: this.localNum(noiseLeft(n)) }))}</p>` +
+      `</lx-erp>` +
       this.widgetCaption(raw)
     )
   }

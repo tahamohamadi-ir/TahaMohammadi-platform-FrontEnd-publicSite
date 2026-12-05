@@ -262,11 +262,19 @@ export function renderLifSvg(
   run.v.forEach((v, k) => {
     d += `${k ? 'L' : 'M'}${r1(x(k * 0.5))} ${r1(y(Math.max(lo, Math.min(top, v))))}`
   })
+  // Playback reveals the trace through this clip; static pages see it all.
+  const clip = `lx-lif-clip-${escXml(cfg.id)}`
+  parts.push(
+    `<clipPath id="${clip}"><rect class="lx-lif__clip" x="0" y="0" width="${W}" height="${H}"/></clipPath>`,
+    `<g clip-path="url(#${clip})">`,
+  )
   parts.push(`<path class="lx-lif__v" d="${d}"/>`)
   let s = ''
   for (const t of run.spikes)
     s += `M${r1(x(t))} ${r1(y(st.vth))}V${r1(y(top - 2))}`
   if (s) parts.push(`<path class="lx-lif__spike" d="${s}"/>`)
+  parts.push('</g>')
+  parts.push(`<path class="lx-lif__cursor" d="M${PAD} 8V${r1(y(lo))}"/>`)
   // Input current strip under the trace.
   const iy0 = H - 26
   const imax = Math.max(Math.abs(cfg.range[0]), Math.abs(cfg.range[1]), 1e-6)
@@ -280,6 +288,25 @@ export function renderLifSvg(
     `<path class="lx-lif__in" d="${id}"/><text class="lx-lif__inl" x="${PAD - 4}" y="${iy0}">I</text>`,
   )
   return `<svg class="lx-lif__svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escXml(cfg.alt)}">${parts.join('')}</svg>`
+}
+
+/** x of a time (ms) in the membrane plot, for the playback cursor. */
+export const lifX = (cfg: LifConfig, t: number) =>
+  PAD + ((W - PAD - 10) * t) / cfg.duration
+
+/**
+ * A neuron drawing (dendrites, soma, axon, terminals) that flashes on each
+ * spike during playback; `.lx-lif__ap` is the impulse running the axon.
+ */
+export function renderCellSvg(): string {
+  return (
+    `<svg class="lx-lif__cell" viewBox="0 0 220 64" aria-hidden="true">` +
+    `<path class="lx-lif__dend" d="M44 32L14 10M44 32L8 30M44 32L16 54M26 18L18 4M24 44L10 46"/>` +
+    `<path class="lx-lif__axon" d="M56 32H186M186 32L206 16M186 32L210 32M186 32L206 48"/>` +
+    `<circle class="lx-lif__soma" cx="44" cy="32" r="13"/>` +
+    `<circle class="lx-lif__ap" cx="57" cy="32" r="4.5"/>` +
+    `</svg>`
+  )
 }
 
 /** Firing rate against input current, with the current point marked. */

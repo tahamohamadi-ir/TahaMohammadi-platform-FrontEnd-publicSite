@@ -2762,7 +2762,8 @@ html.js .lx-exam[data-js-only] {
 .lx-cm,
 .lx-bm,
 .lx-sg,
-.lx-lif {
+.lx-lif,
+.lx-erp {
   display: block;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -3227,7 +3228,8 @@ html.js .lx-exam[data-js-only] {
 .lx-bm__base polygon,
 .lx-bm__head circle,
 .lx-bm__head ellipse,
-.lx-bm__head path {
+.lx-bm__head path,
+.lx-bm__base .lx-bm__shape {
   fill: color-mix(in srgb, var(--text) 6%, transparent);
   stroke: var(--line);
   stroke-width: 1.2;
@@ -3263,7 +3265,8 @@ html.js .lx-exam[data-js-only] {
   --lx-c: var(--lx-bm-6);
 }
 .lx-bm__r polygon,
-.lx-bm__r circle {
+.lx-bm__r circle,
+.lx-bm__r .lx-bm__shape {
   fill: color-mix(in srgb, var(--lx-c) 26%, transparent);
   stroke: var(--lx-c);
   stroke-width: 1.2;
@@ -3295,7 +3298,8 @@ html.js .lx-exam[data-js-only] {
 .lx-bm--quiz .lx-bm__r.is-named .lx-bm__lbl {
   display: inline;
 }
-.lx-bm--quiz .lx-bm__r polygon {
+.lx-bm--quiz .lx-bm__r polygon,
+.lx-bm--quiz .lx-bm__r .lx-bm__shape {
   fill: color-mix(in srgb, var(--text) 8%, transparent);
   stroke: var(--line);
 }
@@ -3304,7 +3308,9 @@ html.js .lx-exam[data-js-only] {
   outline: none;
 }
 .lx-bm.is-live .lx-bm__r:hover polygon,
-.lx-bm.is-live .lx-bm__r:focus-visible polygon {
+.lx-bm.is-live .lx-bm__r:focus-visible polygon,
+.lx-bm.is-live .lx-bm__r:hover .lx-bm__shape,
+.lx-bm.is-live .lx-bm__r:focus-visible .lx-bm__shape {
   fill: color-mix(in srgb, var(--lx-c) 42%, transparent);
   stroke-width: 2.4;
 }
@@ -3313,18 +3319,21 @@ html.js .lx-exam[data-js-only] {
   stroke-width: 3;
 }
 .lx-bm__r.is-on polygon,
-.lx-bm__r.is-on circle {
+.lx-bm__r.is-on circle,
+.lx-bm__r.is-on .lx-bm__shape {
   fill: color-mix(in srgb, var(--lx-c) 55%, transparent);
   stroke-width: 2.6;
 }
 .lx-bm__r.is-ok polygon,
-.lx-bm__r.is-ok circle {
+.lx-bm__r.is-ok circle,
+.lx-bm__r.is-ok .lx-bm__shape {
   fill: color-mix(in srgb, var(--lx-c-3) 40%, transparent);
   stroke: var(--lx-c-3);
   stroke-width: 2.2;
 }
 .lx-bm__r.is-bad polygon,
-.lx-bm__r.is-bad circle {
+.lx-bm__r.is-bad circle,
+.lx-bm__r.is-bad .lx-bm__shape {
   fill: color-mix(in srgb, var(--flag) 28%, transparent);
   stroke: var(--flag);
 }
@@ -3344,6 +3353,96 @@ html.js .lx-exam[data-js-only] {
   paint-order: stroke;
   stroke: var(--surface);
   stroke-width: 4px;
+}
+/* brain map motion (P6-07 motion) */
+.lx-bm__deco {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text) 45%, transparent);
+  stroke-width: 1.2;
+  pointer-events: none;
+}
+.lx-bm__lead {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text) 45%, transparent);
+  stroke-width: 0.8;
+}
+.lx-bm__svg [data-ex] {
+  transform-box: view-box;
+}
+.lx-bm__svg.is-exploded .lx-bm__arrow,
+.lx-bm__svg.is-exploded .lx-bm__flows,
+.lx-bm__svg.is-exploded .lx-bm__pulses {
+  opacity: 0;
+}
+.lx-bm__tape {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.lx-bm__ticks {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+.lx-bm__pct,
+.lx-bm__pt {
+  fill: var(--accent);
+  font: 700 9px var(--font-mono);
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 3px;
+}
+.lx-bm__route {
+  fill: none;
+  stroke: var(--lx-c-1);
+  stroke-width: 1.4;
+  stroke-dasharray: 3 4;
+  opacity: 0.8;
+}
+.lx-bm__route--2 {
+  stroke: var(--lx-c-2);
+}
+.lx-bm__pulses circle {
+  fill: var(--accent);
+  stroke: var(--surface);
+  stroke-width: 1.5;
+}
+.lx-bm__pulses .is-eye2 {
+  fill: var(--lx-c-2);
+}
+.lx-bm__pulses .is-eye1 {
+  fill: var(--lx-c-1);
+}
+.lx-bm__tools,
+.lx-anim {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  justify-content: center;
+  margin-block: var(--s2);
+}
+.lx-play {
+  font: 600 0.85rem var(--font-body);
+  padding: 0.3em 0.9em;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+.lx-play[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lx-bm__svg [data-ex] {
+    transition: transform 0.7s var(--ease);
+  }
+  .lx-bm__svg .lx-bm__arrow,
+  .lx-bm__svg .lx-bm__flows {
+    transition: opacity 0.4s var(--ease);
+  }
 }
 .lx-bm > .lx-status {
   margin-block-start: var(--s2);
@@ -3562,4 +3661,164 @@ html.js .lx-exam[data-js-only] {
 }
 .lx-lif__inl {
   text-anchor: end;
+}
+.lx-bm__svg[data-measure] .lx-bm__lobe {
+  display: none;
+}
+/* signal, lif and erp motion (P6-07 motion) */
+.lx-sg__cursor,
+.lx-lif__cursor {
+  display: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.is-sweeping .lx-sg__cursor,
+.is-playing .lx-lif__cursor {
+  display: inline;
+}
+.lx-sg__stackv {
+  grid-column: 1 / -1;
+}
+.lx-sg__row path,
+.lx-sg__sum path {
+  fill: none;
+  stroke: var(--lx-c-1);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.lx-sg__row--2 path {
+  stroke: var(--lx-c-2);
+}
+.lx-sg__row--3 path {
+  stroke: var(--lx-c-3);
+}
+.lx-sg__row--4 path {
+  stroke: var(--lx-c-4);
+}
+.lx-sg__sum path {
+  stroke: var(--text);
+  stroke-width: 2;
+}
+.lx-sg__row text,
+.lx-sg__sum text {
+  fill: var(--muted);
+  font: 600 11px var(--font-mono);
+}
+.lx-sg__row text.is-end,
+.lx-sg__sum text.is-end {
+  text-anchor: end;
+}
+.lx-sg__sum text {
+  font-size: 16px;
+}
+.lx-sg__row.is-off {
+  opacity: 0.15;
+}
+.lx-sg__row.is-new path {
+  stroke-width: 2.6;
+}
+.lx-lif__cellwrap {
+  max-width: 260px;
+  margin-inline: auto;
+}
+.lx-lif__cell {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.lx-lif__dend,
+.lx-lif__axon {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text) 55%, transparent);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.lx-lif__soma {
+  fill: color-mix(in srgb, var(--lx-c-1) 25%, var(--surface));
+  stroke: var(--lx-c-1);
+  stroke-width: 2;
+}
+.lx-lif__cell.is-fire .lx-lif__soma {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+.lx-lif__ap {
+  fill: var(--accent);
+  opacity: 0;
+}
+.lx-erp__plot {
+  max-width: 640px;
+  margin-inline: auto;
+}
+.lx-erp__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.lx-erp__stim {
+  stroke: var(--accent);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 3;
+}
+.lx-erp__trial,
+.lx-erp__true,
+.lx-erp__avg {
+  fill: none;
+  stroke-linejoin: round;
+}
+.lx-erp__trial {
+  stroke: color-mix(in srgb, var(--text) 22%, transparent);
+  stroke-width: 1;
+}
+.lx-erp__true {
+  stroke: var(--lx-c-2);
+  stroke-width: 1.6;
+  stroke-dasharray: 5 4;
+}
+.lx-erp__avg {
+  stroke: var(--lx-c-1);
+  stroke-width: 2.4;
+}
+.lx-erp__peak {
+  fill: var(--text);
+  font: 700 11px var(--font-mono);
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 3px;
+}
+.lx-erp__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3, 12px);
+  justify-content: center;
+  list-style: none;
+  margin: var(--s2) 0 0;
+  padding: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.lx-erp__key li::before {
+  content: '';
+  display: inline-block;
+  width: 1.6em;
+  margin-inline-end: 0.4em;
+  vertical-align: middle;
+  border-top: 2.4px solid var(--lx-c-1);
+}
+.lx-erp__key .is-true::before {
+  border-top: 1.6px dashed var(--lx-c-2);
+}
+.lx-erp__key .is-trial::before {
+  border-top: 1px solid color-mix(in srgb, var(--text) 35%, transparent);
+}
+.lx-erp > .lx-status {
+  margin-block-start: var(--s2);
+}
+.lx-bm__base,
+.lx-bm__lead,
+.lx-bm__measure,
+.lx-bm__flows,
+.lx-bm__pulses {
+  pointer-events: none;
 }

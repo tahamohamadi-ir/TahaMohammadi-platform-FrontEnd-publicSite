@@ -360,8 +360,9 @@ export const WIDGETS: WidgetEntry[] = [
     element: 'lx-brainmap',
     schema: obj({
       view: {
-        enum: ['lateral', 'medial', 'eeg1020'],
-        description: 'side view, midline cut, or 10–20 electrode sites',
+        enum: ['lateral', 'medial', 'eeg1020', 'eye', 'ear', 'pathway'],
+        description:
+          'side view, midline cut, 10–20 electrode sites, eye section, ear section, or visual pathway from below',
       },
       mode: { enum: ['explore', 'quiz'] },
       prompt: text('پرسش', 'Prompt'),
@@ -370,6 +371,19 @@ export const WIDGETS: WidgetEntry[] = [
       ),
       arrows: yaml('list of { from, to, label } between region ids'),
       questions: yaml('quiz mode: list of { prompt, answer: region id(s) }'),
+      explode: {
+        type: 'boolean',
+        description:
+          'a button pulls the parts apart (lateral, medial, eye, ear)',
+      },
+      flow: {
+        type: 'boolean',
+        description: 'signals travel along the arrows and the pathway fibres',
+      },
+      measure: {
+        type: 'boolean',
+        description: 'eeg1020: the 10% / 20% measuring lines, animated',
+      },
       caption,
       alt,
     }),
@@ -399,6 +413,15 @@ export const WIDGETS: WidgetEntry[] = [
         duration: { type: 'number', description: 'seconds, 0.5–4' },
         view: { enum: ['time', 'spectrum', 'both'] },
         bands: { type: 'boolean' },
+        sweep: {
+          type: 'boolean',
+          description: 'a cursor sweeps the trace like an EEG monitor',
+        },
+        stack: {
+          type: 'boolean',
+          description:
+            'each sine on its own row above their sum, built up in turn',
+        },
         filter: {
           enum: [
             'none',
@@ -471,6 +494,28 @@ export const WIDGETS: WidgetEntry[] = [
     }),
     translatable: ['caption', 'alt'],
     snippet: widget('lif', 'id: lif-new\ncurrent: 2\nrange: [0, 4]\nfi: true'),
+  },
+  {
+    name: 'erp',
+    status: 'ready',
+    phase: 7,
+    label: L('میانگین‌گیری ERP', 'ERP averaging'),
+    element: 'lx-erp',
+    schema: obj({
+      trials: { type: 'number', description: 'how many trials (2–400)' },
+      noise: { type: 'number', description: 'ongoing EEG size (µV)' },
+      start: {
+        type: 'number',
+        description: 'trials averaged in the static figure (default all)',
+      },
+      peaks: yaml(
+        'list of { t (ms), a (µV), w (ms), label }; default P1, N1, P3',
+      ),
+      caption,
+      alt,
+    }),
+    translatable: ['caption', 'alt'],
+    snippet: widget('erp', 'id: erp-new\ntrials: 64\nnoise: 10'),
   },
   ...(
     [

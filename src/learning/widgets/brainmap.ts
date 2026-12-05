@@ -2,12 +2,24 @@
 import { emit, lessonKey } from '../events'
 import { lesson as lessonProgress, save } from '../progress'
 import { fmt, num, strings } from '../reader-strings'
+import { phase, player } from './motion'
 
 interface Data {
   id: string
   mode: 'explore' | 'quiz'
   answers: string[][]
   tags: string[]
+  flow?: boolean
+  measure?: boolean
+}
+
+const SVGNS = 'http://www.w3.org/2000/svg'
+
+interface Track {
+  path: SVGPathElement
+  len: number
+  stage: number
+  cls: string
 }
 
 class LxBrainmap extends HTMLElement {
@@ -29,6 +41,7 @@ class LxBrainmap extends HTMLElement {
       ...this.querySelectorAll<SVGGElement>('.lx-bm__fig g[data-region]'),
     ]
     this.classList.add('is-live')
+    this.motion(cfg)
     for (const g of regions) {
       g.setAttribute('tabindex', '0')
       g.setAttribute('role', 'button')
@@ -105,6 +118,130 @@ class LxBrainmap extends HTMLElement {
       status.textContent = t.bmDone
       status.classList.add('is-ok')
       this.record(true, tries, cfg)
+    })
+  }
+
+  /** Pull-apart toggle, signals along the arrows, the 10–20 tape. */
+  private motion(cfg: Data): void {
+    const t = strings()
+    const svg = this.querySelector<SVGSVGElement>('.lx-bm__svg')
+    const fig = this.querySelector<HTMLElement>('.lx-bm__fig')
+    if (!svg || !fig) return
+    const tools = document.createElement('div')
+    tools.className = 'lx-bm__tools'
+    if (svg.classList.contains('has-explode')) {
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.className = 'lx-play'
+      const set = (on: boolean) => {
+        svg.classList.toggle('is-exploded', on)
+        for (const el of svg.querySelectorAll<SVGElement>('[data-ex]')) {
+          const [x, y] = (el.dataset.ex ?? '0 0').split(' ')
+          el.style.transform = on ? `translate(${x}px, ${y}px)` : ''
+        }
+        b.textContent = on ? t.bmAssemble : t.bmExplode
+        b.setAttribute('aria-pressed', String(on))
+      }
+      b.addEventListener('click', () =>
+        set(!svg.classList.contains('is-exploded')),
+      )
+      set(false)
+      tools.append(b)
+    }
+    if (cfg.measure) this.measure(svg, tools)
+    else if (cfg.flow) this.flow(svg, tools)
+    if (tools.childElementCount) fig.after(tools)
+  }
+
+  private flow(svg: SVGSVGElement, tools: HTMLElement): void {
+    const tracks: Track[] = []
+    for (const p of svg.querySelectorAll<SVGPathElement>(
+      '.lx-bm__arrow path, .lx-bm__route',
+    )) {
+      const owner = p.closest<SVGElement>('[data-stage]') ?? p
+      tracks.push({
+        path: p,
+        len: p.getTotalLength(),
+        stage: Number(owner.dataset.stage ?? 0),
+        cls: p.classList.contains('lx-bm__route--2')
+          ? 'is-eye2'
+          : p.classList.contains('lx-bm__route--1')
+            ? 'is-eye1'
+            : '',
+      })
+    }
+    if (!tracks.length) return
+    const g = document.createElementNS(SVGNS, 'g')
+    g.setAttribute('class', 'lx-bm__pulses')
+    g.setAttribute('aria-hidden', 'true')
+    const dots = tracks.map((tr) =>
+      [0, 0.12, 0.24].map((lag) => {
+        const c = document.createElementNS(SVGNS, 'circle')
+        c.setAttribute('r', lag ? '2.6' : '3.6')
+        if (tr.cls) c.setAttribute('class', tr.cls)
+        c.style.opacity = '0'
+        g.append(c)
+        return { c, lag }
+      }),
+    )
+    svg.append(g)
+    const D = 1.3
+    const stages = Math.max(...tracks.map((x) => x.stage)) + 1
+    const cycle = stages * D + 0.7
+    player(this, tools, {
+      loop: true,
+      frame: (s) => {
+        const tc = s % cycle
+        tracks.forEach((tr, i) => {
+          const u = (tc - tr.stage * D) / D
+          for (const { c, lag } of dots[i]) {
+            const v = u - lag
+            if (v < 0 || v > 1) {
+              c.style.opacity = '0'
+              continue
+            }
+            const pt = tr.path.getPointAtLength(v * tr.len)
+            c.setAttribute('cx', pt.x.toFixed(1))
+            c.setAttribute('cy', pt.y.toFixed(1))
+            c.style.opacity = String(lag ? 0.55 : 1)
+          }
+        })
+        return s < cycle * 6
+      },
+      done: () => dots.flat().forEach(({ c }) => (c.style.opacity = '0')),
+    })
+  }
+
+  private measure(svg: SVGSVGElement, tools: HTMLElement): void {
+    const tapes = [...svg.querySelectorAll<SVGPathElement>('.lx-bm__tape')]
+    const pct = [...svg.querySelectorAll<SVGTextElement>('.lx-bm__pct')]
+    const sites = [...svg.querySelectorAll<SVGGElement>('g[data-region]')]
+    const lens = tapes.map((p) => p.getTotalLength())
+    const clear = () => {
+      tapes.forEach((p) => {
+        p.style.strokeDasharray = ''
+        p.style.strokeDashoffset = ''
+      })
+      ;[...pct, ...sites].forEach((el) => (el.style.opacity = ''))
+    }
+    player(this, tools, {
+      frame: (s) => {
+        const k = [phase(s, 0.2, 2.2), phase(s, 2.4, 4.2)]
+        tapes.forEach((p, i) => {
+          p.style.strokeDasharray = `${lens[i]}`
+          p.style.strokeDashoffset = `${lens[i] * (1 - k[i])}`
+        })
+        for (const el of pct) {
+          const i = Number(el.dataset.i)
+          const line = i < 6 ? 0 : 1
+          el.style.opacity = k[line] > ((i % 6) + 0.6) / 6 ? '1' : '0'
+        }
+        sites.forEach((g, i) => {
+          g.style.opacity = String(phase(s, 4.4 + i * 0.07, 4.7 + i * 0.07))
+        })
+        return s < 6.4
+      },
+      done: clear,
     })
   }
 

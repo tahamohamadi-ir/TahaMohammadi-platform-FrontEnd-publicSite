@@ -69,6 +69,10 @@ export interface SignalConfig {
   fmax: number
   /** Fixed y range of the time plot, so the axis holds still while playing. */
   ymax: number
+  /** A cursor sweeps the trace like an EEG monitor (JS only). */
+  sweep: boolean
+  /** Each component drawn on its own row above their sum. */
+  stack: boolean
   alt: string
 }
 
@@ -172,6 +176,9 @@ export function normalizeSignal(raw: Record<string, unknown>): {
     raw.fmax ?? Math.min(fs / 2, Math.max(40, Math.ceil((maxF + 6) / 10) * 10))
   if (!isNum(fmax) || fmax < 5 || fmax > fs / 2)
     errors.push(`fmax must be 5 to ${fs / 2} Hz`)
+  for (const k of ['sweep', 'stack'])
+    if (raw[k] !== undefined && typeof raw[k] !== 'boolean')
+      errors.push(`${k} must be true or false`)
 
   const cfg: SignalConfig = {
     id: String(raw.id ?? ''),
@@ -188,6 +195,8 @@ export function normalizeSignal(raw: Record<string, unknown>): {
     controls,
     fmax: isNum(fmax) ? fmax : 40,
     ymax: 1,
+    sweep: raw.sweep === true,
+    stack: raw.stack === true,
     alt: typeof raw.alt === 'string' ? raw.alt : '',
   }
   if (!errors.length) {
@@ -433,6 +442,14 @@ export function renderTimeSvg(
   parts.push(
     `<g class="lx-plot__ticks">${ticks}<text x="${W - PAD}" y="${H + 18}" class="is-end">${escXml(labels.time)}</text></g>`,
   )
+  const clip = `lx-sg-clip-${escXml(cfg.id)}`
+  if (cfg.sweep)
+    parts.push(
+      `<clipPath id="${clip}"><rect class="lx-sg__clip" x="0" y="0" width="${W}" height="${H}"/></clipPath>`,
+    )
+  parts.push(
+    `<g class="lx-sg__data"${cfg.sweep ? ` clip-path="url(#${clip})"` : ''}>`,
+  )
   if (st.filter !== 'none')
     parts.push(`<path class="lx-sg__raw" d="${path(a.raw, x, y)}"/>`)
   parts.push(`<path class="lx-sg__trace" d="${path(a.shown, x, y)}"/>`)
@@ -468,6 +485,9 @@ export function renderTimeSvg(
       dots += `<circle cx="${r1(tx(t))}" cy="${r1(y(clean(t)))}" r="3"/>`
     parts.push(`<g class="lx-sg__dots">${dots}</g>`)
   }
+  parts.push('</g>')
+  if (cfg.sweep)
+    parts.push(`<path class="lx-sg__cursor" d="M${PAD} 8V${H - 8}"/>`)
   return `<svg class="lx-sg__svg" viewBox="0 0 ${W} ${H + 22}" role="img" aria-label="${escXml(cfg.alt)}">${parts.join('')}</svg>`
 }
 
@@ -526,6 +546,62 @@ export function renderSpectrumSvg(
   })
   parts.push(`<path class="lx-sg__bins" d="${d}"/>`)
   return `<svg class="lx-sg__svg" viewBox="0 0 ${W} ${H + 22}" role="img" aria-label="${escXml(cfg.alt)}">${parts.join('')}</svg>`
+}
+
+/** x of a time (s) in the time plot, for the sweep cursor. */
+export const timeX = (cfg: SignalConfig, t: number) =>
+  PAD + ((W - 2 * PAD) * t) / cfg.duration
+
+const ROW = 34
+/**
+ * Components on their own rows, then their sum. `upto` limits the sum to
+ * the first components (the build-up animation); the newest row is marked.
+ */
+export function renderStackSvg(
+  cfg: SignalConfig,
+  st: SignalState,
+  upto = cfg.comps.length,
+): string {
+  const n = cfg.comps.length
+  const sumH = 70
+  const h = n * ROW + sumH + 10
+  const x = (i: number) => PAD + ((W - 2 * PAD - 48) * i) / 300
+  const amp = Math.max(...st.amps, 1e-6)
+  const total = Math.max(
+    st.amps.reduce((a, b) => a + b, 0),
+    1e-6,
+  )
+  const wave = (k: number, t: number) =>
+    st.amps[k] * Math.sin(2 * Math.PI * st.freqs[k] * t + cfg.comps[k].phase)
+  const parts: string[] = []
+  cfg.comps.forEach((_, k) => {
+    const y0 = k * ROW + ROW / 2 + 2
+    let d = ''
+    for (let i = 0; i <= 300; i++) {
+      const t = (cfg.duration * i) / 300
+      d += `${i ? 'L' : 'M'}${r1(x(i))} ${r1(y0 - (wave(k, t) / amp) * (ROW / 2 - 4))}`
+    }
+    const cls =
+      k >= upto ? ' is-off' : k === upto - 1 && upto < n ? ' is-new' : ''
+    parts.push(
+      `<g class="lx-sg__row lx-sg__row--${(k % 4) + 1}${cls}">` +
+        `<text x="${PAD - 8}" y="${y0 + 4}" class="is-end">${k ? '+' : ''}</text>` +
+        `<path d="${d}"/><text x="${W - 4}" y="${y0 + 4}" class="is-end">${r1(st.freqs[k])} Hz</text></g>`,
+    )
+  })
+  const y0 = n * ROW + sumH / 2 + 6
+  let d = ''
+  for (let i = 0; i <= 300; i++) {
+    const t = (cfg.duration * i) / 300
+    let v = 0
+    for (let k = 0; k < Math.min(upto, n); k++) v += wave(k, t)
+    d += `${i ? 'L' : 'M'}${r1(x(i))} ${r1(y0 - (v / total) * (sumH / 2 - 4))}`
+  }
+  parts.push(
+    `<path class="lx-plot__axis" d="M${PAD} ${n * ROW + 4}H${W - PAD - 48}"/>` +
+      `<g class="lx-sg__sum"><text x="${PAD - 8}" y="${y0 + 4}" class="is-end">=</text><path d="${d}"/></g>`,
+  )
+  return `<svg class="lx-sg__svg lx-sg__stacksvg" viewBox="0 0 ${W} ${h}" aria-hidden="true">${parts.join('')}</svg>`
 }
 
 const escXml = (s: string) =>
