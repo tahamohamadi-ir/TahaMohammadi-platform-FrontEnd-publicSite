@@ -26,6 +26,11 @@ def release(encoded_bundle, expected_digest, publish):
     if hashlib.sha256(payload).hexdigest() != expected_digest:
         raise ValueError("Bundle checksum does not match the reviewed release.")
     with transaction.atomic():
+        existing = list(Course.objects.select_for_update().filter(slug=SLUG, locale__in=TEXT))
+        keys = {item.translation_key for item in existing if item.translation_key is not None}
+        if len(keys) > 1:
+            raise ValueError("The existing course versions are linked to different translations.")
+        translation_key = next(iter(keys), TRANSLATION_KEY)
         versions = {}
         for locale, (title, description) in TEXT.items():
             item, _ = Course.objects.select_for_update().get_or_create(
@@ -37,17 +42,20 @@ def release(encoded_bundle, expected_digest, publish):
                     "course_kind": "study",
                     "course_format": "self_paced",
                     "course_language": "bilingual",
-                    "translation_key": TRANSLATION_KEY,
+                    "translation_key": translation_key,
                     "source_title": "Cambridge Grammar for IELTS / Cambridge Vocabulary for IELTS",
                     "content_repo": SOURCE,
                     "last_updated": timezone.localdate(),
                     "status": "draft",
                 },
             )
-            if item.translation_key != TRANSLATION_KEY or item.content_repo != SOURCE:
+            if item.translation_key not in {None, translation_key} or item.content_repo != SOURCE:
                 raise ValueError("Existing course registration needs review. No content was changed.")
             if item.status not in {"draft", "published"}:
                 raise ValueError("Existing course has an unexpected lifecycle status.")
+            if item.translation_key is None:
+                item.translation_key = translation_key
+                item.save(update_fields=["translation_key"])
             versions[locale] = item
 
         plan = plan_import(versions["fa"], payload.decode("utf-8"), update_published=True)

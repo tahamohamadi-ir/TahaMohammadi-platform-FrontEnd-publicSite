@@ -28,7 +28,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           repository: tahamohamadi-ir/tahamohamadi-website-courses
-          ref: 888c259d948f2b4d774318b09f83274536082f35
+          ref: f2ce55291667a059419bf38c4178c7362b7a5d51
           path: course-source
       - uses: actions/setup-python@v5
         with:
