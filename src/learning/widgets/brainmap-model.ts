@@ -43,6 +43,9 @@ interface Part {
   ex?: Pt
   /** Decoration drawn inside the part's group (the cochlea's spiral). */
   deco?: string
+  /** Deep view: the part's own colour and a surface texture clipped to it. */
+  tone?: string
+  tex?: string
 }
 type Shape = Area | Site | Part
 
@@ -408,97 +411,220 @@ const tf = (d: string) =>
 /** An ellipse as two cubic curves, so `tf` can map it. */
 const blob = (cx: number, cy: number, rx: number, ry: number) =>
   `M${cx - rx} ${cy}C${cx - rx} ${cy - ry * 1.33} ${cx + rx} ${cy - ry * 1.33} ${cx + rx} ${cy}C${cx + rx} ${cy + ry * 1.33} ${cx - rx} ${cy + ry * 1.33} ${cx - rx} ${cy}Z`
+/** Seeded random numbers in [0, 1) (mulberry32): the same folds every build. */
+const seeded = (seed: number) => () => {
+  seed = (seed + 0x6d2b79f5) | 0
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+}
+/**
+ * Gyri: evenly spaced, never-crossing lines that follow a smooth swirling
+ * field (streamlines, after Jobard and Lefer), laid over a box in design
+ * space. They are drawn as light tubes with dark edges over a darker base
+ * (the sulci between them) and clipped to the lobe, so the surface reads as
+ * folded cortex.
+ */
+const sulci = (
+  seed: number,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  sep = 7,
+) => {
+  const r = seeded(seed)
+  const ph = [r(), r(), r(), r()].map((v) => v * 2 * Math.PI)
+  const ang = (x: number, y: number) =>
+    Math.PI *
+    (Math.sin(x / 23 + ph[0]) * Math.cos(y / 19 + ph[1]) +
+      0.6 * Math.sin((x - y) / 31 + ph[2]) +
+      0.4 * Math.cos((x + y) / 17 + ph[3]))
+  const grid = new Map<string, Pt[]>()
+  const cellOf = (x: number, y: number) =>
+    `${Math.floor(x / sep)},${Math.floor(y / sep)}`
+  const near = (x: number, y: number, dmin: number) => {
+    const cx = Math.floor(x / sep)
+    const cy = Math.floor(y / sep)
+    for (let i = -1; i <= 1; i++)
+      for (let j = -1; j <= 1; j++)
+        for (const [px, py] of grid.get(`${cx + i},${cy + j}`) ?? [])
+          if (Math.hypot(px - x, py - y) < dmin) return true
+    return false
+  }
+  const step = 6
+  const lines: Pt[][] = []
+  for (let gy = y0; gy < y1; gy += sep)
+    for (let gx = x0; gx < x1; gx += sep) {
+      const sx = gx + (r() - 0.5) * sep * 0.6
+      const sy = gy + (r() - 0.5) * sep * 0.6
+      if (near(sx, sy, sep)) continue
+      const trace = (dir: number) => {
+        const out: Pt[] = []
+        let x = sx
+        let y = sy
+        for (let k = 0; k < 40; k++) {
+          const a = ang(x, y)
+          x += dir * Math.cos(a) * step
+          y += dir * Math.sin(a) * step
+          if (x < x0 || x > x1 || y < y0 || y > y1 || near(x, y, sep * 0.6))
+            break
+          out.push([x, y])
+        }
+        return out
+      }
+      const line: Pt[] = [...trace(-1).reverse(), [sx, sy], ...trace(1)]
+      if (line.length < 3) continue
+      for (const p of line) {
+        const c = cellOf(p[0], p[1])
+        grid.set(c, [...(grid.get(c) ?? []), p])
+      }
+      lines.push(line)
+    }
+  return lines
+}
+/**
+ * Polylines from design space as a compact path: whole pixels in the figure,
+ * each line one absolute move and then short relative steps.
+ */
+const encode = (lines: Pt[][]) =>
+  lines
+    .map((line) => {
+      const pts = line.map(([x, y]) => S(x, y).map(Math.round))
+      return (
+        `M${pts[0][0]} ${pts[0][1]}` +
+        pts
+          .slice(1)
+          .map(([x, y], i) => `l${x - pts[i][0]} ${y - pts[i][1]}`)
+          .join('')
+      )
+    })
+    .join('')
+/** Parallel folds, for the cerebellum's folia and the fibre bundles. */
+const folds = (
+  x0: number,
+  x1: number,
+  y0: number,
+  step: number,
+  n: number,
+  bow: number,
+) => {
+  let d = ''
+  for (let k = 0; k < n; k++) {
+    const y = y0 + k * step
+    const m = (x0 + x1) / 2
+    d += `M${x0} ${y + bow * 0.4}C${f1(m - (x1 - x0) / 4)} ${y - bow} ${f1(m + (x1 - x0) / 4)} ${y - bow} ${x1} ${y + bow * 0.4}`
+  }
+  return d
+}
 /** A deep-view part: shape and anchor in design space, label in the figure. */
 const deep = (
   d: string,
   at: Pt,
   z: number,
-  extra: { lab?: Pt; ex?: Pt; deco?: string } = {},
+  tone: string,
+  extra: { lab?: Pt; ex?: Pt; deco?: string; tex?: string | Pt[][] } = {},
 ): Part =>
   part(tf(d), S(...at), z, {
     ...extra,
+    tone,
     deco: extra.deco && tf(extra.deco),
+    tex:
+      typeof extra.tex === 'string'
+        ? tf(extra.tex)
+        : extra.tex && encode(extra.tex),
   })
 const DEEP: Record<string, Part> = {
   cerebellum: deep(
     'M262 190C270 168 330 160 362 172C382 182 378 212 352 224C320 238 274 226 262 190Z',
     [322, 196],
     0,
+    'coral',
     {
       ex: [44, 24],
       lab: [318, 236],
-      deco: 'M272 186C296 174 336 170 364 180M268 198C296 188 340 186 372 196M272 210C298 202 338 202 366 210M286 222C310 218 334 218 352 222',
+      tex: folds(258, 382, 166, 5.2, 14, 7),
     },
   ),
   medulla: deep(
     'M238 200C246 203 258 203 264 200L258 262C254 266 248 266 244 262Z',
     [251, 236],
     1,
-    { lab: [212, 250] },
+    'lilac',
+    { lab: [212, 250], tex: 'M247 206L246 262M255 206L254 262' },
   ),
-  pons: deep(blob(250, 186, 22, 18), [250, 186], 2, { lab: [282, 226] }),
+  pons: deep(blob(250, 186, 22, 18), [250, 186], 2, 'sky', {
+    lab: [282, 226],
+    tex: folds(226, 274, 175, 6, 4, 3),
+  }),
   midbrain: deep(
     'M228 140C240 135 258 135 266 141L268 168C256 173 238 173 230 168Z',
     [248, 156],
     1,
-    { lab: [292, 160] },
+    'teal',
+    { lab: [296, 158], tex: 'M234 152C244 149 254 149 264 152' },
   ),
   'corpus-callosum': deep(
     'M128 118C130 78 260 66 302 104C306 110 302 118 294 118C268 92 176 90 150 116C146 128 132 130 128 118Z',
     [215, 84],
     2,
-    { lab: [284, 96] },
+    'cream',
+    {
+      lab: [276, 96],
+      tex: 'M136 116C140 86 254 76 296 108M142 118C148 92 250 82 292 110M133 110C136 82 256 70 300 104',
+    },
   ),
-  thalamus: deep(blob(225, 127, 22, 13), [225, 127], 3, { lab: [306, 120] }),
+  thalamus: deep(blob(225, 127, 22, 13), [225, 127], 3, 'indigo', {
+    lab: [306, 120],
+    tex: 'M210 120C220 116 232 116 242 122M206 130C218 126 234 127 246 133',
+  }),
   hippocampus: deep(
     'M214 164C232 150 266 140 296 140C303 142 303 150 296 153C268 153 240 161 222 176Z',
     [276, 146],
     4,
-    { lab: [300, 146] },
+    'purple',
+    {
+      lab: [306, 140],
+      tex: 'M232 156L238 166M246 150L251 160M260 146L264 156M274 143L277 153M288 141L290 151',
+    },
   ),
-  hypothalamus: deep(blob(192, 148, 12, 8), [192, 148], 3, {
+  hypothalamus: deep(blob(192, 148, 12, 8), [192, 148], 3, 'orange', {
     lab: [124, 124],
   }),
-  pituitary: deep(blob(183, 170, 7, 6), [183, 170], 3, {
+  pituitary: deep(blob(183, 170, 7, 6), [183, 170], 3, 'gold', {
     lab: [132, 156],
     deco: 'M189 155L186 164',
   }),
-  amygdala: deep(blob(207, 166, 8, 7), [207, 166], 5, { lab: [128, 140] }),
+  amygdala: deep(blob(207, 166, 8, 7), [207, 166], 5, 'red', {
+    lab: [128, 140],
+  }),
   frontal: deep(
     'M30 120C30 60 110 22 205 22C200 55 190 92 175 128C150 135 128 142 112 150C100 172 60 178 42 160C32 150 30 135 30 120Z',
     [100, 88],
     10,
-    {
-      ex: [-46, -30],
-      deco: 'M70 58C92 50 106 66 132 52C148 44 160 50 176 42M44 92C70 82 92 104 120 88C138 78 152 92 182 76M42 128C66 116 88 136 114 120C130 110 146 120 164 112M56 156C72 148 88 160 104 152',
-    },
+    'blue',
+    { ex: [-46, -30], tex: sulci(11, 22, 14, 212, 182) },
   ),
   parietal: deep(
     'M205 22C250 22 292 28 318 38C312 70 304 100 300 122C260 120 215 124 175 128C190 92 200 55 205 22Z',
     [250, 70],
     10,
-    {
-      ex: [10, -36],
-      deco: 'M222 40C240 52 262 38 290 50M212 70C236 84 258 66 284 82C294 88 300 80 308 86M196 104C222 98 244 110 270 100C282 96 290 104 298 100',
-    },
+    'amber',
+    { ex: [10, -36], tex: sulci(23, 168, 14, 324, 134) },
   ),
   occipital: deep(
     'M318 38C350 55 372 90 372 125C374 150 360 170 330 172C318 155 306 138 300 122C304 100 312 70 318 38Z',
     [340, 112],
     10,
-    {
-      ex: [62, -4],
-      deco: 'M326 62C342 76 338 92 358 104M314 112C332 120 346 116 362 136M318 140C332 148 340 146 352 160',
-    },
+    'green',
+    { ex: [62, -4], tex: sulci(37, 294, 30, 380, 178) },
   ),
   temporal: deep(
     'M112 150C128 142 150 135 175 128C215 124 260 120 300 122C306 138 318 155 330 172C300 190 250 205 200 200C160 196 128 185 112 165C108 158 108 153 112 150Z',
     [210, 162],
     11,
-    {
-      ex: [-74, 50],
-      deco: 'M130 160C160 148 196 162 232 148C258 140 280 150 302 140M140 178C172 172 204 186 240 178C262 174 284 180 306 166',
-    },
+    'violet',
+    { ex: [-74, 50], tex: sulci(53, 104, 116, 334, 208) },
   ),
 }
 
@@ -1174,9 +1300,87 @@ function exAttr(view: View, id: string): string {
   return ` data-ex="${dx} ${dy}"${open}`
 }
 
-/** An opaque layer under a deep-view part, so the lobes hide what is inside. */
-const back = (view: View, d: string) =>
-  view === 'deep' ? `<path class="lx-bm__back" d="${d}"/>` : ''
+/** Rough label width, so a name sits in its box without measuring text. */
+const pillW = (s: string) => f1(s.length * 5.3 + 12)
+
+/**
+ * The deep view, drawn as an illustration: each part in its own colour, with
+ * folds clipped to it, a soft light from the top left and a drop shadow, the
+ * names in boxes, and dashed guides from each lobe back to its place. It is
+ * drawn pulled apart, so the figure shows every part without JS.
+ */
+function renderDeepSvg(cfg: BrainmapConfig): string {
+  const id = escXml(cfg.id)
+  const listed = new Map(cfg.regions.map((r, i) => [r.id, i]))
+  const all = Object.entries(DEEP).sort((a, b) => a[1].z - b[1].z)
+  const defs =
+    `<defs>` +
+    `<radialGradient id="lx-bm-${id}-gloss" cx="0.32" cy="0.28" r="0.85">` +
+    `<stop offset="0" stop-color="#fff" stop-opacity="0.5"/><stop offset="0.45" stop-color="#fff" stop-opacity="0"/>` +
+    `<stop offset="0.75" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.28"/></radialGradient>` +
+    `<filter id="lx-bm-${id}-drop" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="2.5" stdDeviation="2.5" flood-opacity="0.22"/></filter>` +
+    all
+      .filter(([, p]) => p.tex)
+      .map(
+        ([k, p]) =>
+          `<clipPath id="lx-bm-${id}-${k}"><path d="${p.d}"/></clipPath>` +
+          (p.ex ? `<path id="lx-bm-${id}-g-${k}" d="${p.tex}"/>` : ''),
+      )
+      .join('') +
+    `</defs>`
+  const guides = all
+    .filter(([, p]) => p.ex)
+    .map(([, p]) => {
+      const [x, y] = p.at
+      const [dx, dy] = p.ex as Pt
+      return `M${x} ${y}L${f1(x + dx)} ${f1(y + dy)}`
+    })
+    .join('')
+  const out = [
+    defs,
+    `<path class="lx-bm__guide" aria-hidden="true" d="${guides}"/>`,
+  ]
+  for (const [k, p] of all) {
+    const body =
+      // A darker side under the part gives it thickness, like a slice.
+      `<path class="lx-bm__side" d="${p.d}" transform="translate(${p.ex ? '1.5 4' : '1 2.5'})" filter="url(#lx-bm-${id}-drop)"/>` +
+      `<path class="lx-bm__back" d="${p.d}"/>` +
+      `<path class="lx-bm__shape" d="${p.d}"/>` +
+      (p.tex
+        ? `<g clip-path="url(#lx-bm-${id}-${k})">` +
+          (p.ex
+            ? `<use href="#lx-bm-${id}-g-${k}" class="lx-bm__gyri"/><use href="#lx-bm-${id}-g-${k}" class="lx-bm__gyri lx-bm__gyri--top"/>`
+            : `<path class="lx-bm__tex" d="${p.tex}"/>`) +
+          `</g>`
+        : '') +
+      (p.deco ? `<path class="lx-bm__deco" d="${p.deco}"/>` : '') +
+      `<path class="lx-bm__gloss" d="${p.d}" fill="url(#lx-bm-${id}-gloss)"/>`
+    const tone = ` data-tone="${p.tone}"`
+    const i = listed.get(k)
+    if (i === undefined) {
+      out.push(
+        `<g class="lx-bm__base" aria-hidden="true"${tone}${exAttr('deep', k)}>${body}</g>`,
+      )
+      continue
+    }
+    const r = cfg.regions[i]
+    const name = r.label || r.id
+    const [lx, ly] = p.lab ?? p.at
+    const w = pillW(name)
+    const [ax, ay] = p.at
+    const lead = p.lab
+      ? `<path class="lx-bm__lead" d="M${ax} ${ay}L${lx} ${ly}"/>` +
+        `<path class="lx-bm__dot" d="M${f1(ax - 2.2)} ${ay}a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0Z"/>`
+      : ''
+    out.push(
+      `<g class="lx-bm__r lx-bm__r--${slot(i)}" data-region="${escXml(r.id)}"${tone}${exAttr('deep', k)}>` +
+        `<title>${escXml(cfg.mode === 'quiz' ? '' : name)}</title>${body}${lead}` +
+        `<g class="lx-bm__lbl lx-bm__pill"><rect x="${f1(lx - w / 2)}" y="${f1(ly - 7.5)}" width="${w}" height="15" rx="7.5"/>` +
+        `<text x="${lx}" y="${f1(ly + 3.5)}">${escXml(name)}</text></g></g>`,
+    )
+  }
+  return `<svg class="lx-bm__svg lx-bm__svg--deep is-exploded${cfg.explode ? ' has-explode' : ''}" viewBox="0 0 400 280" role="img" aria-label="${escXml(cfg.alt)}">${out.join('')}</svg>`
+}
 
 /** Measuring tape of the 10–20 system: nasion to inion, ear to ear. */
 function measureSvg(): string {
@@ -1225,6 +1429,7 @@ export function arrowStages(arrows: BrainArrow[]): number[] {
  */
 export function renderBrainmapSvg(cfg: BrainmapConfig): string {
   const view = cfg.view
+  if (view === 'deep') return renderDeepSvg(cfg)
   const parts: string[] = [outline(view)]
   // Large areas first, so small areas stay on top and clickable.
   const size = (id: string) => {
@@ -1249,7 +1454,7 @@ export function renderBrainmapSvg(cfg: BrainmapConfig): string {
     if (i === undefined) {
       if (s.kind === 'part')
         parts.push(
-          `<g class="lx-bm__base" aria-hidden="true"${exAttr(view, id)}>${back(view, s.d)}<path class="lx-bm__shape" d="${s.d}" fill-rule="evenodd"/>${
+          `<g class="lx-bm__base" aria-hidden="true"${exAttr(view, id)}><path class="lx-bm__shape" d="${s.d}" fill-rule="evenodd"/>${
             s.deco ? `<path class="lx-bm__deco" d="${s.deco}"/>` : ''
           }</g>`,
         )
@@ -1262,8 +1467,7 @@ export function renderBrainmapSvg(cfg: BrainmapConfig): string {
       s.kind === 'site'
         ? `<circle cx="${s.at[0]}" cy="${s.at[1]}" r="13"/>`
         : s.kind === 'part'
-          ? back(view, s.d) +
-            `<path class="lx-bm__shape" d="${s.d}" fill-rule="evenodd"/>` +
+          ? `<path class="lx-bm__shape" d="${s.d}" fill-rule="evenodd"/>` +
             (s.deco ? `<path class="lx-bm__deco" d="${s.deco}"/>` : '') +
             (s.lab
               ? `<path class="lx-bm__lead" d="M${s.at.join(' ')}L${lx} ${ly - 4}"/>`
@@ -1323,5 +1527,5 @@ export function renderBrainmapSvg(cfg: BrainmapConfig): string {
       )
     }
   }
-  return `<svg class="lx-bm__svg lx-bm__svg--${view}${cfg.explode ? ' has-explode' : ''}${cfg.explode && view === 'deep' ? ' is-exploded' : ''}"${cfg.measure ? ' data-measure' : ''} viewBox="0 0 400 280" role="img" aria-label="${escXml(cfg.alt)}">${parts.join('')}</svg>`
+  return `<svg class="lx-bm__svg lx-bm__svg--${view}${cfg.explode ? ' has-explode' : ''}"${cfg.measure ? ' data-measure' : ''} viewBox="0 0 400 280" role="img" aria-label="${escXml(cfg.alt)}">${parts.join('')}</svg>`
 }

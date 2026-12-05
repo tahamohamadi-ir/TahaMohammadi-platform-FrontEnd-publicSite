@@ -3219,6 +3219,9 @@ html.js .lx-exam[data-js-only] {
   max-width: 560px;
   margin-inline: auto;
 }
+.lx-bm__fig:has(.lx-bm__svg--deep) {
+  max-width: 760px;
+}
 .lx-bm__svg {
   display: block;
   width: 100%;
@@ -3361,20 +3364,172 @@ html.js .lx-exam[data-js-only] {
   stroke-width: 1.2;
   pointer-events: none;
 }
-/* Deep view: parts are opaque, so the lobes cover what lies inside. */
+/* Deep view: an illustrated exploded brain. Each part has its own colour,
+   folds clipped to it, a soft light and a shadow; parts are opaque, so put
+   together the lobes hide what lies inside. */
+.lx-bm__svg--deep {
+  --lx-ink: #1d2433;
+}
+.lx-bm__svg--deep [data-tone='blue'] {
+  --lx-c: #5b8fe8;
+}
+.lx-bm__svg--deep [data-tone='amber'] {
+  --lx-c: #f0b840;
+}
+.lx-bm__svg--deep [data-tone='green'] {
+  --lx-c: #62b878;
+}
+.lx-bm__svg--deep [data-tone='violet'] {
+  --lx-c: #a27fd8;
+}
+.lx-bm__svg--deep [data-tone='coral'] {
+  --lx-c: #e07a68;
+}
+.lx-bm__svg--deep [data-tone='cream'] {
+  --lx-c: #ecd3a0;
+}
+.lx-bm__svg--deep [data-tone='indigo'] {
+  --lx-c: #7584e6;
+}
+.lx-bm__svg--deep [data-tone='orange'] {
+  --lx-c: #f29a4c;
+}
+.lx-bm__svg--deep [data-tone='gold'] {
+  --lx-c: #e8c14a;
+}
+.lx-bm__svg--deep [data-tone='red'] {
+  --lx-c: #e2586c;
+}
+.lx-bm__svg--deep [data-tone='purple'] {
+  --lx-c: #b56ccf;
+}
+.lx-bm__svg--deep [data-tone='teal'] {
+  --lx-c: #45b3a3;
+}
+.lx-bm__svg--deep [data-tone='sky'] {
+  --lx-c: #62ace6;
+}
+.lx-bm__svg--deep [data-tone='lilac'] {
+  --lx-c: #9a8ae0;
+}
 .lx-bm__back {
   fill: var(--surface);
   stroke: none;
 }
+.lx-bm__side {
+  fill: color-mix(in srgb, var(--lx-c) 45%, var(--lx-ink));
+  stroke: none;
+}
+.lx-bm__svg--deep .lx-bm__r .lx-bm__shape,
+.lx-bm--quiz .lx-bm__svg--deep .lx-bm__r .lx-bm__shape,
+.lx-bm.is-live .lx-bm__svg--deep .lx-bm__r:hover .lx-bm__shape,
+.lx-bm.is-live .lx-bm__svg--deep .lx-bm__r:focus-visible .lx-bm__shape {
+  fill: var(--lx-c);
+  stroke: color-mix(in srgb, var(--lx-c) 55%, var(--lx-ink));
+  stroke-width: 1.1;
+}
+.lx-bm__tex {
+  fill: none;
+  stroke: color-mix(in srgb, var(--lx-c) 50%, var(--lx-ink));
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.6;
+  pointer-events: none;
+}
+/* Lobes and the cerebellum: the base is the dark of the sulci, the folds are
+   light tubes with dark edges on top. */
+.lx-bm__svg--deep [data-ex] .lx-bm__shape,
+.lx-bm.is-live .lx-bm__svg--deep .lx-bm__r[data-ex]:hover .lx-bm__shape {
+  fill: color-mix(in srgb, var(--lx-c) 70%, var(--lx-ink));
+}
+.lx-bm__gyri {
+  fill: none;
+  stroke: color-mix(in srgb, var(--lx-c) 52%, var(--lx-ink));
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.lx-bm__gyri--top {
+  stroke: color-mix(in srgb, var(--lx-c) 92%, #fff);
+  stroke-width: 5.5;
+}
+[data-tone='coral'] .lx-bm__gyri {
+  stroke-width: 4.2;
+}
+[data-tone='coral'] .lx-bm__gyri--top {
+  stroke-width: 2.4;
+}
+/* Parts a lesson does not list stay pale, so the listed ones stand out. */
+.lx-bm__svg--deep .lx-bm__base {
+  filter: saturate(0.3) brightness(1.15) contrast(0.85);
+}
+.lx-bm__gloss {
+  stroke: none;
+  pointer-events: none;
+}
+.lx-bm__svg--deep .lx-bm__deco {
+  stroke: color-mix(in srgb, var(--lx-c) 50%, var(--lx-ink));
+  stroke-width: 2;
+}
+.lx-bm__guide {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text) 35%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+  opacity: 0;
+}
+.lx-bm__svg--deep.is-exploded .lx-bm__guide {
+  opacity: 1;
+}
+.lx-bm__svg--deep .lx-bm__lead {
+  stroke: color-mix(in srgb, var(--text) 55%, transparent);
+}
+.lx-bm__dot {
+  fill: var(--text);
+  pointer-events: none;
+}
+.lx-bm__pill rect {
+  fill: var(--surface);
+  stroke: color-mix(in srgb, var(--lx-c) 70%, var(--text));
+  stroke-width: 1.2;
+}
+.lx-bm__svg--deep .lx-bm__r .lx-bm__pill text {
+  font-size: 10.5px;
+  stroke-width: 0;
+}
+/* A picked part stands out; the rest step back. */
+.lx-bm__svg--deep .lx-bm__r {
+  transition: opacity var(--dur) var(--ease);
+}
+.lx-bm__svg--deep:has(.lx-bm__r.is-on) .lx-bm__r:not(.is-on) {
+  opacity: 0.45;
+}
+.lx-bm__svg--deep .lx-bm__r.is-on .lx-bm__shape,
+.lx-bm.is-live .lx-bm__svg--deep .lx-bm__r:hover .lx-bm__shape {
+  stroke: var(--text);
+  stroke-width: 2.4;
+}
+.lx-bm__svg--deep .lx-bm__r.is-ok .lx-bm__shape {
+  stroke: var(--lx-c-3);
+  stroke-width: 3;
+}
+.lx-bm__svg--deep .lx-bm__r.is-bad .lx-bm__shape {
+  stroke: var(--flag);
+  stroke-width: 3;
+}
 /* Put together, the names of the hidden inner parts would float on the lobes. */
 .lx-bm__svg--deep.has-explode:not(.is-exploded)
   .lx-bm__r:not([data-ex])
-  :is(.lx-bm__lbl, .lx-bm__lead) {
+  :is(.lx-bm__lbl, .lx-bm__lead, .lx-bm__dot) {
   opacity: 0;
 }
-.lx-bm__svg--deep .lx-bm__deco {
-  stroke: color-mix(in srgb, var(--text) 28%, transparent);
-  stroke-width: 1;
+@media (prefers-reduced-motion: no-preference) {
+  .lx-bm__guide,
+  .lx-bm__svg--deep :is(.lx-bm__lbl, .lx-bm__lead, .lx-bm__dot) {
+    transition: opacity 0.5s var(--ease);
+  }
 }
 .lx-bm__lead {
   fill: none;
