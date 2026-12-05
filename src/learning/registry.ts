@@ -360,9 +360,9 @@ export const WIDGETS: WidgetEntry[] = [
     element: 'lx-brainmap',
     schema: obj({
       view: {
-        enum: ['lateral', 'medial', 'eeg1020', 'eye', 'ear', 'pathway'],
+        enum: ['lateral', 'medial', 'eeg1020', 'eye', 'ear', 'pathway', 'deep'],
         description:
-          'side view, midline cut, 10–20 electrode sites, eye section, ear section, or visual pathway from below',
+          'side view, midline cut, 10–20 electrode sites, eye section, ear section, visual pathway from below, or deep (lobes lifted off the inner structures)',
       },
       mode: { enum: ['explore', 'quiz'] },
       prompt: text('پرسش', 'Prompt'),
@@ -374,7 +374,7 @@ export const WIDGETS: WidgetEntry[] = [
       explode: {
         type: 'boolean',
         description:
-          'a button pulls the parts apart (lateral, medial, eye, ear)',
+          'a button pulls the parts apart (lateral, medial, eye, ear, deep)',
       },
       flow: {
         type: 'boolean',

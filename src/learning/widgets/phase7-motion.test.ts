@@ -81,6 +81,27 @@ describe('brainmap motion (P6-07)', () => {
     ).toEqual([1, 0, 1])
   })
 
+  it('draws the deep view pulled apart, lobes over opaque inner parts', () => {
+    expect(atlasIds('deep')).toEqual(
+      expect.arrayContaining(['thalamus', 'hippocampus', 'pons', 'frontal']),
+    )
+    expect(explodeOffset('deep', 'thalamus')).toEqual([0, 0])
+    expect(explodeOffset('deep', 'frontal')[1]).toBeLessThan(0)
+    const { cfg, errors } = normalizeBrainmap({
+      id: 'd',
+      view: 'deep',
+      explode: true,
+      regions: [{ id: 'thalamus', label: 'T' }],
+    })
+    expect(errors).toEqual([])
+    const svg = renderBrainmapSvg(cfg)
+    expect(svg).toContain('is-exploded')
+    expect(svg).toMatch(
+      /data-ex="-46 -30" style="transform:translate\(-46px,-30px\)"/,
+    )
+    expect(svg.match(/lx-bm__back/g)).toHaveLength(atlasIds('deep').length)
+  })
+
   it('draws the 10–20 tape and the pathway routes without JS', () => {
     const out = compile(
       '```widget brainmap\nid: m\nview: eeg1020\nmeasure: true\n```\n\n```widget brainmap\nid: p\nview: pathway\nflow: true\nregions:\n  - { id: chiasm, label: Chiasm }\n```',

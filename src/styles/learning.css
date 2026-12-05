@@ -3361,6 +3361,21 @@ html.js .lx-exam[data-js-only] {
   stroke-width: 1.2;
   pointer-events: none;
 }
+/* Deep view: parts are opaque, so the lobes cover what lies inside. */
+.lx-bm__back {
+  fill: var(--surface);
+  stroke: none;
+}
+/* Put together, the names of the hidden inner parts would float on the lobes. */
+.lx-bm__svg--deep.has-explode:not(.is-exploded)
+  .lx-bm__r:not([data-ex])
+  :is(.lx-bm__lbl, .lx-bm__lead) {
+  opacity: 0;
+}
+.lx-bm__svg--deep .lx-bm__deco {
+  stroke: color-mix(in srgb, var(--text) 28%, transparent);
+  stroke-width: 1;
+}
 .lx-bm__lead {
   fill: none;
   stroke: color-mix(in srgb, var(--text) 45%, transparent);
