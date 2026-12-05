@@ -245,7 +245,7 @@ const EAR: Record<string, Part> = {
     { lab: [270, 214], ex: [20, -8] },
   ),
   vestibule: part(oval(262, 124, 13, 17), [262, 124], 3, {
-    lab: [348, 92],
+    lab: [226, 238],
     ex: [24, 0],
   }),
   canals: part(
@@ -265,7 +265,7 @@ const EAR: Record<string, Part> = {
     ]),
     [348, 130],
     2,
-    { lab: [338, 170], ex: [30, 0] },
+    { lab: [345, 100], ex: [20, 0] },
   ),
   cochlea: part(oval(300, 176, 36, 32), [300, 176], 4, {
     lab: [330, 248],
