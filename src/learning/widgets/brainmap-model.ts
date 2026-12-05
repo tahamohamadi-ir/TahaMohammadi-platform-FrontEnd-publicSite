@@ -1111,6 +1111,8 @@ export interface BrainmapConfig {
   flow: boolean
   /** The 10–20 measuring lines (eeg1020). */
   measure: boolean
+  /** deep: a button opens the 3D model of the lobes. */
+  model3d: boolean
   alt: string
 }
 
@@ -1196,13 +1198,15 @@ export function normalizeBrainmap(raw: Record<string, unknown>): {
   if (v !== 'eeg1020')
     for (const r of regions)
       if (!r.label) errors.push(`region '${r.id}' needs a label`)
-  for (const k of ['explode', 'flow', 'measure'])
+  for (const k of ['explode', 'flow', 'measure', 'model3d'])
     if (raw[k] !== undefined && typeof raw[k] !== 'boolean')
       errors.push(`${k} must be true or false`)
   if (raw.explode === true && !EXPLODE_VIEWS.includes(v))
     errors.push(`explode works in the ${EXPLODE_VIEWS.join(', ')} views`)
   if (raw.measure === true && v !== 'eeg1020')
     errors.push('measure works in the eeg1020 view')
+  if (raw.model3d === true && v !== 'deep')
+    errors.push('model3d works in the deep view')
 
   return {
     cfg: {
@@ -1215,6 +1219,7 @@ export function normalizeBrainmap(raw: Record<string, unknown>): {
       explode: raw.explode === true && EXPLODE_VIEWS.includes(v),
       flow: raw.flow === true,
       measure: raw.measure === true && v === 'eeg1020',
+      model3d: raw.model3d === true && v === 'deep',
       alt: typeof raw.alt === 'string' ? raw.alt : '',
     },
     errors,

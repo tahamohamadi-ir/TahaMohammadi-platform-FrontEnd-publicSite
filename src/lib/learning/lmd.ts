@@ -1506,6 +1506,10 @@ class Compiler {
       tags,
       flow: cfg.flow,
       measure: cfg.measure,
+      model3d: cfg.model3d,
+      labels: cfg.model3d
+        ? Object.fromEntries(cfg.regions.map((r) => [r.id, r.label || r.id]))
+        : undefined,
     }
     // Explore: every region with its note, as a list; JS turns the list into
     // a panel that shows the region tapped last.

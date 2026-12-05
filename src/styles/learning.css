@@ -3992,3 +3992,71 @@ html.js .lx-exam[data-js-only] {
 .lx-bm__pulses {
   pointer-events: none;
 }
+
+/* deep, model3d: the 3D brain replaces the drawing while it is open. */
+.lx-bm__fig.is-3d .lx-bm__svg {
+  display: none;
+}
+.lx-b3 {
+  position: relative;
+  aspect-ratio: 400 / 280;
+  overflow: hidden;
+  border-radius: var(--radius, 12px);
+  background: radial-gradient(
+    ellipse at 50% 40%,
+    color-mix(in srgb, var(--surface) 70%, #9fb4d8 30%),
+    var(--surface) 70%
+  );
+}
+.lx-b3__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.lx-b3__canvas:focus-visible {
+  outline: 2px solid var(--accent, currentColor);
+  outline-offset: -2px;
+}
+.lx-b3__labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.lx-b3__pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid color-mix(in srgb, var(--text) 25%, transparent);
+  font-size: 0.78rem;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.lx-b3__pill:empty {
+  display: none;
+}
+.lx-b3__pill.is-shown {
+  opacity: 0.95;
+}
+.lx-b3__pill.is-on {
+  font-weight: 600;
+  border-color: var(--text);
+}
+.lx-b3__credit {
+  margin: var(--s1, 4px) auto 0;
+  max-width: 760px;
+  font-size: 0.78rem;
+  color: var(--muted, inherit);
+  text-align: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lx-b3__pill {
+    transition: none;
+  }
+}
