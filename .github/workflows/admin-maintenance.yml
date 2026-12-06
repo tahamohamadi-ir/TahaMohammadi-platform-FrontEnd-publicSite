@@ -35,6 +35,7 @@ on:
         type: choice
         options:
           - show-status
+          - server-health
           - reset-admin-password
           - set-admin-username
           - reset-mfa
@@ -95,6 +96,45 @@ jobs:
             set-mail-settings)
               need SMTP_HOST "$SMTP_HOST" ;;
           esac
+
+      # Read-only. Added 2026-12-05, when every request to the site was
+      # trickling at about 1 KB/s and a deploy build had been running for half
+      # an hour: without load, memory and disk figures there was no way to tell
+      # a saturated host from a broken service.
+      - name: Report what the host is doing
+        if: inputs.task == 'server-health'
+        run: |
+          cat <<'REMOTE' | ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -p "$PROD_SSH_PORT" "$PROD_SSH_USER@$PROD_SSH_HOST" "bash -s"
+          set -uo pipefail
+          echo "--- uptime and load (compare load to the CPU count below) ---"
+          uptime
+          echo "--- CPUs ---"
+          nproc
+          echo "--- memory and swap (MB) ---"
+          free -m
+          echo "--- disk ---"
+          df -h / /var/lib/docker 2>/dev/null | sort -u
+          echo "--- docker disk usage ---"
+          docker system df
+          echo "--- containers ---"
+          docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Image}}'
+          echo "--- per-container CPU and memory (one sample) ---"
+          docker stats --no-stream --format 'table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}\t{{.MemPerc}}'
+          echo "--- the 10 processes using the most CPU ---"
+          ps -eo pcpu,pmem,rss,etime,comm --sort=-pcpu | head -11
+          echo "--- the 10 processes using the most memory ---"
+          ps -eo pmem,pcpu,rss,etime,comm --sort=-pmem | head -11
+          echo "--- how the site answers from the host itself (no Cloudflare, no Caddy) ---"
+          for port_path in 28013:/admin/ 28012:/api/courses/fa?page=1 28011:/; do
+            port=${port_path%%:*}; path=${port_path#*:}
+            printf '  127.0.0.1:%s%s -> ' "$port" "$path"
+            curl -s -o /dev/null -m 20 -w '%{http_code} %{size_download}B %{speed_download}B/s in %{time_total}s\n' \
+              "http://127.0.0.1:${port}${path}" || echo "no answer"
+          done
+          echo "--- is a build running right now ---"
+          pgrep -a -f 'docker build|npm run build|node .*astro|vite' | head -10 || echo "no build process found"
+          REMOTE
 
       - name: Show what production has now
         if: inputs.task == 'show-status'
