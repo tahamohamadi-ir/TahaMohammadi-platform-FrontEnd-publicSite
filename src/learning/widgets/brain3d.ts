@@ -40,7 +40,7 @@ interface Mesh {
   rgb: number[]
 }
 
-const BASE = '/models/brain3d/'
+const BASE = '/models/brain3d/v2/'
 
 /** Part colours: the same tones as the 2D deep view. */
 const TONE: Record<string, string> = {
@@ -81,15 +81,38 @@ const OUT: Record<string, number[]> = {
 const hex = (h: string) =>
   [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
 
+/** One download, with a deadline and a few tries: some networks drop long transfers. */
+async function piece(url: string, tries = 4): Promise<Blob> {
+  let err: unknown
+  for (let k = 0; k < tries; k++) {
+    const ac = new AbortController()
+    const timer = setTimeout(() => ac.abort(), 12000)
+    try {
+      const r = await fetch(url, { signal: ac.signal })
+      if (!r.ok) throw new Error(String(r.status))
+      return await r.blob()
+    } catch (e) {
+      err = e
+      await new Promise((ok) => setTimeout(ok, 400 * (k + 1)))
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+  throw err
+}
+
 async function load(): Promise<{ meta: Meta; data: ArrayBuffer }> {
   const meta: Meta = await (await fetch(`${BASE}brain.json`)).json()
-  const pieces = await Promise.all(
-    Array.from({ length: meta.pieces }, (_, i) =>
-      fetch(`${BASE}brain-${i}.bin`).then((r) => {
-        if (!r.ok) throw new Error(String(r.status))
-        return r.blob()
-      }),
-    ),
+  // Few at a time: a burst of parallel streams is what some links choke on.
+  const pieces: Blob[] = new Array(meta.pieces)
+  let next = 0
+  await Promise.all(
+    Array.from({ length: 3 }, async () => {
+      while (next < meta.pieces) {
+        const i = next++
+        pieces[i] = await piece(`${BASE}brain-${i}.bin`)
+      }
+    }),
   )
   const stream = new Blob(pieces)
     .stream()
