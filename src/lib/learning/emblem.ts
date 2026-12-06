@@ -4,7 +4,24 @@
  * Colours come from CSS (classes below), so both themes work.
  */
 
-type Subject = 'algebra' | 'network' | 'neuro'
+type Subject =
+  | 'algebra'
+  | 'network'
+  | 'neuro'
+  | 'calculus'
+  | 'statistics'
+  | 'language'
+  | 'education'
+  | 'general'
+
+const publishedSubjects: Record<string, Subject> = {
+  education: 'education',
+  calculus: 'calculus',
+  'elementary-linear-algebra': 'algebra',
+  'statistics-and-probability': 'statistics',
+  'english-language': 'language',
+  'cognitive-neuroscience': 'neuro',
+}
 
 function hash(text: string): number {
   let h = 2166136261
@@ -28,9 +45,13 @@ function rng(seed: number): () => number {
 
 export function subjectOf(text: string): Subject {
   const s = text.toLowerCase()
-  if (/agent|multi|game|swarm|چندعامل|عامل/.test(s)) return 'network'
+  if (/linear.algebra|جبر خطی/.test(s)) return 'algebra'
+  if (/calculus|حسابان|انتگرال/.test(s)) return 'calculus'
+  if (/statistics|probability|آمار|احتمال/.test(s)) return 'statistics'
+  if (/ielts|english|grammar|آیلتس|انگلیسی/.test(s)) return 'language'
   if (/neuro|brain|cogni|اعصاب|شناخت|مغز/.test(s)) return 'neuro'
-  return 'algebra'
+  if (/agent|swarm|multi.agent|game theory|چندعامل/.test(s)) return 'network'
+  return 'general'
 }
 
 const W = 480
@@ -135,23 +156,86 @@ function neuro(r: () => number): string {
   return s
 }
 
-/** The emblem SVG for a course; `label` is its accessible name. */
+function frame(): string {
+  return `<path class="em-grid" fill="none" d="M75 73V224H415M75 120H415M75 173H415M160 73V224M245 73V224M330 73V224"/>`
+}
+
+function calculus(): string {
+  // y = x² in SVG coordinates; the straight segment is tangent at x=240.
+  const y = (x: number) => 215 - (x - 90) ** 2 / 800
+  const curve = Array.from({ length: 141 }, (_, i) => {
+    const x = 90 + 2 * i
+    return `L${x} ${f(y(x))}`
+  })
+  const interval = curve.slice(20, 101).join('')
+  return (
+    frame() +
+    `<path class="em-area" d="M130 224${interval}L290 224Z"/><path class="em-acc" fill="none" d="M90 215${curve.slice(1).join('')}"/><path class="em-base" d="M125 230L395 128.75"/><circle class="em-acc-dot" cx="240" cy="${f(y(240))}" r="6"/>`
+  )
+}
+
+function statistics(): string {
+  return (
+    frame() +
+    [18, 37, 76, 129, 111, 58, 24]
+      .map(
+        (h, i) =>
+          `<rect class="${i === 3 ? 'em-acc-dot' : 'em-bar'}" x="${94 + i * 42}" y="${224 - h}" width="40" height="${h}"/>`,
+      )
+      .join('')
+  )
+}
+
+function language(): string {
+  return (
+    '<path class="em-base" fill="none" d="M83 68H335V155H168L130 188V155H83Z"/>' +
+    '<path class="em-acc" fill="none" d="M265 170H401V214H365V237L336 214H265Z"/>' +
+    '<path class="em-base" d="M111 100H251M111 125H290"/>' +
+    '<circle class="em-acc-dot" cx="305" cy="192" r="4"/><circle class="em-acc-dot" cx="333" cy="192" r="4"/><circle class="em-acc-dot" cx="361" cy="192" r="4"/>'
+  )
+}
+
+function book(): string {
+  return (
+    '<path class="em-base" fill="none" d="M240 98Q171 56 94 79V210Q171 185 240 227Q309 185 386 210V79Q309 56 240 98V227"/>' +
+    '<path class="em-acc" fill="none" d="M121 110Q169 103 211 125M121 140Q164 131 207 151M269 125Q311 103 359 110M269 153Q316 131 359 140"/>'
+  )
+}
+
+function education(): string {
+  return (
+    '<path class="em-grid" fill="none" d="M30 150H450M240 33V267"/>' +
+    `<g transform="translate(22 16) scale(.43)">${book()}</g>` +
+    `<g transform="translate(250 16) scale(.43)">${calculus()}</g>` +
+    `<g transform="translate(22 151) scale(.43)">${statistics()}</g>` +
+    `<g transform="translate(250 151) scale(.43)">${language()}</g>`
+  )
+}
+
+/** The emblem SVG for a course. Empty labels mark decorative illustrations. */
 export function courseEmblem(
   slug: string,
   subjectText: string,
   label: string,
 ): string {
   const r = rng(hash(slug))
-  const subject = subjectOf(`${slug} ${subjectText}`)
-  const body =
-    subject === 'network'
-      ? network(r)
-      : subject === 'neuro'
-        ? neuro(r)
-        : algebra(r)
+  const subject = Object.hasOwn(publishedSubjects, slug)
+    ? publishedSubjects[slug]
+    : subjectOf(`${slug} ${subjectText}`)
+  const visuals: Record<Subject, () => string> = {
+    algebra: () => algebra(r),
+    network: () => network(r),
+    neuro: () => neuro(r),
+    calculus,
+    statistics,
+    language,
+    education,
+    general: book,
+  }
   const esc = label
     .replace(/&/g, '&amp;')
     .replace(/"/g, '&quot;')
     .replace(/</g, '&lt;')
-  return `<svg class="em" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc}" preserveAspectRatio="xMidYMid slice">${body}</svg>`
+  const a11y = label ? `role="img" aria-label="${esc}"` : 'aria-hidden="true"'
+  return `<svg class="em" data-subject="${subject}" viewBox="0 0 ${W} ${H}" ${a11y} preserveAspectRatio="xMidYMid slice">${visuals[subject]()}</svg>`
 }

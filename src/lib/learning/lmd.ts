@@ -172,6 +172,7 @@ export interface CardSpec {
 }
 
 export interface LmdResult {
+  plotPreviewSvg?: string
   introHtml: string
   steps: LmdStep[]
   quizzes: QuizSpec[]
@@ -285,6 +286,7 @@ class Compiler {
   readonly quizzes: QuizSpec[] = []
   readonly cards: CardSpec[] = []
   readonly widgets = new Set<string>()
+  plotPreviewSvg?: string
   private slots: string[] = []
   private inPredict = 0
   /** Page variables (tangle, plot and formula parameters) with build defaults. */
@@ -1855,6 +1857,8 @@ class Compiler {
       this.declareVar(node, k, p[3])
     this.widgets.add('plot')
     const vars = plotDefaults(cfg, this.vars)
+    const svg = renderPlotSvg(cfg, vars)
+    this.plotPreviewSvg ??= svg
     const legend = cfg.fns.some((f) => f.label)
       ? `<p class="lx-plot__legend">${cfg.fns
           .map(
@@ -1866,7 +1870,7 @@ class Compiler {
     return (
       `<lx-plot class="lx-plot" id="lx-${esc(cfg.id)}" data-loading="${esc(this.t.loading)}">` +
       `<script type="application/json">${JSON.stringify({ cfg, vars }).replace(/</g, '\\u003c')}</script>` +
-      `<div class="lx-plot__plane" dir="ltr">${renderPlotSvg(cfg, vars)}</div>` +
+      `<div class="lx-plot__plane" dir="ltr">${svg}</div>` +
       legend +
       this.paramSliders(cfg.id, cfg.params) +
       `</lx-plot>` +
@@ -2067,6 +2071,7 @@ export function compileLmd(source: string, ctx: LmdContext): LmdResult {
   })
   return {
     introHtml: intro.length ? c.render(intro) : '',
+    plotPreviewSvg: c.plotPreviewSvg,
     steps,
     quizzes: c.quizzes,
     cards: c.cards,

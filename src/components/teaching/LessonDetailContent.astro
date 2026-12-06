@@ -210,34 +210,53 @@ const chapterQuizzes =
               </div>
             ) : null}
           </div>
-          <h1 class="lx-title">
-            <span class="lx-label">
-              {lessonNo}
-              {kindLabel[lesson.lessonKind ?? '']
-                ? ` · ${kindLabel[lesson.lessonKind ?? '']}`
-                : ''}
-            </span>
-            {lesson.title}
-          </h1>
-          <p class="lx-meta">
-            {lesson.minutes ? (
-              <span>
-                {fmt(t.minutes, { n: localNumber(locale, lesson.minutes) })}
-              </span>
-            ) : null}
-            {sourceParts.length ? (
-              <span>
-                {t.source}
-                {sourceParts.map((part) => (
-                  <>
-                    {' · '}
-                    <bdi dir={/^[§\d]/.test(part) ? 'ltr' : 'auto'}>{part}</bdi>
-                  </>
-                ))}
-              </span>
-            ) : null}
-          </p>
-          {lesson.summary && <p>{lesson.summary}</p>}
+          <div
+            class:list={[
+              'lx-lesson-intro',
+              { 'has-cover': compiled?.plotPreviewSvg },
+            ]}
+          >
+            <div class="lx-lesson-intro__text">
+              <h1 class="lx-title">
+                <span class="lx-label">
+                  {lessonNo}
+                  {kindLabel[lesson.lessonKind ?? '']
+                    ? ` · ${kindLabel[lesson.lessonKind ?? '']}`
+                    : ''}
+                </span>
+                {lesson.title}
+              </h1>
+              <p class="lx-meta">
+                {lesson.minutes ? (
+                  <span>
+                    {fmt(t.minutes, { n: localNumber(locale, lesson.minutes) })}
+                  </span>
+                ) : null}
+                {sourceParts.length ? (
+                  <span>
+                    {t.source}
+                    {sourceParts.map((part) => (
+                      <>
+                        {' · '}
+                        <bdi dir={/^[§\d]/.test(part) ? 'ltr' : 'auto'}>
+                          {part}
+                        </bdi>
+                      </>
+                    ))}
+                  </span>
+                ) : null}
+              </p>
+              {lesson.summary && <p>{lesson.summary}</p>}
+            </div>
+            {compiled?.plotPreviewSvg && (
+              <div
+                class="lx-lesson-intro__cover"
+                aria-hidden="true"
+                dir="ltr"
+                set:html={compiled.plotPreviewSvg}
+              />
+            )}
+          </div>
           {lesson.objectives?.length ? (
             <div>
               <h2 class="lx-label">{t.objectives}</h2>
