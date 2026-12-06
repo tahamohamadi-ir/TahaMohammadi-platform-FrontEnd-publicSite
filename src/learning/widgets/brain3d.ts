@@ -40,7 +40,7 @@ interface Mesh {
   rgb: number[]
 }
 
-const BASE = '/models/brain3d/'
+const BASE = '/models/brain3d/v2/'
 
 /** Part colours: the same tones as the 2D deep view. */
 const TONE: Record<string, string> = {
@@ -81,15 +81,38 @@ const OUT: Record<string, number[]> = {
 const hex = (h: string) =>
   [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
 
+/** One download, with a deadline and a few tries: some networks drop long transfers. */
+async function piece(url: string, tries = 4): Promise<Blob> {
+  let err: unknown
+  for (let k = 0; k < tries; k++) {
+    const ac = new AbortController()
+    const timer = setTimeout(() => ac.abort(), 12000)
+    try {
+      const r = await fetch(url, { signal: ac.signal })
+      if (!r.ok) throw new Error(String(r.status))
+      return await r.blob()
+    } catch (e) {
+      err = e
+      await new Promise((ok) => setTimeout(ok, 400 * (k + 1)))
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+  throw err
+}
+
 async function load(): Promise<{ meta: Meta; data: ArrayBuffer }> {
   const meta: Meta = await (await fetch(`${BASE}brain.json`)).json()
-  const pieces = await Promise.all(
-    Array.from({ length: meta.pieces }, (_, i) =>
-      fetch(`${BASE}brain-${i}.bin`).then((r) => {
-        if (!r.ok) throw new Error(String(r.status))
-        return r.blob()
-      }),
-    ),
+  // Few at a time: a burst of parallel streams is what some links choke on.
+  const pieces: Blob[] = new Array(meta.pieces)
+  let next = 0
+  await Promise.all(
+    Array.from({ length: 3 }, async () => {
+      while (next < meta.pieces) {
+        const i = next++
+        pieces[i] = await piece(`${BASE}brain-${i}.bin`)
+      }
+    }),
   )
   const stream = new Blob(pieces)
     .stream()
@@ -354,7 +377,7 @@ export async function mount(
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     const R = rotYX(yaw, pitch)
     const e = ease(k)
-    const dist = 3.3 + 0.7 * e
+    const dist = (3.05 + 0.65 * e) * (cw / ch < 1.25 ? 1.22 : 1)
     const view = mul(
       [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, -dist, 1],
       mul(R, [
@@ -441,14 +464,28 @@ export async function mount(
         y: (0.5 - (v[1] / v[3]) * 0.5) * ch,
       })
     }
-    const placed: { x: number; y: number }[] = []
+    const placed: { x: number; y: number; w: number }[] = []
+    const H = 17
     for (const s of spots.sort((a, b) => a.y - b.y)) {
       const shown = e > 0.6 || s.m.id === focus
+      const w = s.el.offsetWidth || 70
+      s.x = Math.min(cw - w / 2 - 3, Math.max(w / 2 + 3, s.x))
+      s.y = Math.min(ch - H / 2 - 3, Math.max(H / 2 + 3, s.y))
       if (shown) {
-        for (const q of placed)
-          if (Math.abs(s.x - q.x) < 110 && Math.abs(s.y - q.y) < 22)
-            s.y = q.y + 22
-        placed.push(s)
+        // slide down (then up) until no other label is under this one
+        for (const dir of [1, -1])
+          for (let t = 0; t < 14; t++) {
+            const hit = placed.find(
+              (q) =>
+                Math.abs(s.x - q.x) < (w + q.w) / 2 + 3 &&
+                Math.abs(s.y - q.y) < H,
+            )
+            if (!hit) break
+            const y = s.y + dir * (H - Math.abs(s.y - hit.y) + 1)
+            if (y < H / 2 + 3 || y > ch - H / 2 - 3) break
+            s.y = y
+          }
+        placed.push({ x: s.x, y: s.y, w })
       }
       s.el.style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px) translate(-50%, -50%)`
       s.el.classList.toggle('is-shown', shown)

@@ -4000,6 +4000,9 @@ html.js .lx-exam[data-js-only] {
 }
 
 /* deep, model3d: the 3D brain replaces the drawing while it is open. */
+.lx-bm__fig.is-3d {
+  container-type: inline-size;
+}
 .lx-bm__fig.is-3d .lx-bm__svg {
   display: none;
 }
@@ -4013,6 +4016,11 @@ html.js .lx-exam[data-js-only] {
     color-mix(in srgb, var(--surface) 70%, #9fb4d8 30%),
     var(--surface) 70%
   );
+}
+@container (max-width: 520px) {
+  .lx-b3 {
+    aspect-ratio: 1 / 1;
+  }
 }
 .lx-b3__canvas {
   display: block;
@@ -4034,12 +4042,13 @@ html.js .lx-exam[data-js-only] {
   position: absolute;
   top: 0;
   left: 0;
-  padding: 1px 9px;
+  padding: 0 7px;
+  line-height: 1.5;
   border-radius: 999px;
   background: var(--surface);
   color: var(--text);
   border: 1px solid color-mix(in srgb, var(--text) 25%, transparent);
-  font-size: 0.78rem;
+  font-size: 0.7rem;
   white-space: nowrap;
   opacity: 0;
   transition: opacity 0.25s;
