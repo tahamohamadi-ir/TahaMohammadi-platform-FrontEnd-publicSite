@@ -40,6 +40,7 @@ on:
           - reclaim-disk
           - show-caddy
           - cache-admin-assets
+          - serve-admin-subdomain
           - reset-admin-password
           - set-admin-username
           - reset-mfa
@@ -340,6 +341,108 @@ jobs:
           probe("lesson detail (linear algebra)", "/api/v1/lessons/fa/elementary-linear-algebra/"
                 + c.get("/api/v1/lessons/fa?course=elementary-linear-algebra").json()["items"][10]["slug"])
           PY
+          REMOTE
+
+      # Adds a site block for admin.tahamohamadi.ir to the live edge Caddyfile,
+      # routing the admin SPA and the endpoints it calls to the same upstreams
+      # the apex uses. Same safety as cache-admin-assets: backup, in-place write
+      # (bind-mounted file), validate before reload, restore on failure,
+      # idempotent. The DNS record for the name is added in Cloudflare by the owner.
+      - name: Serve the admin from its own hostname
+        if: inputs.task == 'serve-admin-subdomain'
+        run: |
+          cat <<'REMOTE' | ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -p "$PROD_SSH_PORT" "$PROD_SSH_USER@$PROD_SSH_HOST" "bash -s"
+          set -euo pipefail
+          f=/home/deploy/edge/Caddyfile
+          if grep -q '^admin\.tahamohamadi\.ir {' "$f"; then
+            echo "already present; nothing to do"
+          else
+            backup="$f.before-admin-subdomain-$(date +%Y%m%d%H%M%S)"
+            cp -p "$f" "$backup"
+            echo "backup: $backup"
+            cat >> "$f" <<'BLK'
+
+          admin.tahamohamadi.ir {
+              import taha_security_headers
+
+              redir / /admin/ 308
+              redir /admin /admin/ 308
+
+              handle /admin/assets/* {
+                  reverse_proxy taha-prod-admin:8080 {
+                      header_down X-Robots-Tag "noindex, nofollow"
+                      header_down Cache-Control "public, max-age=31536000, immutable"
+                  }
+              }
+
+              handle /admin/* {
+                  reverse_proxy taha-prod-admin:8080 {
+                      header_down X-Robots-Tag "noindex, nofollow"
+                      header_down Cache-Control "no-store, no-cache, must-revalidate"
+                  }
+              }
+
+              handle /api/v1/internal/* {
+                  respond "Not Found" 404
+              }
+
+              handle /api/* {
+                  reverse_proxy taha-prod-cms:8000 {
+                      header_down Cache-Control "no-store"
+                  }
+              }
+
+              handle /staff/* {
+                  reverse_proxy taha-prod-cms:8000 {
+                      header_down X-Robots-Tag "noindex, nofollow"
+                      header_down Cache-Control "no-store, no-cache, must-revalidate"
+                  }
+              }
+
+              handle /preview/* {
+                  reverse_proxy taha-prod-cms:8000 {
+                      header_down X-Robots-Tag "noindex, nofollow, noarchive"
+                      header_down Cache-Control "no-store, no-cache, must-revalidate"
+                  }
+              }
+
+              handle /static/* {
+                  reverse_proxy taha-prod-cms:8000 {
+                      header_down X-Robots-Tag "noindex, nofollow"
+                      header_down Cache-Control "public, max-age=3600"
+                  }
+              }
+
+              handle /media/* {
+                  reverse_proxy taha-prod-cms:8000 {
+                      header_down Cache-Control "public, max-age=86400"
+                  }
+              }
+
+              handle {
+                  respond "Not Found" 404
+              }
+          }
+          BLK
+            if docker exec edge-caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile \
+               && docker exec edge-caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile; then
+              echo "caddy reloaded"
+            else
+              echo "validate/reload FAILED; restoring the backup" >&2
+              cat "$backup" > "$f"
+              docker exec edge-caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile || true
+              exit 1
+            fi
+          fi
+          echo "--- the apex is unaffected ---"
+          curl -s -m 20 -o /dev/null -w 'apex /admin/: %{http_code}\n' https://tahamohamadi.ir/admin/
+          curl -s -m 20 -o /dev/null -w 'apex /fa/: %{http_code}\n' https://tahamohamadi.ir/fa/
+          echo "--- the new name, straight to this host (TLS certificate check skipped) ---"
+          for p in /admin/ /api/v1/health /admin/sign-in; do
+            curl -sk -m 20 --resolve admin.tahamohamadi.ir:443:127.0.0.1 -o /dev/null \
+              -w "admin.tahamohamadi.ir$p: %{http_code}\n" "https://admin.tahamohamadi.ir$p" || echo "no answer for $p"
+          done
           REMOTE
 
       - name: Show what production has now
