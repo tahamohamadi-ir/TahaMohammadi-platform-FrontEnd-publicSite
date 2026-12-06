@@ -4205,3 +4205,24 @@ html[data-theme='light'] .lx-sc {
 .lx-sc-i[class*='lx-sc-f-'][class*='lx-sc-s-'] {
   stroke-width: 1.5;
 }
+
+/* ---------- lesson reading text ----------
+ * The narrow lesson column made justified Persian paragraphs open wide gaps,
+ * so lesson text is start-aligned, with a comfortable measure and rhythm. */
+.lx-lesson :is(p, li) {
+  text-align: start;
+  hyphens: manual;
+  text-wrap: pretty;
+}
+.lx-step__body {
+  max-inline-size: 68ch;
+  line-height: 1.8;
+}
+.lx-step__body :is(h2, h3, h4),
+.lx-step__title {
+  text-wrap: balance;
+  line-height: 1.4;
+}
+.lx-step__body li + li {
+  margin-block-start: var(--s2);
+}
