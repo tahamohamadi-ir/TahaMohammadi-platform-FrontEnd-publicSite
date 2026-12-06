@@ -511,7 +511,7 @@ jobs:
                   s.save()
           except Exception:
               pass
-          for path in ("/api/v1/admin/dashboard/summary", "/api/v1/admin/content/health"):
+          for path in ("/api/v1/admin/dashboard/summary", "/api/v1/admin/content/health", "/staff/account/two-factor/"):
               t0 = time.perf_counter()
               try:
                   r = c.get(path, secure=True)
@@ -525,7 +525,7 @@ jobs:
                   traceback.print_exc()
           PY
           echo "--- cms errors in the last hour ---"
-          docker logs "$CMS" --since 1h 2>&1 | grep -iE "error|traceback|exception|dashboard" | tail -20 | cut -c1-300
+          docker logs "$CMS" --since 1h 2>&1 | grep -iE "error|traceback|exception|NoReverseMatch" | tail -20 | cut -c1-300 || true
           REMOTE
 
       - name: Show what production has now
