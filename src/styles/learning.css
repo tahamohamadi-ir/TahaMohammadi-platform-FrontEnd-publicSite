@@ -2815,6 +2815,12 @@ html.js .lx-exam[data-js-only] {
   fill: var(--muted);
   font: 10px var(--font-mono);
   text-anchor: middle;
+  paint-order: stroke;
+  stroke: var(--surface, #fff);
+  stroke-width: 3px;
+}
+.lx-plot__ticks text.is-end {
+  text-anchor: end;
 }
 .lx-plot__fn {
   fill: none;
