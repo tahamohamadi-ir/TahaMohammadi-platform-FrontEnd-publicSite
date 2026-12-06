@@ -5,9 +5,14 @@
  * Source: "Brain Diagram" by Aeceus, CC BY 4.0
  * https://sketchfab.com/3d-models/brain-diagram-4a8c8a85ec3243f4bfed6017b468460a
  * The source GLB is not in the repo (4.3 MB); keep it next to the owner's
- * assets and pass its path:
+ * assets and pass its path. The structures inside (corpus callosum,
+ * thalamus, hypothalamus, pituitary, amygdala, hippocampus, midbrain, pons,
+ * medulla) come from BodyParts3D 4.0, CC BY 4.0, © DBCLS
+ * https://dbarchive.biosciencedbc.jp/en/bodyparts3d/ : pass the folder of
+ * the isa_BP3D_4.0_obj_99 OBJ files (only the FJ files named below are read).
+ * They are fitted to the Brain Diagram's box so the lobes close over them.
  *
- *   node scripts/build-brain3d.mjs path/to/brain_diagram.glb
+ *   node scripts/build-brain3d.mjs brain_diagram.glb isa_BP3D_4.0_obj_99
  *
  * Output (public/models/brain3d/): a meta JSON and the mesh data, gzipped and
  * cut into pieces that each fit the per-response budget (scripts/check-budget.mjs),
@@ -33,12 +38,14 @@ const PARTS = {
   Temporal_6: { id: 'temporal', keep: 0.42 },
   Occipital_4: { id: 'occipital', keep: 0.42 },
   Cerebellum_1: { id: 'cerebellum', keep: 0.42 },
-  brainstem_Nerves_0: { id: 'brainstem', keep: 0.5 },
 }
 
 const src = process.argv[2]
-if (!src) {
-  console.error('usage: node scripts/build-brain3d.mjs <brain_diagram.glb>')
+const bp3d = process.argv[3]
+if (!src || !bp3d) {
+  console.error(
+    'usage: node scripts/build-brain3d.mjs <brain_diagram.glb> <isa_BP3D_4.0_obj_99 folder>',
+  )
   process.exit(1)
 }
 const out = path.resolve('public/models/brain3d')
@@ -201,6 +208,165 @@ for (const [ni, node] of gltf.nodes.entries()) {
   }
   if (used.size > 65535) throw new Error(`${spec.id}: too many vertices`)
   parts.push({ id: spec.id, P: outP, S: outS, I: outIdx, from: idx.length / 3 })
+}
+
+// --- the structures inside, from BodyParts3D, fitted to the lobes -----------
+// BodyParts3D: x left+, y front-, z up, mm.  Brain Diagram (world): x back+, y up,
+// z sideways.  Per axis a scale and an offset map one box onto the other.
+const INNER = [
+  { id: 'corpus-callosum', fj: ['FJ1742'], keep: 0.15 },
+  { id: 'thalamus', fj: ['FJ1782'], keep: 0.9 },
+  { id: 'hypothalamus', fj: ['FJ1760'], keep: 0.8 },
+  { id: 'pituitary', fj: ['FJ1796'], keep: 0.9 },
+  { id: 'amygdala', fj: ['FJ1753'], keep: 1 },
+  { id: 'hippocampus', fj: ['FJ1759'], keep: 1 },
+  { id: 'midbrain', fj: ['FJ1770'], keep: 0.5 },
+  { id: 'pons', fj: ['FJ1775'], keep: 0.4 },
+  { id: 'medulla', fj: ['FJ1769'], keep: 0.5 },
+]
+// the box of the whole brain in both models: cerebrum gyri + cerebellum
+const FIT = [
+  'FJ1744',
+  'FJ1745',
+  'FJ1787',
+  'FJ1788',
+  'FJ1800',
+  'FJ1801',
+  'FJ1833',
+  'FJ1834',
+  'FJ1732',
+  'FJ1733',
+  'FJ1797',
+  'FJ1798',
+  'FJ1835',
+  'FJ1836',
+  'FJ1841',
+  'FJ1842',
+  'FJ1746',
+  'FJ1747',
+  'FJ1783',
+  'FJ1784',
+  'FJ1789',
+  'FJ1790',
+  'FJ1791',
+  'FJ1792',
+  'FJ1781',
+  'FJ1830',
+]
+const readObj = (fj) => {
+  const v = []
+  const f = []
+  const text = readFileSync(path.join(bp3d, `${fj}.obj`), 'utf8')
+  for (const line of text.split(/\r?\n/)) {
+    if (line.startsWith('v ')) {
+      const t = line.split(/\s+/)
+      v.push(+t[1], +t[2], +t[3])
+    } else if (line.startsWith('f ')) {
+      const t = line.trim().split(/\s+/).slice(1)
+      f.push(...t.map((x) => parseInt(x, 10) - 1))
+    }
+  }
+  return { v, f }
+}
+const boxOf = (arrs) => {
+  const lo = [Infinity, Infinity, Infinity]
+  const hi = [-Infinity, -Infinity, -Infinity]
+  for (const a of arrs)
+    for (let i = 0; i < a.length; i += 3)
+      for (let k = 0; k < 3; k++) {
+        lo[k] = Math.min(lo[k], a[i + k])
+        hi[k] = Math.max(hi[k], a[i + k])
+      }
+  return { lo, hi }
+}
+const bd = boxOf(parts.map((p) => p.P))
+const bp = boxOf(FIT.map((fj) => readObj(fj).v))
+// The model is one hemisphere (the left, as in the 2D drawing): the lobes are
+// cut at the midline and the inner structures use their left halves, so the
+// cut face shows what lies inside. +z is the left side.
+const zMid = (bd.lo[2] + bd.hi[2]) / 2
+const halve = (part) => {
+  const keepIdx = []
+  for (let i = 0; i < part.I.length; i += 3) {
+    const z =
+      (part.P[part.I[i] * 3 + 2] +
+        part.P[part.I[i + 1] * 3 + 2] +
+        part.P[part.I[i + 2] * 3 + 2]) /
+      3
+    if (z > zMid) keepIdx.push(part.I[i], part.I[i + 1], part.I[i + 2])
+  }
+  const map = new Map()
+  const P = []
+  const S = []
+  const I = new Uint16Array(keepIdx.length)
+  keepIdx.forEach((v, n) => {
+    let j = map.get(v)
+    if (j === undefined) {
+      j = map.size
+      map.set(v, j)
+      P.push(part.P[v * 3], part.P[v * 3 + 1], part.P[v * 3 + 2])
+      S.push(part.S[v])
+    }
+    I[n] = j
+  })
+  part.P = P
+  part.S = S
+  part.I = I
+}
+parts.forEach(halve)
+// BodyParts3D axis -> Brain Diagram axis: y -> x, z -> y, x -> z
+const AX = [1, 2, 0]
+const fit = AX.map((a, k) => {
+  const sc = (bd.hi[k] - bd.lo[k]) / (bp.hi[a] - bp.lo[a])
+  return { a, sc, off: bd.lo[k] - bp.lo[a] * sc }
+})
+console.log('fit scale (x,y,z):', fit.map((f) => f.sc.toFixed(5)).join(' '))
+for (const spec of INNER) {
+  const meshes = spec.fj.map(readObj)
+  const P = []
+  const I = []
+  for (const m of meshes) {
+    const base = P.length / 3
+    for (let i = 0; i < m.v.length; i += 3)
+      for (let k = 0; k < 3; k++)
+        P.push(m.v[i + fit[k].a] * fit[k].sc + fit[k].off)
+    for (const j of m.f) I.push(base + j)
+  }
+  const positions = new Float32Array(P)
+  const idx = Uint32Array.from(I)
+  const target = Math.max(60, Math.floor((idx.length / 3) * spec.keep)) * 3
+  const [simple] = MeshoptSimplifier.simplify(
+    idx,
+    positions,
+    3,
+    target,
+    0.003,
+    [],
+  )
+  const used = new Map()
+  const outIdx = new Uint16Array(simple.length)
+  const outP = []
+  const outS = []
+  for (let i = 0; i < simple.length; i++) {
+    let j = used.get(simple[i])
+    if (j === undefined) {
+      j = used.size
+      used.set(simple[i], j)
+      const v = simple[i]
+      outP.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2])
+      outS.push(200)
+    }
+    outIdx[i] = j
+  }
+  const made = {
+    id: spec.id,
+    P: outP,
+    S: outS,
+    I: outIdx,
+    from: idx.length / 3,
+  }
+  if (spec.id === 'corpus-callosum') halve(made)
+  parts.push(made)
 }
 
 // --- quantise over the whole model and write --------------------------------
