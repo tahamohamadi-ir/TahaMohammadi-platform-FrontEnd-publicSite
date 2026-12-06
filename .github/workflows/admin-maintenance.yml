@@ -36,6 +36,7 @@ on:
         options:
           - show-status
           - server-health
+          - profile-api
           - reclaim-disk
           - show-caddy
           - cache-admin-assets
@@ -270,6 +271,75 @@ jobs:
           curl -s -m 30 -D - -o /dev/null "https://tahamohamadi.ir$asset" | grep -iE '^(HTTP|cache-control|cf-cache-status)'
           curl -s -m 20 -o /dev/null -w 'admin shell: %{http_code}\n' https://tahamohamadi.ir/admin/
           curl -s -m 20 -o /dev/null -w 'site: %{http_code}\n' https://tahamohamadi.ir/fa/
+          REMOTE
+
+      # Read-only. Why: the site build makes thousands of calls to the course and
+      # lesson endpoints and each took 3-6 s from outside while the articles
+      # endpoint answered in 0.6 s. This times the same calls inside the cms
+      # container, with Django's own query log, so the cost is attributed to
+      # SQL or to Python instead of guessed at. It writes nothing.
+      - name: Time the course and lesson endpoints inside the cms container
+        if: inputs.task == 'profile-api'
+        run: |
+          cat <<'REMOTE' | ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o StrictHostKeyChecking=yes             -p "$PROD_SSH_PORT" "$PROD_SSH_USER@$PROD_SSH_HOST" "CMS='$CMS_CONTAINER' bash -s"
+          set -uo pipefail
+          docker exec -i "$CMS" python manage.py shell <<'PY'
+          import time
+          from django.conf import settings
+          from django.db import connection
+          from django.test import Client
+          from django.test.utils import CaptureQueriesContext
+
+          settings.ALLOWED_HOSTS = ["*"]
+          c = Client(HTTP_HOST="tahamohamadi.ir")
+
+          def probe(label, path):
+              for run in ("cold", "warm"):
+                  with CaptureQueriesContext(connection) as q:
+                      t0 = time.perf_counter()
+                      r = c.get(path)
+                      ms = (time.perf_counter() - t0) * 1000
+                  sql_ms = sum(float(x["time"]) for x in q.captured_queries) * 1000
+                  print(f"{label:34} {run:4} HTTP {r.status_code} {ms:7.0f} ms  "
+                        f"sql {sql_ms:6.0f} ms in {len(q.captured_queries):3} queries  "
+                        f"{len(r.content):7} B")
+              return q.captured_queries
+
+          probe("articles list", "/api/articles/fa?page=1&page_size=3")
+          probe("courses list", "/api/courses/fa?page=1&page_size=100")
+          probe("course detail", "/api/courses/fa/cognitive-neuroscience")
+          probe("lesson list", "/api/v1/lessons/fa?course=cognitive-neuroscience")
+          slug = c.get("/api/v1/lessons/fa?course=cognitive-neuroscience").json()["items"][3]["slug"]
+          qs = probe("lesson detail", f"/api/v1/lessons/fa/cognitive-neuroscience/{slug}")
+          print()
+          import re, collections
+          def shape(sql):
+              s = re.sub(r"'[^']*'", "?", sql)
+              s = re.sub(r"\b\d+\b", "N", s)
+              s = re.sub(r"\(\s*(?:\?|N)(?:\s*,\s*(?:\?|N))*\s*\)", "(...)", s)
+              return s
+          def tables(sql):
+              m = re.search(r'FROM "([a-z_]+)"', sql)
+              return m.group(1) if m else "?"
+          for label, path in (
+              ("courses list", "/api/courses/fa?page=1&page_size=100"),
+              ("lesson detail", f"/api/v1/lessons/fa/cognitive-neuroscience/{slug}"),
+          ):
+              with CaptureQueriesContext(connection) as qq:
+                  c.get(path)
+              qs = qq.captured_queries
+              print(f"=== {label}: {len(qs)} queries by table")
+              for tbl, n in collections.Counter(tables(x["sql"]) for x in qs).most_common(6):
+                  print(f"  {n:5}  {tbl}")
+              print(f"=== {label}: the most repeated statements")
+              for sh, n in collections.Counter(shape(x["sql"]) for x in qs).most_common(4):
+                  cols = re.sub(r"SELECT .*? FROM", "SELECT ... FROM", sh)
+                  print(f"  {n:5}x  {cols[:210]}")
+          print()
+          print()
+          probe("lesson detail (linear algebra)", "/api/v1/lessons/fa/elementary-linear-algebra/"
+                + c.get("/api/v1/lessons/fa?course=elementary-linear-algebra").json()["items"][10]["slug"])
+          PY
           REMOTE
 
       - name: Show what production has now
