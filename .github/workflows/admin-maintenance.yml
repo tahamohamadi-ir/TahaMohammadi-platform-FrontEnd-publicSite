@@ -37,6 +37,7 @@ on:
           - show-status
           - server-health
           - reclaim-disk
+          - show-caddy
           - reset-admin-password
           - set-admin-username
           - reset-mfa
@@ -197,6 +198,26 @@ jobs:
               "http://127.0.0.1:${port}${path}" || echo "no answer"
           done
           docker ps --format 'table {{.Names}}\t{{.Status}}'
+          REMOTE
+
+      # Read-only: prints the edge (Caddy) routing for /admin so a cache header
+      # that overrides the application's can be found. Prints only lines about
+      # admin/cache/encode/handle, never the whole file.
+      - name: Show the edge routing for /admin
+        if: inputs.task == 'show-caddy'
+        run: |
+          cat <<'REMOTE' | ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o StrictHostKeyChecking=yes             -p "$PROD_SSH_PORT" "$PROD_SSH_USER@$PROD_SSH_HOST" "bash -s"
+          set -uo pipefail
+          echo "--- caddy containers / processes ---"
+          docker ps --format '{{.Names}}  {{.Image}}' | grep -i caddy || echo "no caddy container"
+          pgrep -a caddy || echo "no caddy process on the host"
+          echo "--- candidate Caddyfiles ---"
+          files=$(ls /etc/caddy/Caddyfile /home/deploy/*/Caddyfile* /home/deploy/*/*/Caddyfile* /home/deploy/*/*/*/Caddyfile* 2>/dev/null)
+          echo "$files"
+          for f in $files; do
+            echo "=== $f ==="
+            grep -nE -B2 -A12 'admin|Cache-Control|encode|zstd|gzip' "$f" | head -120
+          done
           REMOTE
 
       - name: Show what production has now
