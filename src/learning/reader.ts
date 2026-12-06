@@ -149,9 +149,13 @@ function init(root: HTMLElement): void {
     if (!stage) stage = stageOf.find(Boolean) ?? null
     stageOf.forEach((s) => s?.classList.toggle('is-shown', s === stage))
     const pos = vis.indexOf(i)
-    const prev = root.querySelector<HTMLButtonElement>('[data-prev]')
-    const next = root.querySelector<HTMLButtonElement>('[data-next]')
-    const count = root.querySelector('[data-count]')
+    const prev = root.querySelector<HTMLButtonElement>(
+      '.lx-stepnav [data-prev]',
+    )
+    const next = root.querySelector<HTMLButtonElement>(
+      '.lx-stepnav [data-next]',
+    )
+    const count = root.querySelector('.lx-stepnav [data-count]')
     if (prev) prev.disabled = pos <= 0
     if (next)
       next.querySelector('span')!.textContent =
@@ -231,14 +235,14 @@ function init(root: HTMLElement): void {
       }
   })
   root
-    .querySelector<HTMLButtonElement>('[data-prev]')
+    .querySelector<HTMLButtonElement>('.lx-stepnav [data-prev]')
     ?.addEventListener('click', () => {
       const vis = visible()
       const p = vis.indexOf(current)
       if (p > 0) show(vis[p - 1], true)
     })
   root
-    .querySelector<HTMLButtonElement>('[data-next]')
+    .querySelector<HTMLButtonElement>('.lx-stepnav [data-next]')
     ?.addEventListener('click', () => {
       const vis = visible()
       const p = vis.indexOf(current)
@@ -261,9 +265,9 @@ function init(root: HTMLElement): void {
     const fwd = isFa ? 'ArrowLeft' : 'ArrowRight'
     const back = isFa ? 'ArrowRight' : 'ArrowLeft'
     if (e.key === fwd)
-      root.querySelector<HTMLButtonElement>('[data-next]')?.click()
+      root.querySelector<HTMLButtonElement>('.lx-stepnav [data-next]')?.click()
     if (e.key === back)
-      root.querySelector<HTMLButtonElement>('[data-prev]')?.click()
+      root.querySelector<HTMLButtonElement>('.lx-stepnav [data-prev]')?.click()
   })
   const finish = root.querySelector<HTMLButtonElement>('[data-finish]')
   const finished = root.querySelector('[data-finished]')
