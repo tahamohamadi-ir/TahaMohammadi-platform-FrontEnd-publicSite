@@ -239,9 +239,30 @@ jobs:
           slug = c.get("/api/v1/lessons/fa?course=cognitive-neuroscience").json()["items"][3]["slug"]
           qs = probe("lesson detail", f"/api/v1/lessons/fa/cognitive-neuroscience/{slug}")
           print()
-          print("slowest queries of the last lesson-detail call:")
-          for x in sorted(qs, key=lambda x: -float(x["time"]))[:5]:
-              print(f"  {float(x['time'])*1000:6.0f} ms  {x['sql'][:150]}")
+          import re, collections
+          def shape(sql):
+              s = re.sub(r"'[^']*'", "?", sql)
+              s = re.sub(r"\b\d+\b", "N", s)
+              s = re.sub(r"\(\s*(?:\?|N)(?:\s*,\s*(?:\?|N))*\s*\)", "(...)", s)
+              return s
+          def tables(sql):
+              m = re.search(r'FROM "([a-z_]+)"', sql)
+              return m.group(1) if m else "?"
+          for label, path in (
+              ("courses list", "/api/courses/fa?page=1&page_size=100"),
+              ("lesson detail", f"/api/v1/lessons/fa/cognitive-neuroscience/{slug}"),
+          ):
+              with CaptureQueriesContext(connection) as qq:
+                  c.get(path)
+              qs = qq.captured_queries
+              print(f"=== {label}: {len(qs)} queries by table")
+              for tbl, n in collections.Counter(tables(x["sql"]) for x in qs).most_common(6):
+                  print(f"  {n:5}  {tbl}")
+              print(f"=== {label}: the most repeated statements")
+              for sh, n in collections.Counter(shape(x["sql"]) for x in qs).most_common(4):
+                  cols = re.sub(r"SELECT .*? FROM", "SELECT ... FROM", sh)
+                  print(f"  {n:5}x  {cols[:210]}")
+          print()
           print()
           probe("lesson detail (linear algebra)", "/api/v1/lessons/fa/elementary-linear-algebra/"
                 + c.get("/api/v1/lessons/fa?course=elementary-linear-algebra").json()["items"][10]["slug"])
