@@ -63,6 +63,11 @@ import {
   type Param,
 } from '../../learning/widgets/plot-model'
 import {
+  normalizeScene,
+  renderSceneSvg,
+  sceneDefaults,
+} from '../../learning/widgets/scene-model'
+import {
   matmulHtml,
   normalizeMatmul,
   type MatmulConfig,
@@ -977,6 +982,7 @@ class Compiler {
     if (name === 'rowops') return this.rowops(node, raw)
     if (name === 'matrix2d') return this.matrix2d(node, raw)
     if (name === 'plot') return this.plot(node, raw)
+    if (name === 'scene') return this.scene(node, raw)
     if (name === 'matmul') return this.matmul(node, raw)
     if (name === 'cofactor') return this.cofactor(node, raw)
     if (name === 'planes3d') return this.planes3d(node, raw)
@@ -1792,16 +1798,46 @@ class Compiler {
   }
 
   /** Range sliders bound to page variables (plot and formula parameters). */
-  private paramSliders(id: string, params: Record<string, Param>): string {
+  private paramSliders(
+    id: string,
+    params: Record<string, Param>,
+    labels: Record<string, string> = {},
+  ): string {
     const items = Object.entries(params)
       .map(
         ([k, [min, max, step, def]]) =>
-          `<div class="lx-slider"><label for="lx-${esc(id)}-p-${esc(k)}">${esc(k)}</label>` +
+          `<div class="lx-slider"><label for="lx-${esc(id)}-p-${esc(k)}">${esc(labels[k] ?? k)}</label>` +
           `<input id="lx-${esc(id)}-p-${esc(k)}" data-var="${esc(k)}" type="range" min="${min}" max="${max}" step="${step}" value="${def}">` +
           `<output>${esc(this.localNum(def))}</output></div>`,
       )
       .join('')
     return items ? `<div class="lx-params" dir="ltr" hidden>${items}</div>` : ''
+  }
+
+  /** Learning v2 P6-08: an illustrated, animated SVG (see scene-model). */
+  private scene(node: MdNode, raw: Record<string, unknown>): string {
+    if (!raw?.id) {
+      this.issue(node, 'widget-missing-id', 'widget needs an id')
+      return ''
+    }
+    const { cfg, errors } = normalizeScene(raw, this.vars)
+    if (errors.length) {
+      errors.forEach((e) => this.issue(node, 'widget-config', e))
+      return ''
+    }
+    for (const [k, p] of Object.entries(cfg.params))
+      this.declareVar(node, k, p[3])
+    this.widgets.add('scene')
+    const vars = sceneDefaults(cfg, this.vars)
+    return (
+      `<lx-scene class="lx-sc" id="lx-${esc(cfg.id)}" data-loading="${esc(this.t.loading)}">` +
+      `<script type="application/json">${JSON.stringify({ cfg, vars }).replace(/</g, '\u003c')}</script>` +
+      `<div class="lx-sc__stage" dir="ltr">${renderSceneSvg(cfg, vars)}</div>` +
+      (cfg.time ? `<div class="lx-sc__bar"></div>` : '') +
+      this.paramSliders(cfg.id, cfg.params, cfg.labels) +
+      `</lx-scene>` +
+      this.widgetCaption(raw)
+    )
   }
 
   /** Learning v2 P6-04: functions of x with parameter sliders. */
