@@ -36,7 +36,10 @@ on:
         options:
           - show-status
           - server-health
+          - profile-api
           - reclaim-disk
+          - show-caddy
+          - cache-admin-assets
           - reset-admin-password
           - set-admin-username
           - reset-mfa
@@ -197,6 +200,146 @@ jobs:
               "http://127.0.0.1:${port}${path}" || echo "no answer"
           done
           docker ps --format 'table {{.Names}}\t{{.Status}}'
+          REMOTE
+
+      # Read-only: prints the edge (Caddy) routing for /admin so a cache header
+      # that overrides the application's can be found. Prints only lines about
+      # admin/cache/encode/handle, never the whole file.
+      - name: Show the edge routing for /admin
+        if: inputs.task == 'show-caddy'
+        run: |
+          cat <<'REMOTE' | ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o StrictHostKeyChecking=yes             -p "$PROD_SSH_PORT" "$PROD_SSH_USER@$PROD_SSH_HOST" "bash -s"
+          set -uo pipefail
+          echo "--- caddy containers / processes ---"
+          docker ps --format '{{.Names}}  {{.Image}}' | grep -i caddy || echo "no caddy container"
+          pgrep -a caddy || echo "no caddy process on the host"
+          echo "--- candidate Caddyfiles ---"
+          files=$(ls /etc/caddy/Caddyfile /home/deploy/*/Caddyfile* /home/deploy/*/*/Caddyfile* /home/deploy/*/*/*/Caddyfile* 2>/dev/null)
+          echo "$files"
+          for f in $files; do
+            echo "=== $f ==="
+            grep -nE -B2 -A12 'admin|Cache-Control|encode|zstd|gzip' "$f" | head -120
+          done
+          REMOTE
+
+      # Edits the live edge Caddyfile: adds a /admin/assets/* handler ahead of
+      # /admin/* so content-hashed files are cached for a year (the catch-all
+      # sets no-store, which made the 1.3 MB bundle re-download on every visit).
+      # Safe by construction: timestamped backup, written IN PLACE (the file is
+      # bind-mounted; a new inode would not be seen), `caddy validate` before the
+      # graceful reload, restore + reload on any failure, idempotent.
+      - name: Cache hashed admin assets at the edge
+        if: inputs.task == 'cache-admin-assets'
+        run: |
+          cat <<'REMOTE' | ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -p "$PROD_SSH_PORT" "$PROD_SSH_USER@$PROD_SSH_HOST" "bash -s"
+          set -euo pipefail
+          f=/home/deploy/edge/Caddyfile
+          if grep -q 'handle /admin/assets/' "$f"; then
+            echo "already present; nothing to do"
+          else
+            [ "$(grep -c '^[[:space:]]*handle /admin/\* {' "$f")" = 1 ] || { echo "expected exactly one handle /admin/* block" >&2; exit 1; }
+            backup="$f.before-admin-assets-cache-$(date +%Y%m%d%H%M%S)"
+            cp -p "$f" "$backup"
+            echo "backup: $backup"
+            block=$(mktemp)
+            cat > "$block" <<'BLK'
+              handle /admin/assets/* {
+                  reverse_proxy taha-prod-admin:8080 {
+                      header_down X-Robots-Tag "noindex, nofollow"
+                      header_down Cache-Control "public, max-age=31536000, immutable"
+                  }
+              }
+
+          BLK
+            new=$(mktemp)
+            awk -v blk="$block" '/^[[:space:]]*handle \/admin\/\* \{/ && !done { while ((getline line < blk) > 0) print line; done=1 } { print }' "$f" > "$new"
+            cat "$new" > "$f"
+            if docker exec edge-caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile \
+               && docker exec edge-caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile; then
+              echo "caddy reloaded"
+            else
+              echo "validate/reload FAILED; restoring the backup" >&2
+              cat "$backup" > "$f"
+              docker exec edge-caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile || true
+              exit 1
+            fi
+          fi
+          echo "--- edge answers ---"
+          asset=$(curl -s -m 20 https://tahamohamadi.ir/admin/ | grep -oE '/admin/assets/[^"]+[.]js' | head -1)
+          echo "asset: $asset"
+          curl -s -m 30 -D - -o /dev/null "https://tahamohamadi.ir$asset" | grep -iE '^(HTTP|cache-control|cf-cache-status)'
+          curl -s -m 20 -o /dev/null -w 'admin shell: %{http_code}\n' https://tahamohamadi.ir/admin/
+          curl -s -m 20 -o /dev/null -w 'site: %{http_code}\n' https://tahamohamadi.ir/fa/
+          REMOTE
+
+      # Read-only. Why: the site build makes thousands of calls to the course and
+      # lesson endpoints and each took 3-6 s from outside while the articles
+      # endpoint answered in 0.6 s. This times the same calls inside the cms
+      # container, with Django's own query log, so the cost is attributed to
+      # SQL or to Python instead of guessed at. It writes nothing.
+      - name: Time the course and lesson endpoints inside the cms container
+        if: inputs.task == 'profile-api'
+        run: |
+          cat <<'REMOTE' | ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o StrictHostKeyChecking=yes             -p "$PROD_SSH_PORT" "$PROD_SSH_USER@$PROD_SSH_HOST" "CMS='$CMS_CONTAINER' bash -s"
+          set -uo pipefail
+          docker exec -i "$CMS" python manage.py shell <<'PY'
+          import time
+          from django.conf import settings
+          from django.db import connection
+          from django.test import Client
+          from django.test.utils import CaptureQueriesContext
+
+          settings.ALLOWED_HOSTS = ["*"]
+          c = Client(HTTP_HOST="tahamohamadi.ir")
+
+          def probe(label, path):
+              for run in ("cold", "warm"):
+                  with CaptureQueriesContext(connection) as q:
+                      t0 = time.perf_counter()
+                      r = c.get(path)
+                      ms = (time.perf_counter() - t0) * 1000
+                  sql_ms = sum(float(x["time"]) for x in q.captured_queries) * 1000
+                  print(f"{label:34} {run:4} HTTP {r.status_code} {ms:7.0f} ms  "
+                        f"sql {sql_ms:6.0f} ms in {len(q.captured_queries):3} queries  "
+                        f"{len(r.content):7} B")
+              return q.captured_queries
+
+          probe("articles list", "/api/articles/fa?page=1&page_size=3")
+          probe("courses list", "/api/courses/fa?page=1&page_size=100")
+          probe("course detail", "/api/courses/fa/cognitive-neuroscience")
+          probe("lesson list", "/api/v1/lessons/fa?course=cognitive-neuroscience")
+          slug = c.get("/api/v1/lessons/fa?course=cognitive-neuroscience").json()["items"][3]["slug"]
+          qs = probe("lesson detail", f"/api/v1/lessons/fa/cognitive-neuroscience/{slug}")
+          print()
+          import re, collections
+          def shape(sql):
+              s = re.sub(r"'[^']*'", "?", sql)
+              s = re.sub(r"\b\d+\b", "N", s)
+              s = re.sub(r"\(\s*(?:\?|N)(?:\s*,\s*(?:\?|N))*\s*\)", "(...)", s)
+              return s
+          def tables(sql):
+              m = re.search(r'FROM "([a-z_]+)"', sql)
+              return m.group(1) if m else "?"
+          for label, path in (
+              ("courses list", "/api/courses/fa?page=1&page_size=100"),
+              ("lesson detail", f"/api/v1/lessons/fa/cognitive-neuroscience/{slug}"),
+          ):
+              with CaptureQueriesContext(connection) as qq:
+                  c.get(path)
+              qs = qq.captured_queries
+              print(f"=== {label}: {len(qs)} queries by table")
+              for tbl, n in collections.Counter(tables(x["sql"]) for x in qs).most_common(6):
+                  print(f"  {n:5}  {tbl}")
+              print(f"=== {label}: the most repeated statements")
+              for sh, n in collections.Counter(shape(x["sql"]) for x in qs).most_common(4):
+                  cols = re.sub(r"SELECT .*? FROM", "SELECT ... FROM", sh)
+                  print(f"  {n:5}x  {cols[:210]}")
+          print()
+          print()
+          probe("lesson detail (linear algebra)", "/api/v1/lessons/fa/elementary-linear-algebra/"
+                + c.get("/api/v1/lessons/fa?course=elementary-linear-algebra").json()["items"][10]["slug"])
+          PY
           REMOTE
 
       - name: Show what production has now
