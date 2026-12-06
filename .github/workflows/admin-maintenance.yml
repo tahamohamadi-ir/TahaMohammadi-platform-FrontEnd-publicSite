@@ -35,6 +35,8 @@ on:
         type: choice
         options:
           - show-status
+          - server-health
+          - reclaim-disk
           - reset-admin-password
           - set-admin-username
           - reset-mfa
@@ -95,6 +97,107 @@ jobs:
             set-mail-settings)
               need SMTP_HOST "$SMTP_HOST" ;;
           esac
+
+      # Read-only. Added 2026-12-05, when every request to the site was
+      # trickling at about 1 KB/s and a deploy build had been running for half
+      # an hour: without load, memory and disk figures there was no way to tell
+      # a saturated host from a broken service.
+      - name: Report what the host is doing
+        if: inputs.task == 'server-health'
+        run: |
+          cat <<'REMOTE' | ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -p "$PROD_SSH_PORT" "$PROD_SSH_USER@$PROD_SSH_HOST" "bash -s"
+          set -uo pipefail
+          echo "--- uptime and load (compare load to the CPU count below) ---"
+          uptime
+          echo "--- CPUs ---"
+          nproc
+          echo "--- memory and swap (MB) ---"
+          free -m
+          echo "--- disk ---"
+          df -h / /var/lib/docker 2>/dev/null | sort -u
+          echo "--- docker disk usage ---"
+          docker system df
+          echo "--- containers ---"
+          docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Image}}'
+          echo "--- per-container CPU and memory (one sample) ---"
+          docker stats --no-stream --format 'table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}\t{{.MemPerc}}'
+          echo "--- the 10 processes using the most CPU ---"
+          ps -eo pcpu,pmem,rss,etime,comm --sort=-pcpu | head -11
+          echo "--- the 10 processes using the most memory ---"
+          ps -eo pmem,pcpu,rss,etime,comm --sort=-pmem | head -11
+          echo "--- how the site answers from the host itself (no Cloudflare, no Caddy) ---"
+          for port_path in 28013:/admin/ 28012:/api/courses/fa?page=1 28011:/; do
+            port=${port_path%%:*}; path=${port_path#*:}
+            printf '  127.0.0.1:%s%s -> ' "$port" "$path"
+            curl -s -o /dev/null -m 20 -w '%{http_code} %{size_download}B %{speed_download}B/s in %{time_total}s\n' \
+              "http://127.0.0.1:${port}${path}" || echo "no answer"
+          done
+          echo "--- is a build running right now ---"
+          pgrep -a -f 'docker build|npm run build|node .*astro|vite' | head -10 || echo "no build process found"
+          echo "--- the host's own network throughput ---"
+          # The site served ~1 KB/s to the outside while answering in 10ms on
+          # the loopback, and the same client pulled 1 MB from Cloudflare's own
+          # speed test at 530 KB/s. So the question is this machine's uplink.
+          printf '  down 1 MB: '
+          curl -s -o /dev/null -m 60 -w '%{speed_download}B/s in %{time_total}s\n' \
+            'https://speed.cloudflare.com/__down?bytes=1000000' || echo "failed"
+          printf '  up 1 MB  : '
+          head -c 1000000 /dev/zero | tr '\0' 'x' > /tmp/.uptest 2>/dev/null
+          curl -s -o /dev/null -m 60 -X POST --data-binary @/tmp/.uptest \
+            -w '%{speed_upload}B/s in %{time_total}s\n' \
+            'https://speed.cloudflare.com/__up' || echo "failed"
+          rm -f /tmp/.uptest
+          printf '  the site through its own public name: '
+          curl -s -o /dev/null -m 60 -w '%{http_code} %{size_download}B %{speed_download}B/s in %{time_total}s\n' \
+            'https://tahamohamadi.ir/admin/assets/index-DbM2aEpT.css' || echo "failed"
+          echo "--- established connections by state ---"
+          ss -s 2>/dev/null | head -5 || echo "ss unavailable"
+          REMOTE
+
+      # Build cache and dangling layers only. It deliberately does NOT run
+      # `docker image prune -a`: the deploy scripts roll back by retagging the
+      # PREVIOUS release image, which has a tag and no container, so a prune of
+      # every unused image would take the rollback target with it. Volumes
+      # (the database, the published static site) are never touched either.
+      - name: Reclaim disk
+        if: inputs.task == 'reclaim-disk'
+        run: |
+          cat <<'REMOTE' | ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -p "$PROD_SSH_PORT" "$PROD_SSH_USER@$PROD_SSH_HOST" "bash -s"
+          set -euo pipefail
+          echo "--- before ---"
+          df -h / | tail -1
+          docker system df
+          echo "--- release images kept for rollback (these must survive) ---"
+          before_tagged=$(docker images --format '{{.Repository}}:{{.Tag}}' \
+            | grep -E '^taha-(web|cms|admin)-prod:' | sort)
+          echo "$before_tagged"
+          echo "--- pruning build cache ---"
+          docker builder prune -af
+          echo "--- pruning dangling (untagged) images only ---"
+          docker image prune -f
+          echo "--- after ---"
+          df -h / | tail -1
+          docker system df
+          echo "--- release images now ---"
+          after_tagged=$(docker images --format '{{.Repository}}:{{.Tag}}' \
+            | grep -E '^taha-(web|cms|admin)-prod:' | sort)
+          echo "$after_tagged"
+          if [ "$before_tagged" != "$after_tagged" ]; then
+            echo "A tagged release image was removed; the rollback target may be gone." >&2
+            diff <(echo "$before_tagged") <(echo "$after_tagged") || true
+            exit 1
+          fi
+          echo "--- every service still answers on the host ---"
+          for port_path in 28013:/admin/ 28011:/ ; do
+            port=${port_path%%:*}; path=${port_path#*:}
+            printf '  127.0.0.1:%s%s -> ' "$port" "$path"
+            curl -s -o /dev/null -m 20 -w '%{http_code} in %{time_total}s\n' \
+              "http://127.0.0.1:${port}${path}" || echo "no answer"
+          done
+          docker ps --format 'table {{.Names}}\t{{.Status}}'
+          REMOTE
 
       - name: Show what production has now
         if: inputs.task == 'show-status'
