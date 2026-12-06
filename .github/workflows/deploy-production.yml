@@ -177,6 +177,13 @@ jobs:
             cid=$(compose ps -q "$svc")
             [ -n "$cid" ] || continue
             image=$(docker inspect --format '{{.Image}}' "$cid")
+            # A container can outlive its image object (pruned or replaced by
+            # an earlier run); there is nothing to tag then. Skip rather than
+            # abort the whole deploy before the new web image is even used.
+            if ! docker image inspect "$image" >/dev/null 2>&1; then
+              echo "WARN: $svc container image $image no longer exists; not tagging it"
+              continue
+            fi
             if [ -n "$old_release" ]; then
               docker tag "$image" "taha-${svc}-prod:${old_release}"
             fi
