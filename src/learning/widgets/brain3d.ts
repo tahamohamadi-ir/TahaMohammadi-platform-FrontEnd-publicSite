@@ -2,15 +2,19 @@
  * A small WebGL viewer for the 3D brain of the brainmap `deep` view.
  *
  * No library: three.js would be one download far over the per-response
- * budget, and the model is only six coloured parts. The mesh comes as small
+ * budget, and the model is only fourteen coloured parts. The mesh comes as small
  * gzipped pieces (scripts/build-brain3d.mjs), joined and inflated here.
  *
- * Model: "Brain Diagram" by Aeceus, CC BY 4.0 (credit shown under the canvas).
+ * Models: lobes and cerebellum from "Brain Diagram" by Aeceus, CC BY 4.0;
+ * the structures inside from BodyParts3D, (c) DBCLS, CC BY 4.0 (both credited
+ * under the canvas).
  */
 
-export interface Part {
-  id: string
-  label: string
+export interface Parts {
+  /** region ids the lesson lists: only these can be picked; the rest stay faint */
+  listed: string[]
+  /** id -> name shown on the model (none in a quiz) */
+  labels: Record<string, string>
 }
 
 export interface Viewer {
@@ -45,17 +49,33 @@ const TONE: Record<string, string> = {
   occipital: '#62b878',
   temporal: '#a27fd8',
   cerebellum: '#e07a68',
-  brainstem: '#4fb3a9',
+  'corpus-callosum': '#ecd3a0',
+  thalamus: '#7584e6',
+  hypothalamus: '#f29a4c',
+  pituitary: '#e8c14a',
+  amygdala: '#e2586c',
+  hippocampus: '#b56ccf',
+  midbrain: '#45b3a3',
+  pons: '#62ace6',
+  medulla: '#9a8ae0',
 }
 
 /** Where each part goes when pulled apart (model units; x is back, y up). */
 const OUT: Record<string, number[]> = {
-  frontal: [-0.42, 0.18, 0],
-  parietal: [0.08, 0.36, 0],
-  occipital: [0.42, 0.06, 0],
-  temporal: [-0.16, -0.3, 0],
-  cerebellum: [0.32, -0.34, 0],
-  brainstem: [0, -0.5, 0],
+  frontal: [-0.6, 0.2, 0.15],
+  parietal: [0.1, 0.55, 0.15],
+  occipital: [0.72, 0.1, 0.15],
+  temporal: [-0.34, -0.5, 0.35],
+  cerebellum: [0.5, -0.5, 0.1],
+  'corpus-callosum': [0.0, 0.3, 0],
+  thalamus: [0.24, 0.08, 0],
+  hypothalamus: [-0.3, 0.1, 0],
+  pituitary: [-0.46, -0.1, 0],
+  amygdala: [-0.42, -0.26, 0],
+  hippocampus: [0.1, -0.3, 0],
+  midbrain: [-0.1, -0.16, 0],
+  pons: [-0.1, -0.36, 0],
+  medulla: [0.04, -0.52, 0],
 }
 
 const hex = (h: string) =>
@@ -234,7 +254,7 @@ const rotYX = (yaw: number, pitch: number) => {
 
 export async function mount(
   host: HTMLElement,
-  parts: Part[],
+  cfg: Parts,
   opts: { reduced: boolean; onPick: (id: string) => void },
 ): Promise<Viewer> {
   const { meta, data } = await load()
@@ -291,8 +311,8 @@ export async function mount(
   })
 
   // view state
-  let yaw = -0.5
-  let pitch = 0.18
+  let yaw = -0.3
+  let pitch = 0.12
   let k = 0 // explode amount 0..1
   let goal = 0
   let sel: string | null = null
@@ -301,14 +321,15 @@ export async function mount(
   let alive = true
 
   const label = new Map<string, HTMLElement>()
-  for (const p of parts) {
+  for (const p of meta.parts) {
     const el = document.createElement('span')
     el.className = 'lx-b3__pill'
-    el.textContent = p.label
+    el.textContent = cfg.labels[p.id] ?? ''
     labels.append(el)
     label.set(p.id, el)
   }
-  canvas.setAttribute('aria-label', parts.map((p) => p.label).join('، '))
+  canvas.setAttribute('aria-label', Object.values(cfg.labels).join('، '))
+  const listed = new Set(cfg.listed)
 
   let mvp: number[] = []
   const size = () => {
@@ -333,7 +354,7 @@ export async function mount(
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     const R = rotYX(yaw, pitch)
     const e = ease(k)
-    const dist = 3.1 + 0.9 * e
+    const dist = 3.3 + 0.7 * e
     const view = mul(
       [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, -dist, 1],
       mul(R, [
@@ -384,8 +405,9 @@ export async function mount(
         m.ex.map((v) => v * e),
       )
       gl.uniform3fv(U.col, m.rgb)
-      gl.uniform1f(U.dim, focus && focus !== m.id ? 1 : 0)
-      gl.uniform3fv(U.pid, [(i + 1) / 255, 0, 0])
+      const on = listed.has(m.id)
+      gl.uniform1f(U.dim, !on || (focus && focus !== m.id) ? 1 : 0)
+      gl.uniform3fv(U.pid, [on ? (i + 1) / 255 : 0, 0, 0])
       gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_SHORT, 0)
     })
     if (pickAt) {
@@ -402,20 +424,35 @@ export async function mount(
       draw()
       return px[3] ? (meshes[px[0] - 1]?.id ?? null) : null
     }
-    // labels at each part's projected centre
+    // labels at each part's projected centre; shown ones are kept apart
+    const spots: { m: Mesh; el: HTMLElement; x: number; y: number }[] = []
     for (const m of meshes) {
       const el = label.get(m.id)
-      if (!el) continue
+      if (!el || !el.textContent) continue
       const p = [0, 1, 2].map((j) => m.c[j] + m.ex[j] * e)
       const v = [0, 1, 2, 3].map(
         (r) =>
           mvp[r] * p[0] + mvp[4 + r] * p[1] + mvp[8 + r] * p[2] + mvp[12 + r],
       )
-      const x = ((v[0] / v[3]) * 0.5 + 0.5) * cw
-      const y = (0.5 - (v[1] / v[3]) * 0.5) * ch
-      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`
-      el.classList.toggle('is-shown', e > 0.6 || m.id === focus)
-      el.classList.toggle('is-on', m.id === focus)
+      spots.push({
+        m,
+        el,
+        x: ((v[0] / v[3]) * 0.5 + 0.5) * cw,
+        y: (0.5 - (v[1] / v[3]) * 0.5) * ch,
+      })
+    }
+    const placed: { x: number; y: number }[] = []
+    for (const s of spots.sort((a, b) => a.y - b.y)) {
+      const shown = e > 0.6 || s.m.id === focus
+      if (shown) {
+        for (const q of placed)
+          if (Math.abs(s.x - q.x) < 110 && Math.abs(s.y - q.y) < 22)
+            s.y = q.y + 22
+        placed.push(s)
+      }
+      s.el.style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px) translate(-50%, -50%)`
+      s.el.classList.toggle('is-shown', shown)
+      s.el.classList.toggle('is-on', s.m.id === focus)
     }
     return null
   }

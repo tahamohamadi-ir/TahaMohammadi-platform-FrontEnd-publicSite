@@ -15,17 +15,6 @@ interface Data {
   labels?: Record<string, string>
 }
 
-/** The 3D model's parts; the brainstem stands for whichever stem part is listed. */
-const PARTS3D = [
-  'frontal',
-  'parietal',
-  'temporal',
-  'occipital',
-  'cerebellum',
-  'brainstem',
-]
-const STEM = ['pons', 'midbrain', 'medulla']
-
 const SVGNS = 'http://www.w3.org/2000/svg'
 
 interface Track {
@@ -198,8 +187,6 @@ class LxBrainmap extends HTMLElement {
       return
     const t = strings()
     const labels = cfg.labels ?? {}
-    const stem = STEM.find((id) => labels[id])
-    const regionOf = (part: string) => (part === 'brainstem' ? stem : part)
     const b = document.createElement('button')
     b.type = 'button'
     b.className = 'lx-play lx-bm__3d'
@@ -213,7 +200,8 @@ class LxBrainmap extends HTMLElement {
     note.hidden = true
     note.innerHTML =
       `${t.bm3dHint} ${t.bm3dCredit}: <span dir="ltr">“<a href="https://sketchfab.com/3d-models/brain-diagram-4a8c8a85ec3243f4bfed6017b468460a" rel="noopener">Brain Diagram</a>” by Aeceus, ` +
-      `<a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener license">CC BY 4.0</a></span>`
+      `<a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener license">CC BY 4.0</a>; ` +
+      `<a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html" rel="noopener license">BodyParts3D</a>, © DBCLS, CC BY 4.0</span>`
     fig.append(box)
     fig.after(note)
     let viewer: import('./brain3d').Viewer | null = null
@@ -238,19 +226,16 @@ class LxBrainmap extends HTMLElement {
         const m = await import('./brain3d')
         viewer = await m.mount(
           box,
-          PARTS3D.map((id) => ({
-            id,
-            label: id === 'brainstem' ? t.bmStem : (labels[id] ?? ''),
-          })),
+          {
+            listed: Object.keys(labels),
+            labels: cfg.mode === 'quiz' ? {} : labels,
+          },
           {
             reduced: reducedMotion(),
             onPick: (part) => {
-              const id = regionOf(part)
-              const g = id
-                ? this.querySelector<SVGGElement>(
-                    `.lx-bm__fig g[data-region="${id}"]`,
-                  )
-                : null
+              const g = this.querySelector<SVGGElement>(
+                `.lx-bm__fig g[data-region="${part}"]`,
+              )
               g?.dispatchEvent(new MouseEvent('click'))
               if (cfg.mode === 'explore') viewer?.select(g ? part : null)
             },
