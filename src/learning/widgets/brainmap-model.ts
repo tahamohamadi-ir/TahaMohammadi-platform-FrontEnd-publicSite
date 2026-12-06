@@ -1251,7 +1251,15 @@ export function centre(view: View, id: string): Pt {
     cy += (p[j][1] + p[i][1]) * c
   }
   if (Math.abs(a) < 1e-6) return p[0]
-  return [r1(cx / (3 * a)), r1(cy / (3 * a))]
+  const [nx, ny] = NUDGE[`${view}:${canon(view, id)}`] ?? [0, 0]
+  return [r1(cx / (3 * a) + nx), r1(cy / (3 * a) + ny)]
+}
+
+/** Label spots moved off a thin band, so neighbours do not print over each other. */
+const NUDGE: Record<string, Pt> = {
+  'medial:cingulate': [0, -12],
+  'medial:reticular': [-6, 30],
+  'medial:thalamus': [14, 4],
 }
 
 const points = (pts: Pt[]) => pts.map((p) => p.join(',')).join(' ')

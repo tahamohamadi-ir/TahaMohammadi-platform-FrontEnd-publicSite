@@ -271,7 +271,7 @@ export function renderPlotSvg(
     const py = r1(s.sy(y))
     grid += `M${PAD} ${py}H${W - PAD}`
     if (Math.abs(y) > 1e-9)
-      labels += `<text x="${r1(Math.min(W - PAD, Math.max(PAD, s.sx(0))) - 4)}" y="${py + 4}" text-anchor="end">${roundTo(y, 4)}</text>`
+      labels += `<text x="${r1(Math.min(W - PAD, Math.max(PAD, s.sx(0))) - 4)}" y="${py + 4}" class="is-end" text-anchor="end">${roundTo(y, 4)}</text>`
   }
   parts.push(`<path class="lx-plot__grid" d="${grid}"/>`)
   const axes: string[] = []
