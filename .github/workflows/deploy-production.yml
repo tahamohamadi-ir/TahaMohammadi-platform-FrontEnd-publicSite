@@ -5,11 +5,9 @@ name: Deploy production
 # are never touched: the existing compose file, its network wiring
 # (host-edge, alias taha-prod-web) and Caddy routing are reused as-is.
 #
-# Every push to main runs verify only (lint/test/build/validate). The
-# deploy job requires a manual "Run workflow" dispatch — matching the
-# existing deploy-staging.yml pattern — or a `content-published` dispatch
-# from the CMS after the owner publishes — so nothing reaches the live site
-# without someone deliberately publishing or triggering it.
+# Every push to main (a merged PR) runs verify and, once it passes, deploys.
+# A manual "Run workflow" dispatch or a `content-published` dispatch from the
+# CMS also deploys. Verify gates every path, so a failing build never ships.
 
 on:
   push:
@@ -65,7 +63,7 @@ jobs:
   deploy:
     name: Deploy public site to production
     needs: verify
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'repository_dispatch'
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'repository_dispatch'
     runs-on: ubuntu-latest
     environment: production
     env:
