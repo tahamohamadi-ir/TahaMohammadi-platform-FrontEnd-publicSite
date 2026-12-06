@@ -134,6 +134,24 @@ jobs:
           done
           echo "--- is a build running right now ---"
           pgrep -a -f 'docker build|npm run build|node .*astro|vite' | head -10 || echo "no build process found"
+          echo "--- the host's own network throughput ---"
+          # The site served ~1 KB/s to the outside while answering in 10ms on
+          # the loopback, and the same client pulled 1 MB from Cloudflare's own
+          # speed test at 530 KB/s. So the question is this machine's uplink.
+          printf '  down 1 MB: '
+          curl -s -o /dev/null -m 60 -w '%{speed_download}B/s in %{time_total}s\n' \
+            'https://speed.cloudflare.com/__down?bytes=1000000' || echo "failed"
+          printf '  up 1 MB  : '
+          head -c 1000000 /dev/zero | tr '\0' 'x' > /tmp/.uptest 2>/dev/null
+          curl -s -o /dev/null -m 60 -X POST --data-binary @/tmp/.uptest \
+            -w '%{speed_upload}B/s in %{time_total}s\n' \
+            'https://speed.cloudflare.com/__up' || echo "failed"
+          rm -f /tmp/.uptest
+          printf '  the site through its own public name: '
+          curl -s -o /dev/null -m 60 -w '%{http_code} %{size_download}B %{speed_download}B/s in %{time_total}s\n' \
+            'https://tahamohamadi.ir/admin/assets/index-DbM2aEpT.css' || echo "failed"
+          echo "--- established connections by state ---"
+          ss -s 2>/dev/null | head -5 || echo "ss unavailable"
           REMOTE
 
       - name: Show what production has now
