@@ -96,3 +96,27 @@ describe('compileLmd', () => {
     expect(html).toContain('class="katex"')
   })
 })
+
+it('uses a static version of the authored plot as the lesson preview', () => {
+  const source = [
+    '## Intuition',
+    '',
+    ':::stage',
+    '```widget plot',
+    'id: slope-demo',
+    'fns: ["x^2", "2*x-1"]',
+    'x: [-1, 3]',
+    'y: [-3, 5]',
+    'alt: Parabola and its tangent',
+    '```',
+    ':::',
+  ].join('\n')
+  const lesson = compileLmd(source, { locale: 'en' })
+  expect(lesson.issues).toEqual([])
+  expect(lesson.plotPreviewSvg).toContain('Parabola and its tangent')
+  expect(lesson.plotPreviewSvg).not.toContain('id="lx-slope-demo"')
+  expect(lesson.steps[0].stageHtml).toContain(lesson.plotPreviewSvg)
+  expect(
+    compileLmd('## Text only', { locale: 'en' }).plotPreviewSvg,
+  ).toBeUndefined()
+})

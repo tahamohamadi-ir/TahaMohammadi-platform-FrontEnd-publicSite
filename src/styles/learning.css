@@ -4226,3 +4226,34 @@ html[data-theme='light'] .lx-sc {
 .lx-step__body li + li {
   margin-block-start: var(--s2);
 }
+
+/* Decorative cover taken from the lesson’s own plot default state. */
+.lx-lesson-intro__cover {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: var(--s2);
+  border-radius: var(--radius);
+  overflow: hidden;
+  max-width: 24rem;
+}
+.lx-lesson-intro__cover .lx-plot__ticks {
+  display: none;
+}
+@media (min-width: 760px) {
+  .lx-lesson-intro.has-cover {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: var(--s4);
+    align-items: center;
+    margin-block-end: var(--s3);
+  }
+  .lx-lesson-intro__cover {
+    justify-self: end;
+    width: 100%;
+  }
+}
+
+.em-bar {
+  fill: var(--accent);
+  opacity: 0.42;
+}

@@ -13,6 +13,7 @@ import { learningCopy } from './learning-copy'
 import { compileLmd, type CardSpec, type LmdStep, type QuizSpec } from './lmd'
 
 export interface CompiledLesson {
+  plotPreviewSvg?: string
   introHtml: string
   steps: LmdStep[]
   quizzes: QuizSpec[]
@@ -71,6 +72,7 @@ export function compileLesson(
         `[lmd] ${lesson.courseSlug}/${lesson.slug} line ${issue.line}: ${issue.code}: ${issue.message}`,
       )
     out.introHtml += res.introHtml
+    out.plotPreviewSvg ??= res.plotPreviewSvg
     out.steps = out.steps.concat(
       res.steps.map((s, i) => ({
         ...s,

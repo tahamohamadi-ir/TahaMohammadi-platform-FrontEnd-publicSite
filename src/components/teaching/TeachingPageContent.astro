@@ -23,7 +23,7 @@ interface Props {
 const { locale, model } = Astro.props
 const emptyCopy = getTeachingUnavailableCopy(locale)
 const t = await learningCopy(locale)
-const heroEmblem = courseEmblem('education', 'linear algebra', '')
+const heroEmblem = courseEmblem('education', '', '')
 const courses = model.status === 'ready' ? model.courses : []
 const courseGroups = [
   {
