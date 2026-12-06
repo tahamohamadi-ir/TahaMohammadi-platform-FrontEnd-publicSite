@@ -38,6 +38,7 @@ on:
           - server-health
           - reclaim-disk
           - show-caddy
+          - cache-admin-assets
           - reset-admin-password
           - set-admin-username
           - reset-mfa
@@ -218,6 +219,57 @@ jobs:
             echo "=== $f ==="
             grep -nE -B2 -A12 'admin|Cache-Control|encode|zstd|gzip' "$f" | head -120
           done
+          REMOTE
+
+      # Edits the live edge Caddyfile: adds a /admin/assets/* handler ahead of
+      # /admin/* so content-hashed files are cached for a year (the catch-all
+      # sets no-store, which made the 1.3 MB bundle re-download on every visit).
+      # Safe by construction: timestamped backup, written IN PLACE (the file is
+      # bind-mounted; a new inode would not be seen), `caddy validate` before the
+      # graceful reload, restore + reload on any failure, idempotent.
+      - name: Cache hashed admin assets at the edge
+        if: inputs.task == 'cache-admin-assets'
+        run: |
+          cat <<'REMOTE' | ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -p "$PROD_SSH_PORT" "$PROD_SSH_USER@$PROD_SSH_HOST" "bash -s"
+          set -euo pipefail
+          f=/home/deploy/edge/Caddyfile
+          if grep -q 'handle /admin/assets/' "$f"; then
+            echo "already present; nothing to do"
+          else
+            [ "$(grep -c '^[[:space:]]*handle /admin/\* {' "$f")" = 1 ] || { echo "expected exactly one handle /admin/* block" >&2; exit 1; }
+            backup="$f.before-admin-assets-cache-$(date +%Y%m%d%H%M%S)"
+            cp -p "$f" "$backup"
+            echo "backup: $backup"
+            block=$(mktemp)
+            cat > "$block" <<'BLK'
+              handle /admin/assets/* {
+                  reverse_proxy taha-prod-admin:8080 {
+                      header_down X-Robots-Tag "noindex, nofollow"
+                      header_down Cache-Control "public, max-age=31536000, immutable"
+                  }
+              }
+
+          BLK
+            new=$(mktemp)
+            awk -v blk="$block" '/^[[:space:]]*handle \/admin\/\* \{/ && !done { while ((getline line < blk) > 0) print line; done=1 } { print }' "$f" > "$new"
+            cat "$new" > "$f"
+            if docker exec edge-caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile \
+               && docker exec edge-caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile; then
+              echo "caddy reloaded"
+            else
+              echo "validate/reload FAILED; restoring the backup" >&2
+              cat "$backup" > "$f"
+              docker exec edge-caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile || true
+              exit 1
+            fi
+          fi
+          echo "--- edge answers ---"
+          asset=$(curl -s -m 20 https://tahamohamadi.ir/admin/ | grep -oE '/admin/assets/[^"]+[.]js' | head -1)
+          echo "asset: $asset"
+          curl -s -m 30 -D - -o /dev/null "https://tahamohamadi.ir$asset" | grep -iE '^(HTTP|cache-control|cf-cache-status)'
+          curl -s -m 20 -o /dev/null -w 'admin shell: %{http_code}\n' https://tahamohamadi.ir/admin/
+          curl -s -m 20 -o /dev/null -w 'site: %{http_code}\n' https://tahamohamadi.ir/fa/
           REMOTE
 
       - name: Show what production has now
