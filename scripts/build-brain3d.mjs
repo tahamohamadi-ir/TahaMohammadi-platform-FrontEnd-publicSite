@@ -14,7 +14,7 @@
  *
  *   node scripts/build-brain3d.mjs brain_diagram.glb isa_BP3D_4.0_obj_99
  *
- * Output (public/models/brain3d/): a meta JSON and the mesh data, gzipped and
+ * Output (public/models/brain3d/v2/; bump the folder when the data changes, files are cached hard): a meta JSON and the mesh data, gzipped and
  * cut into pieces that each fit the per-response budget (scripts/check-budget.mjs),
  * so no single download can stall. The client joins the pieces and inflates
  * them with DecompressionStream.
@@ -31,7 +31,7 @@ import { gzipSync } from 'node:zlib'
 import { MeshoptSimplifier } from 'meshoptimizer'
 import sharp from 'sharp'
 
-const PIECE = 40 * 1024
+const PIECE = 12 * 1024
 const PARTS = {
   Frontal_2: { id: 'frontal', keep: 0.42 },
   Parietal_5: { id: 'parietal', keep: 0.42 },
@@ -48,7 +48,7 @@ if (!src || !bp3d) {
   )
   process.exit(1)
 }
-const out = path.resolve('public/models/brain3d')
+const out = path.resolve('public/models/brain3d/v2')
 
 // --- read the GLB -----------------------------------------------------------
 const glb = readFileSync(src)
