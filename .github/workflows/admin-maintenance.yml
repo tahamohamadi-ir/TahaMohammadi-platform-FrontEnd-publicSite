@@ -41,6 +41,7 @@ on:
           - show-caddy
           - cache-admin-assets
           - serve-admin-subdomain
+          - check-admin-host
           - reset-admin-password
           - set-admin-username
           - reset-mfa
@@ -443,6 +444,25 @@ jobs:
             curl -sk -m 20 --resolve admin.tahamohamadi.ir:443:127.0.0.1 -o /dev/null \
               -w "admin.tahamohamadi.ir$p: %{http_code}\n" "https://admin.tahamohamadi.ir$p" || echo "no answer for $p"
           done
+          REMOTE
+
+      # Read-only: how admin.tahamohamadi.ir answers from the host (through
+      # Cloudflare, like any visitor) and what Caddy logged about its certificate.
+      - name: Check the admin hostname
+        if: inputs.task == 'check-admin-host'
+        run: |
+          cat <<'REMOTE' | ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -p "$PROD_SSH_PORT" "$PROD_SSH_USER@$PROD_SSH_HOST" "bash -s"
+          set -uo pipefail
+          echo "--- through Cloudflare, from the host ---"
+          for u in /admin/ /admin/assets/ /api/v1/health; do
+            curl -s -m 30 -o /dev/null -w "https://admin.tahamohamadi.ir$u -> %{http_code} (tls %{time_appconnect}s, total %{time_total}s, %{size_download} B)\n" "https://admin.tahamohamadi.ir$u" || echo "no answer: $u"
+          done
+          curl -sv -m 30 -o /dev/null https://admin.tahamohamadi.ir/admin/ 2>&1 | grep -E "^\* (SSL|TLS|subject|issuer|Server certificate|  subject|  issuer)|^< (HTTP|cf-ray|server)" | head -12
+          echo "--- straight to Caddy on this host ---"
+          curl -sk -m 20 --resolve admin.tahamohamadi.ir:443:127.0.0.1 -o /dev/null -w 'caddy direct /admin/ -> %{http_code}\n' https://admin.tahamohamadi.ir/admin/ || echo "caddy direct: no answer"
+          echo "--- what Caddy logged about this name (last 2h) ---"
+          docker logs edge-caddy --since 2h 2>&1 | grep -i "admin.tahamohamadi.ir" | cut -c1-300 | tail -15
           REMOTE
 
       - name: Show what production has now
