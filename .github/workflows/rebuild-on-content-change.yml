@@ -1,0 +1,86 @@
+name: Rebuild on content change
+
+# Learning v2 O1-01 without a cross-repo token: every 15 minutes, compare the
+# fingerprint of the CMS's published content (deploy/content-stamp.py) with the
+# one stored by the last successful production deploy. When they differ and no
+# deploy is already running, start "Deploy production". This covers lessons
+# synced from the courses repo, admin publishes/unpublishes and scheduled items
+# going live. If the CMS ever gets SITE_BUILD_DISPATCH_TOKEN, its immediate
+# repository_dispatch still works; this workflow then just finds nothing to do.
+
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: rebuild-on-content-change
+  cancel-in-progress: false
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  watch:
+    name: Check published content
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PROD_SSH_PRIVATE_KEY: ${{ secrets.PROD_SSH_PRIVATE_KEY }}
+      PROD_SSH_KNOWN_HOSTS: ${{ secrets.PROD_SSH_KNOWN_HOSTS }}
+      PROD_SSH_HOST: ${{ secrets.PROD_SSH_HOST }}
+      PROD_SSH_PORT: ${{ secrets.PROD_SSH_PORT }}
+      PROD_SSH_USER: ${{ secrets.PROD_SSH_USER }}
+    steps:
+      - name: Skip while a production deploy is queued or running
+        id: busy
+        run: |
+          active=$(gh run list --workflow deploy-production.yml --limit 20 \
+            --json status --jq '[.[] | select(.status != "completed")] | length')
+          echo "active=$active" >> "$GITHUB_OUTPUT"
+          if [ "$active" != "0" ]; then
+            echo "A production deploy is already queued or running; it will pick up the content."
+          fi
+
+      - name: Checkout
+        if: steps.busy.outputs.active == '0'
+        uses: actions/checkout@v5
+
+      - name: Compare published content with the last deploy
+        if: steps.busy.outputs.active == '0'
+        id: compare
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$PROD_SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$PROD_SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+          ssh_prod() {
+            ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o StrictHostKeyChecking=yes \
+              -o ConnectTimeout=30 -p "$PROD_SSH_PORT" "$PROD_SSH_USER@$PROD_SSH_HOST" "$@"
+          }
+          current=$(ssh_prod "docker compose -p taha-cms-prod --env-file /home/deploy/.env.prod \
+            -f /home/deploy/prod/docker-compose.prod.yml exec -T cms python manage.py shell" \
+            < deploy/content-stamp.py | sed -n 's/^CONTENT_STAMP=//p' | tail -n 1)
+          if [ -z "$current" ]; then
+            echo "::error::Could not read the content fingerprint from the CMS."
+            exit 1
+          fi
+          deployed=$(ssh_prod "cat /home/deploy/.public-site-content-stamp 2>/dev/null || true")
+          echo "current=$current"
+          echo "deployed=${deployed:-<none>}"
+          if [ "$current" = "$deployed" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "The live site already has the published content." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Start the production deploy
+        if: steps.compare.outputs.changed == 'true'
+        run: |
+          gh workflow run deploy-production.yml --ref main
+          echo "Published content changed since the last deploy; started Deploy production." >> "$GITHUB_STEP_SUMMARY"
