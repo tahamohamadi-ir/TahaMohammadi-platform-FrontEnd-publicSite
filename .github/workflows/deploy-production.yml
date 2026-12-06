@@ -132,6 +132,14 @@ jobs:
           test "$fetched_sha" = "$DEPLOY_SHA"
           git -C src checkout --detach "$DEPLOY_SHA"
 
+          # 1b. Fingerprint the published content this build will contain
+          #     (deploy/content-stamp.py). Stored after a healthy deploy, it
+          #     lets rebuild-on-content-change.yml tell when the CMS has moved
+          #     on. A failure here never blocks the deploy.
+          content_stamp=$(docker compose -p taha-cms-prod --env-file /home/deploy/.env.prod \
+            -f /home/deploy/prod/docker-compose.prod.yml exec -T cms python manage.py shell \
+            < src/deploy/content-stamp.py 2>/dev/null | sed -n 's/^CONTENT_STAMP=//p' | tail -n 1) || content_stamp=""
+
           # 2. Build the web image. --network=host plus the loopback alias
           #    lets the Astro build reach the live CMS through the host's
           #    own Caddy (PUBLIC_API_BASE_URL=https://tahamohamadi.ir)
@@ -208,5 +216,8 @@ jobs:
           web_cid=$(docker compose -p taha-cms-prod -f /home/deploy/prod/docker-compose.prod.yml ps -q web)
           test -n "$web_cid"
           curl -sf -o /dev/null http://127.0.0.1:28012/
+          if [ -n "$content_stamp" ]; then
+            printf '%s\n' "$content_stamp" > /home/deploy/.public-site-content-stamp
+          fi
           echo "Deployed taha-web-prod:${release_id}"
           REMOTE
