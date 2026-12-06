@@ -1,0 +1,16 @@
+# Production image for the public site's `web` service, built from a `dist/`
+# that was ALREADY produced elsewhere (the "Build the site" job of
+# .github/workflows/deploy-production.yml, on a GitHub runner).
+#
+# Why this exists: building on the production host took ~50 minutes. That box
+# has one core and 1.9 GB of RAM, shared with Django and Postgres, and the
+# Astro build makes thousands of API calls into that same Django. The runner
+# has four cores and does the build; the server only wraps the finished static
+# files in nginx, which takes seconds and runs no node process.
+#
+# Build context is a throwaway directory holding `dist/` and
+# `nginx-public.conf` (see the workflow); deploy/Dockerfile.prod remains the
+# self-contained build from source for anyone who needs to build on a host.
+FROM nginx:1.27-alpine
+COPY nginx-public.conf /etc/nginx/conf.d/default.conf
+COPY dist/ /usr/share/nginx/html/

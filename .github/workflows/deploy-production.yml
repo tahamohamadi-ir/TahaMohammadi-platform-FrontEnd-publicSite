@@ -5,6 +5,10 @@ name: Deploy production
 # are never touched: the existing compose file, its network wiring
 # (host-edge, alias taha-prod-web) and Caddy routing are reused as-is.
 #
+# The site is BUILT on a GitHub runner (job `build`) and only the finished
+# static files are sent to the server (job `deploy`). Building on the host took
+# ~50 minutes and starved the live site; see deploy/Dockerfile.prebuilt.
+#
 # Every push to main runs verify only (lint/test/build/validate). The
 # deploy job requires a manual "Run workflow" dispatch — matching the
 # existing deploy-staging.yml pattern — or a `content-published` dispatch
@@ -15,6 +19,14 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      publish:
+        description: >-
+          Publish to production. Untick for a dry run: the site is built and
+          verified on the runner and uploaded as an artifact, and the server
+          is never contacted.
+        type: boolean
+        default: true
   # Learning v2 O1-01: the CMS asks for a rebuild after a course or lesson is
   # published or unpublished (apps/rebuild/github_dispatch.py in Back-End).
   repository_dispatch:
@@ -62,10 +74,89 @@ jobs:
       - name: SEO validation
         run: npm run validate:seo
 
-  deploy:
-    name: Deploy public site to production
+  # The production host has one core and 1.9 GB of RAM, shared with Django and
+  # Postgres. Building the site there took ~50 minutes, because the build asks
+  # that same Django for every course, lesson and neighbour, and the live site
+  # crawled the whole time. The build now runs here, on a runner, against the
+  # public API; the server only receives finished static files.
+  #
+  # Nothing in this job touches production, so a failure here (API unreachable,
+  # a published learning route that built as a 404) stops the release before the
+  # server is contacted at all.
+  build:
+    name: Build the site
     needs: verify
     if: github.event_name == 'workflow_dispatch' || github.event_name == 'repository_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      PUBLIC_SITE_URL: https://tahamohamadi.ir
+      PUBLIC_API_BASE_URL: https://tahamohamadi.ir
+      # Course and lesson reads are live-only with a retry; a stale snapshot
+      # must never stand in for them (see src/lib/api/public-fetch.ts).
+      PUBLIC_STRICT_LEARNING_BUILD: '1'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Fail fast and say why, instead of building 20 minutes of pages into a
+      # wall: Cloudflare can challenge a datacentre address.
+      - name: Check the public API is reachable from here
+        run: |
+          code=$(curl -sS -o /tmp/api.json -w '%{http_code}' -m 30 \
+            "$PUBLIC_API_BASE_URL/api/courses/fa?page=1&page_size=1" || true)
+          echo "GET /api/courses/fa -> HTTP $code"
+          if [ "$code" != "200" ] || ! grep -q '"items"' /tmp/api.json; then
+            echo "::error::The public API did not answer as JSON from the runner (HTTP $code). Cloudflare may be challenging this address; nothing was built or deployed."
+            head -c 400 /tmp/api.json || true
+            exit 1
+          fi
+
+      - name: Build
+        run: |
+          start=$(date +%s)
+          echo "content build $(date -u +%Y%m%dT%H%M%SZ)"
+          npm run build
+          echo "astro build took $(( $(date +%s) - start )) s"
+
+      - name: Verify every published learning route was built
+        run: node scripts/verify-production-learning.mjs
+
+      - name: Package dist
+        id: pack
+        run: |
+          test -f dist/fa/index.html
+          tar -czf dist.tgz dist
+          echo "sha256=$(sha256sum dist.tgz | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          ls -l dist.tgz
+          echo "pages: $(find dist -name '*.html' | wc -l)"
+
+      - name: Keep the built site
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-dist
+          path: dist.tgz
+          retention-days: 3
+          compression-level: 0
+
+    outputs:
+      sha256: ${{ steps.pack.outputs.sha256 }}
+
+  deploy:
+    name: Deploy public site to production
+    needs: build
+    if: >-
+      github.event_name == 'repository_dispatch' ||
+      (github.event_name == 'workflow_dispatch' && inputs.publish)
     runs-on: ubuntu-latest
     environment: production
     env:
@@ -103,12 +194,28 @@ jobs:
           printf '%s\n' "$PROD_SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
 
-      - name: Build image and recreate the web service only
+      - name: Download the built site
+        uses: actions/download-artifact@v4
+        with:
+          name: site-dist
+          path: site
+
+      - name: Upload the built site to the server
         env:
           DEPLOY_SHA: ${{ github.sha }}
+          DIST_SHA256: ${{ needs.build.outputs.sha256 }}
+        run: |
+          test "$(sha256sum site/dist.tgz | cut -d' ' -f1)" = "$DIST_SHA256"
+          ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=10 -p "$PROD_SSH_PORT" "$PROD_SSH_USER@$PROD_SSH_HOST" \
+            "mkdir -p '$PROD_APP_DIR/incoming' && cat > '$PROD_APP_DIR/incoming/dist-$DEPLOY_SHA.tgz'" < site/dist.tgz
+
+      - name: Wrap it in the web image and recreate the web service only
+        env:
+          DEPLOY_SHA: ${{ github.sha }}
+          DIST_SHA256: ${{ needs.build.outputs.sha256 }}
         run: |
           ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=10 -p "$PROD_SSH_PORT" "$PROD_SSH_USER@$PROD_SSH_HOST" \
-            "PROD_APP_DIR='$PROD_APP_DIR' DEPLOY_SHA='$DEPLOY_SHA' bash -se" <<'REMOTE'
+            "PROD_APP_DIR='$PROD_APP_DIR' DEPLOY_SHA='$DEPLOY_SHA' DIST_SHA256='$DIST_SHA256' bash -se" <<'REMOTE'
           set -euo pipefail
 
           # 0. Serialize with the cms/admin deploys, which edit the same
@@ -132,17 +239,24 @@ jobs:
           test "$fetched_sha" = "$DEPLOY_SHA"
           git -C src checkout --detach "$DEPLOY_SHA"
 
-          # 2. Build the web image. --network=host plus the loopback alias
-          #    lets the Astro build reach the live CMS through the host's
-          #    own Caddy (PUBLIC_API_BASE_URL=https://tahamohamadi.ir)
-          #    instead of going out to the public internet.
+          # 2. Wrap the already-built site in the web image. No node, no npm,
+          #    no API traffic: the runner built `dist/` (see the "Build the
+          #    site" job) and verified every published learning route in it.
+          #    The context is a throwaway directory because .dockerignore
+          #    excludes dist/ and node_modules for source builds.
           release_id="prod-${DEPLOY_SHA:0:8}"
-          docker build -q --network=host --add-host=tahamohamadi.ir:127.0.0.1 \
-            -f src/deploy/Dockerfile.prod \
-            --build-arg PUBLIC_SITE_URL=https://tahamohamadi.ir \
-            --build-arg PUBLIC_API_BASE_URL=https://tahamohamadi.ir \
-            --build-arg CONTENT_BUILD_ID="$(date -u +%Y%m%dT%H%M%SZ)" \
-            -t "taha-web-prod:${release_id}" src
+          archive="$PROD_APP_DIR/incoming/dist-${DEPLOY_SHA}.tgz"
+          echo "${DIST_SHA256}  ${archive}" | sha256sum -c -
+          ctx="$PROD_APP_DIR/release-context"
+          rm -rf "$ctx"
+          mkdir -p "$ctx"
+          tar -xzf "$archive" -C "$ctx"
+          rm -f "$archive"
+          test -f "$ctx/dist/fa/index.html"
+          cp src/deploy/nginx-public.conf "$ctx/nginx-public.conf"
+          docker build -q -f src/deploy/Dockerfile.prebuilt \
+            -t "taha-web-prod:${release_id}" "$ctx"
+          rm -rf "$ctx"
 
           # 3. Sync the fresh static build into the persistent volume the
           #    running web container already serves from.

@@ -74,18 +74,40 @@ Once the private key is pasted into the GitHub secret, delete
 
 ## What the workflow actually does
 
-See `.github/workflows/deploy-production.yml` for the exact steps. In
-order: checks out the deployed commit into `$PROD_APP_DIR/src` on the
-server, builds `taha-web-prod:prod-<short-sha>` from
-`deploy/Dockerfile.prod`, copies the built static files into the
-`taha-cms-prod_prod_public_html` volume the running container serves
-from, fixes the `RELEASE_ID` line in `/home/deploy/.env.prod` (replacing
-rather than appending — an earlier manual edit left two `RELEASE_ID=`
-lines in that file), then runs
-`docker compose -p taha-cms-prod ... up -d --force-recreate web` and
-verifies the new container answers on `127.0.0.1:28012`.
+See `.github/workflows/deploy-production.yml` for the exact steps. Three
+jobs:
 
-## `deploy/Dockerfile.prod` vs `Infra/staging/Dockerfile.public`
+1. **`verify`** (every push to `main`): lint, format, unit tests, design
+   authority, a snapshot build and SEO validation.
+2. **`build`** (dispatch or `content-published` only): builds the site on a
+   GitHub runner against the live public API, runs
+   `scripts/verify-production-learning.mjs` (a published course or lesson that
+   built as a 404 stops the release here), and uploads `dist.tgz`. It never
+   contacts the server, so a failure leaves production exactly as it was.
+3. **`deploy`**: sends the archive to `$PROD_APP_DIR/incoming/`, checks its
+   SHA-256, wraps it in `taha-web-prod:prod-<short-sha>` from
+   `deploy/Dockerfile.prebuilt` (nginx plus the static files, no node), copies
+   the static files into the `taha-cms-prod_prod_public_html` volume the
+   running container serves from, tests and installs the nginx config, fixes
+   the `RELEASE_ID` line in `/home/deploy/.env.prod` (replacing rather than
+   appending — an earlier manual edit left two `RELEASE_ID=` lines in that
+   file), then runs `docker compose -p taha-cms-prod ... up -d --force-recreate
+web` and verifies the new container answers on `127.0.0.1:28012`.
+
+Building used to happen on the production host, which has one core and
+1.9 GB of RAM shared with Django and Postgres: ~50 minutes, with the live site
+crawling meanwhile. The same build on a runner does not touch the server at
+all.
+
+**Dry run.** _Actions → Deploy production → Run workflow_ with **Publish to
+production** unticked builds and verifies the site and keeps `dist.tgz` as an
+artifact, and never reaches the `deploy` job.
+
+## `deploy/Dockerfile.prebuilt`, `deploy/Dockerfile.prod` and `Infra/staging/Dockerfile.public`
+
+`Dockerfile.prebuilt` is what production uses now (see above).
+`Dockerfile.prod` builds from source inside the image and is kept for anyone
+who has to build on a host.
 
 The root repo's `Infra/staging/` builds from a combined multi-repo
 checkout (backend + admin + public side by side) because staging ran
