@@ -308,6 +308,30 @@ export const WIDGETS: WidgetEntry[] = [
     ),
   },
   {
+    name: 'scene',
+    status: 'ready',
+    phase: 6,
+    label: L('تصویر متحرک', 'Illustrated scene'),
+    element: 'lx-scene',
+    schema: obj({
+      w: { type: 'number' },
+      h: { type: 'number' },
+      params: yaml('name: [min, max, step, default]'),
+      labels: yaml('name: slider label'),
+      time: yaml('true | { period: seconds, still: 0..1 }: a looping t'),
+      items: yaml(
+        'shapes: rect, circle, ellipse, line, poly, curve, text, g; numbers are expressions of the params, t and (curve) u',
+      ),
+      caption,
+      alt,
+    }),
+    translatable: ['caption', 'alt', 'labels', 'items'],
+    snippet: widget(
+      'scene',
+      'id: sc-new\nw: 400\nh: 200\nparams: { d: [1, 10, 1, 4] }\nlabels: { d: "distance" }\ntime: { period: 6 }\nitems:\n  - { circle: [200, 100, "10+d*6"], fill: 1 }',
+    ),
+  },
+  {
     name: 'formula',
     status: 'ready',
     phase: 6,

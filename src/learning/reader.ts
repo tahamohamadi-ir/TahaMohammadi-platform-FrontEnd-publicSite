@@ -21,6 +21,7 @@ const loaders: Record<string, () => Promise<unknown>> = {
   'lx-num': () => import('./widgets/tangle'),
   'lx-out': () => import('./widgets/tangle'),
   'lx-plot': () => import('./widgets/plot'),
+  'lx-scene': () => import('./widgets/scene'),
   'lx-formula': () => import('./widgets/formula'),
   'lx-matmul': () => import('./widgets/matmul'),
   'lx-cofactor': () => import('./widgets/cofactor'),

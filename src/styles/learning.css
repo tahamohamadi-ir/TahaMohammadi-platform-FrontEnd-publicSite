@@ -4075,3 +4075,133 @@ html.js .lx-exam[data-js-only] {
     transition: none;
   }
 }
+
+/* scene (P6-08): illustrated, animated SVG */
+.lx-sc {
+  --sc-5: #f2b84b;
+  --sc-6: #e2586c;
+  --sc-skin: #e8b98f;
+  --sc-white: #ffffff;
+  display: block;
+}
+html[data-theme='light'] .lx-sc {
+  --sc-5: #c98a10;
+  --sc-6: #c2334d;
+}
+@media (prefers-color-scheme: light) {
+  html:not([data-theme]) .lx-sc {
+    --sc-5: #c98a10;
+    --sc-6: #c2334d;
+  }
+}
+.lx-sc__stage {
+  border-radius: var(--radius, 12px);
+  background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+  overflow: hidden;
+}
+.lx-sc__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.lx-sc__bar {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--s2, 8px);
+}
+.lx-sc-i {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lx-sc-nofill {
+  fill: none;
+}
+.lx-sc-i:where(.lx-sc-nofill):not([class*='lx-sc-s-']) {
+  stroke: var(--text);
+}
+.lx-sc-dash {
+  stroke-dasharray: 5 4;
+}
+.lx-sc-text {
+  fill: var(--text);
+  font-family: var(--font-body);
+}
+.lx-sc-text.is-bold {
+  font-weight: 700;
+}
+.lx-sc-f-1 {
+  fill: var(--lx-c-1);
+}
+.lx-sc-f-2 {
+  fill: var(--lx-c-2);
+}
+.lx-sc-f-3 {
+  fill: var(--lx-c-3);
+}
+.lx-sc-f-4 {
+  fill: var(--lx-c-4);
+}
+.lx-sc-f-5 {
+  fill: var(--sc-5);
+}
+.lx-sc-f-6 {
+  fill: var(--sc-6);
+}
+.lx-sc-f-ink {
+  fill: var(--text);
+}
+.lx-sc-f-muted {
+  fill: var(--muted);
+}
+.lx-sc-f-soft {
+  fill: color-mix(in srgb, var(--text) 12%, transparent);
+}
+.lx-sc-f-line {
+  fill: var(--line);
+}
+.lx-sc-f-white {
+  fill: var(--sc-white);
+}
+.lx-sc-f-skin {
+  fill: var(--sc-skin);
+}
+.lx-sc-s-1 {
+  stroke: var(--lx-c-1);
+}
+.lx-sc-s-2 {
+  stroke: var(--lx-c-2);
+}
+.lx-sc-s-3 {
+  stroke: var(--lx-c-3);
+}
+.lx-sc-s-4 {
+  stroke: var(--lx-c-4);
+}
+.lx-sc-s-5 {
+  stroke: var(--sc-5);
+}
+.lx-sc-s-6 {
+  stroke: var(--sc-6);
+}
+.lx-sc-s-ink {
+  stroke: var(--text);
+}
+.lx-sc-s-muted {
+  stroke: var(--muted);
+}
+.lx-sc-s-soft {
+  stroke: color-mix(in srgb, var(--text) 25%, transparent);
+}
+.lx-sc-s-line {
+  stroke: var(--line);
+}
+.lx-sc-s-white {
+  stroke: var(--sc-white);
+}
+.lx-sc-s-skin {
+  stroke: var(--sc-skin);
+}
+.lx-sc-i[class*='lx-sc-s-']:not(.lx-sc-nofill),
+.lx-sc-i[class*='lx-sc-f-'][class*='lx-sc-s-'] {
+  stroke-width: 1.5;
+}
