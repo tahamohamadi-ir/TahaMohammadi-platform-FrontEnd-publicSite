@@ -43,6 +43,7 @@ on:
           - serve-admin-subdomain
           - check-admin-host
           - reload-caddy
+          - probe-admin-dashboard
           - reset-admin-password
           - set-admin-username
           - reset-mfa
@@ -480,6 +481,51 @@ jobs:
           sleep 25
           docker logs edge-caddy --since 2m 2>&1 | grep -i "admin.tahamohamadi.ir" | grep -iE "certificate obtained|obtain|error|issuer" | cut -c1-260 | tail -8
           curl -s -m 30 -o /dev/null -w 'https://admin.tahamohamadi.ir/admin/ -> %{http_code}\n' https://admin.tahamohamadi.ir/admin/
+          REMOTE
+
+      # Read-only: calls the admin dashboard endpoints as the admin account,
+      # inside the cms container, and prints status, time and any traceback.
+      - name: Probe the admin dashboard endpoints
+        if: inputs.task == 'probe-admin-dashboard'
+        run: |
+          cat <<'REMOTE' | ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -p "$PROD_SSH_PORT" "$PROD_SSH_USER@$PROD_SSH_HOST" "CMS='$CMS_CONTAINER' bash -s"
+          set -uo pipefail
+          docker exec -i "$CMS" python manage.py shell <<'PY'
+          import time, traceback
+          from django.conf import settings
+          from django.contrib.auth import get_user_model
+          from django.test import Client
+          settings.ALLOWED_HOSTS = ["*"]
+          settings.DEBUG_PROPAGATE_EXCEPTIONS = True
+          user = get_user_model().objects.filter(is_superuser=True, is_active=True).order_by("id").first()
+          print("admin account found:", bool(user))
+          c = Client(HTTP_HOST="admin.tahamohamadi.ir", raise_request_exception=True)
+          c.force_login(user)
+          s = c.session
+          try:
+              from django_otp.plugins.otp_totp.models import TOTPDevice
+              d = TOTPDevice.objects.filter(user=user, confirmed=True).first()
+              if d:
+                  s["otp_device_id"] = d.persistent_id
+                  s.save()
+          except Exception:
+              pass
+          for path in ("/api/v1/admin/dashboard/summary", "/api/v1/admin/content/health"):
+              t0 = time.perf_counter()
+              try:
+                  r = c.get(path, secure=True)
+                  ms = (time.perf_counter() - t0) * 1000
+                  print(f"{path}: HTTP {r.status_code} in {ms:.0f} ms, {len(r.content)} B")
+                  if r.status_code >= 400:
+                      print("  body:", r.content[:400])
+              except Exception:
+                  ms = (time.perf_counter() - t0) * 1000
+                  print(f"{path}: EXCEPTION after {ms:.0f} ms")
+                  traceback.print_exc()
+          PY
+          echo "--- cms errors in the last hour ---"
+          docker logs "$CMS" --since 1h 2>&1 | grep -iE "error|traceback|exception|dashboard" | tail -20 | cut -c1-300
           REMOTE
 
       - name: Show what production has now
