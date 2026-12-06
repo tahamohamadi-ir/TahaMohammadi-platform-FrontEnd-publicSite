@@ -42,6 +42,7 @@ on:
           - cache-admin-assets
           - serve-admin-subdomain
           - check-admin-host
+          - reload-caddy
           - reset-admin-password
           - set-admin-username
           - reset-mfa
@@ -463,6 +464,22 @@ jobs:
           curl -sk -m 20 --resolve admin.tahamohamadi.ir:443:127.0.0.1 -o /dev/null -w 'caddy direct /admin/ -> %{http_code}\n' https://admin.tahamohamadi.ir/admin/ || echo "caddy direct: no answer"
           echo "--- what Caddy logged about this name (last 2h) ---"
           docker logs edge-caddy --since 2h 2>&1 | grep -i "admin.tahamohamadi.ir" | cut -c1-300 | tail -15
+          REMOTE
+
+      # Graceful reload of the edge Caddy with its current, unchanged config:
+      # makes it retry a certificate request that failed earlier (for example
+      # because the DNS record did not exist yet) instead of waiting out back-off.
+      - name: Reload the edge Caddy
+        if: inputs.task == 'reload-caddy'
+        run: |
+          cat <<'REMOTE' | ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -p "$PROD_SSH_PORT" "$PROD_SSH_USER@$PROD_SSH_HOST" "bash -s"
+          set -euo pipefail
+          docker exec edge-caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+          docker exec edge-caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
+          sleep 25
+          docker logs edge-caddy --since 2m 2>&1 | grep -i "admin.tahamohamadi.ir" | grep -iE "certificate obtained|obtain|error|issuer" | cut -c1-260 | tail -8
+          curl -s -m 30 -o /dev/null -w 'https://admin.tahamohamadi.ir/admin/ -> %{http_code}\n' https://admin.tahamohamadi.ir/admin/
           REMOTE
 
       - name: Show what production has now
