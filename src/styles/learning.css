@@ -4257,3 +4257,63 @@ html[data-theme='light'] .lx-sc {
   fill: var(--accent);
   opacity: 0.42;
 }
+
+/* Python lab: code and output stay left-to-right on Persian pages. */
+.lx-pylab [hidden] {
+  display: none;
+}
+.lx-pylab {
+  display: block;
+  margin: var(--s4) 0;
+}
+.lx-pylab__title,
+.lx-pylab__label,
+.lx-pylab__caption {
+  margin: var(--s2) 0;
+}
+.lx-pylab__title {
+  font-weight: 700;
+}
+.lx-pylab__label,
+.lx-pylab__caption,
+.lx-pylab__status {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.lx-pylab__code,
+.lx-pylab__expected,
+.lx-pylab__output {
+  box-sizing: border-box;
+  max-width: 100%;
+  margin: 0;
+  padding: var(--s3);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: inherit;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  text-align: left;
+}
+.lx-pylab__editor {
+  width: 100%;
+  resize: vertical;
+  white-space: pre;
+  tab-size: 4;
+}
+.lx-pylab__output {
+  max-height: 20rem;
+  white-space: pre-wrap;
+}
+.lx-pylab__output .is-error {
+  color: var(--danger);
+}
+.lx-pylab__ctl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  align-items: center;
+  margin-block: var(--s3);
+}

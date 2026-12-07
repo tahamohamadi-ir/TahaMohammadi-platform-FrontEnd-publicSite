@@ -15,6 +15,7 @@ const loaders: Record<string, () => Promise<unknown>> = {
   'lx-depth': () => import('./widgets/depth'),
   'lx-predict': () => import('./widgets/predict'),
   'lx-derive': () => import('./widgets/derive'),
+  'lx-pylab': () => import('./widgets/pylab'),
   'lx-rowops': () => import('./widgets/rowops'),
   'lx-matrix2d': () => import('./widgets/matrix2d'),
   'lx-exam': () => import('./widgets/exam'),

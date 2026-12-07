@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Lesson Python labs, switched off until a lab hostname exists: a `pylab` fence
+  (code and reference output, readable without scripts), the `<lx-pylab>`
+  editor, and an isolated Pyodide runner built into `dist/_lab` that nginx
+  refuses on the main hostname. Setting `PUBLIC_LAB_ORIGIN` at build time turns
+  it on. Checks: `npm run test:lab`.
 - Member account pages under `/{locale}/account/` (backend ADR-0012): sign in,
   register, confirm an address, reset a password, and an account page with the
   profile, course progress, password and address changes, a data download and
