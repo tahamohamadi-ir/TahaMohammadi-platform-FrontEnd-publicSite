@@ -704,6 +704,7 @@ class Compiler {
         'diagram',
         'derive',
         'chart',
+        'pylab',
       ].includes(lang)
     )
       return node
@@ -723,6 +724,8 @@ class Compiler {
       return this.slot(this.chart(node, data as Record<string, unknown>))
     if (lang === 'derive')
       return this.slot(this.derive(node, data as Record<string, unknown>))
+    if (lang === 'pylab')
+      return this.slot(this.pylab(node, data as Record<string, unknown>))
     if (lang === 'widget')
       return this.slot(
         this.widget(
@@ -1154,6 +1157,39 @@ class Compiler {
       `<button type="button" class="lx-btn" data-restart>${esc(t.deriveRestart)}</button>` +
       `<span class="lx-derive__count" aria-live="polite"></span></div>` +
       `</lx-derive>`
+    )
+  }
+
+  /** Python a learner can run; readable as code and output without scripts. */
+  private pylab(node: MdNode, raw: Record<string, unknown>): string {
+    const text = (key: string) =>
+      typeof raw?.[key] === 'string' ? (raw[key] as string) : ''
+    const id = text('id')
+    const title = text('title')
+    const code = text('code')
+    const output = text('output')
+    if (!id || !title || !code || !output) {
+      this.issue(
+        node,
+        'pylab-missing-field',
+        'pylab needs id, title, code and output',
+      )
+      return ''
+    }
+    this.widgets.add('pylab')
+    const t = this.t
+    const timeout = Number.isInteger(raw.timeout) ? (raw.timeout as number) : 10
+    const caption = text('caption')
+    return (
+      `<lx-pylab class="lx-pylab" id="lx-${esc(id)}" data-timeout="${timeout}">` +
+      `<p class="lx-pylab__title">${this.inline(title)}</p>` +
+      `<pre class="lx-pylab__code" dir="ltr"><code>${esc(code)}</code></pre>` +
+      `<p class="lx-pylab__label">${esc(t.pylabExpected)}</p>` +
+      `<pre class="lx-pylab__expected" dir="ltr">${esc(output)}</pre>` +
+      (caption
+        ? `<p class="lx-pylab__caption">${this.inline(caption)}</p>`
+        : '') +
+      `</lx-pylab>`
     )
   }
 

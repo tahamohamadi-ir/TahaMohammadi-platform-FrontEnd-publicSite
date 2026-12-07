@@ -634,6 +634,16 @@ export const FENCES: FenceEntry[] = [
     ),
   },
   {
+    name: 'pylab',
+    label: L('آزمایشگاه پایتون', 'Python lab'),
+    element: 'lx-pylab',
+    translatable: ['title', 'caption'],
+    snippet: fence(
+      'pylab',
+      'id: py-new\ntitle: "…"\ncode: |\n  print(1 + 1)\noutput: |\n  2',
+    ),
+  },
+  {
     name: 'chart',
     label: L('نمودار داده', 'Data chart'),
     element: null,
