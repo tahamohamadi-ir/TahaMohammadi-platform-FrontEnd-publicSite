@@ -14,3 +14,4 @@ content-snapshot/
 src/styles/vendor/
 public/katex/
 public/models/
+deploy/lab-headers.inc
