@@ -11,7 +11,9 @@ RUN npm ci
 COPY . .
 ARG PUBLIC_SITE_URL
 ARG PUBLIC_API_BASE_URL
-ENV PUBLIC_SITE_URL=$PUBLIC_SITE_URL PUBLIC_API_BASE_URL=$PUBLIC_API_BASE_URL PUBLIC_STRICT_LEARNING_BUILD=1
+# Empty keeps the Python lab off: lessons show the code and its output only.
+ARG PUBLIC_LAB_ORIGIN=
+ENV PUBLIC_SITE_URL=$PUBLIC_SITE_URL PUBLIC_API_BASE_URL=$PUBLIC_API_BASE_URL PUBLIC_STRICT_LEARNING_BUILD=1 PUBLIC_LAB_ORIGIN=$PUBLIC_LAB_ORIGIN
 # Content lives in the CMS, so the same commit must rebuild when content
 # changed. A fresh CONTENT_BUILD_ID per deploy invalidates this layer.
 ARG CONTENT_BUILD_ID=local

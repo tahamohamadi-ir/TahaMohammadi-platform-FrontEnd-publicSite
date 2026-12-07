@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Python lab switched on: the production build now sets
+  `PUBLIC_LAB_ORIGIN=https://lab.tahamohamadi.ir`. To switch it off again,
+  remove that build argument and redeploy.
 - Lesson Python labs, switched off until a lab hostname exists: a `pylab` fence
   (code and reference output, readable without scripts), the `<lx-pylab>`
   editor, and an isolated Pyodide runner built into `dist/_lab` that nginx

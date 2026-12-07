@@ -39,4 +39,13 @@ describe('Python lab hosting', () => {
       lab.match(/location /g)!.length,
     )
   })
+
+  it('hands the lab origin to the production build', () => {
+    expect(read('deploy/Dockerfile.prod')).toContain(
+      'PUBLIC_LAB_ORIGIN=$PUBLIC_LAB_ORIGIN',
+    )
+    expect(read('.github/workflows/deploy-production.yml')).toContain(
+      '--build-arg PUBLIC_LAB_ORIGIN=https://lab.tahamohamadi.ir',
+    )
+  })
 })
