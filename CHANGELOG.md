@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Education pages: courses on the index are grouped by subject with jump
+  links, and cards sit in a grid. A course home opens with a chapter list, and
+  long courses are split into parts. The grouping lives in
+  `src/lib/learning/course-groups.ts`.
 - Python lab switched on: the production build now sets
   `PUBLIC_LAB_ORIGIN=https://lab.tahamohamadi.ir`. To switch it off again,
   remove that build argument and redeploy.

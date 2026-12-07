@@ -1379,7 +1379,7 @@ html.js .lx-lesson.has-stage {
 }
 .lx-ccards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
   gap: var(--s4);
 }
 .lx-ccard {
@@ -1565,30 +1565,6 @@ html.js .lx-lesson.has-stage {
 }
 .lx-p-lbl--acc {
   fill: var(--accent);
-}
-
-/* course cards lie flat (image beside text) while there are only a few */
-.lx-ccards {
-  grid-template-columns: minmax(0, 1fr);
-}
-@media (min-width: 760px) {
-  .lx-ccard {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    grid-template-rows: auto;
-  }
-  .lx-ccard__media {
-    aspect-ratio: auto;
-    min-height: 240px;
-    border-bottom: 0;
-    border-inline-end: 1px solid var(--line);
-  }
-  .lx-ccard__body {
-    align-content: center;
-    padding: var(--s6);
-  }
-  .lx-ccard__title {
-    font-size: var(--text-2xl);
-  }
 }
 
 /* matrix answers sit in a grid shaped like the matrix, between brackets */
@@ -4316,4 +4292,82 @@ html[data-theme='light'] .lx-sc {
   gap: var(--s2);
   align-items: center;
   margin-block: var(--s3);
+}
+
+/* education pages: subjects on the index, chapter contents on a course */
+.lx-subjects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.lx-subjects .lx-label {
+  margin-inline-start: var(--s2);
+}
+.lx-subject {
+  scroll-margin-block-start: 80px;
+}
+.lx-subject + .lx-subject {
+  margin-block-start: var(--s6);
+}
+.lx-subject__title {
+  margin-block: 0 var(--s3);
+  color: var(--muted);
+  font-size: var(--text-lg);
+}
+.lx-toc {
+  margin-block: var(--s5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: var(--s5);
+}
+.lx-toc__title {
+  margin: 0 0 var(--s3);
+  font-size: var(--text-lg);
+}
+.lx-toc__part + .lx-toc__part {
+  margin-block-start: var(--s4);
+}
+.lx-toc h3 {
+  margin: 0 0 var(--s2);
+  color: var(--accent);
+}
+.lx-toc ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  column-gap: var(--s5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lx-toc a {
+  display: grid;
+  grid-template-columns: 2.5ch minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--s2);
+  min-height: 44px;
+  align-content: center;
+  border-bottom: 1px solid var(--line);
+  color: inherit;
+  text-decoration: none;
+  text-align: start;
+}
+.lx-toc a:hover .t,
+.lx-toc a:focus-visible .t {
+  color: var(--accent);
+}
+.lx-toc .n {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.lx-toc .lx-label {
+  margin: 0;
+}
+.lx-part {
+  margin: var(--s4) 0 0;
+  color: var(--accent);
+  font-weight: 700;
+}
+.lx-chapter {
+  scroll-margin-block-start: 80px;
 }

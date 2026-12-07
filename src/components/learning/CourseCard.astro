@@ -11,9 +11,10 @@ interface Props {
   locale: Locale
   course: CourseListOut
   meta?: string
+  heading?: 'h3' | 'h4'
 }
 
-const { locale, course, meta } = Astro.props
+const { locale, course, meta, heading: Heading = 'h3' } = Astro.props
 const t = await learningCopy(locale)
 const href = localePath(locale, `education/${course.slug}`)
 const emblem = courseEmblem(
@@ -37,9 +38,9 @@ const counts = [
   <div class="lx-ccard__media" set:html={emblem} />
   <div class="lx-ccard__body">
     {counts ? <p class="lx-label">{counts}</p> : null}
-    <h3 class="lx-ccard__title">
+    <Heading class="lx-ccard__title">
       <a href={href} class="lx-ccard__link">{course.title}</a>
-    </h3>
+    </Heading>
     {
       course.description ? (
         <p class="lx-ccard__desc">{course.description}</p>
