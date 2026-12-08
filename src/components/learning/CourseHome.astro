@@ -11,6 +11,7 @@ import {
   courseGlossary,
   loadCourseLessons,
 } from '../../lib/learning/course-lessons'
+import { chapterParts } from '../../lib/learning/course-groups'
 import { fmt, localNumber } from '../../lib/learning/strings'
 import type { CourseDetailOut } from '../../lib/teaching-content'
 import '../../styles/vendor/katex.css'
@@ -26,6 +27,7 @@ const t = await learningCopy(locale)
 const educationHref = localePath(locale, 'education')
 const courseHref = `${educationHref}${course.slug}/`
 const chapters = course.chapters ?? []
+const parts = chapterParts(course.slug, chapters, locale)
 const kindLabel: Record<string, string> = {
   review: t.kindReview,
   exam: t.kindExam,
@@ -165,98 +167,141 @@ const number = (chPos: number, l: { position: number }) =>
     }
   </nav>
 
+  {
+    chapters.length > 1 ? (
+      <nav class="lx-toc" aria-labelledby="lx-toc-title">
+        <h2 class="lx-toc__title" id="lx-toc-title">
+          {t.chapters}
+        </h2>
+        {parts.map((part) => (
+          <div class="lx-toc__part">
+            {part.title ? <h3 class="lx-label">{part.title}</h3> : null}
+            <ol>
+              {part.chapters.map((ch) => (
+                <li>
+                  <a href={`#${ch.slug || 'lessons'}`}>
+                    <span class="n">
+                      {ch.slug ? localNumber(locale, ch.position) : '·'}
+                    </span>
+                    <span class="t">{ch.title || t.otherLessons}</span>
+                    <span class="lx-label">
+                      {fmt(t.lessonsCount, {
+                        n: localNumber(locale, ch.lessons.length),
+                      })}
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </div>
+        ))}
+      </nav>
+    ) : null
+  }
+
   <div class="lx-chapters">
     {
-      chapters.map((ch) => (
-        <section
-          class="lx-chapter"
-          id={ch.slug || 'lessons'}
-          aria-labelledby={`ch-${ch.slug || 'other'}`}
-        >
-          <header class="lx-chapter__head">
-            {ch.slug ? (
-              <p class="lx-label">
-                {t.chapter} {localNumber(locale, ch.position)}
-              </p>
+      parts.flatMap((part) =>
+        part.chapters.map((ch, index) => (
+          <>
+            {index === 0 && part.title ? (
+              <p class="lx-part">{part.title}</p>
             ) : null}
-            <h2 class="lx-chapter__title" id={`ch-${ch.slug || 'other'}`}>
-              {ch.title || t.otherLessons}
-            </h2>
-            {ch.slug && quizCount(ch.slug) ? (
-              <div
-                class="lx-mastery"
-                data-lx-mastery={chapterQuizzes(ch.slug)}
-                data-none={fmt(t.masteryNone, {
-                  n: localNumber(locale, quizCount(ch.slug)),
-                })}
-                data-label={t.masteryLabel}
-              >
-                <span class="lx-mastery__bar" aria-hidden="true">
-                  <span />
-                </span>
-                <span class="lx-label" data-mastery-text>
-                  {fmt(t.masteryNone, {
-                    n: localNumber(locale, quizCount(ch.slug)),
-                  })}
-                </span>
-              </div>
-            ) : null}
-            {ch.slug ? (
-              <a
-                class="lx-chapter__print lx-label"
-                href={`${courseHref}print/${ch.slug}/`}
-              >
-                {t.printChapter}
-              </a>
-            ) : null}
-            {ch.summary ? (
-              <div
-                class="lx-chapter__summary"
-                set:html={compileInlineLmd(ch.summary, { locale })}
+            <section
+              class="lx-chapter"
+              id={ch.slug || 'lessons'}
+              aria-labelledby={`ch-${ch.slug || 'other'}`}
+            >
+              <header class="lx-chapter__head">
+                {ch.slug ? (
+                  <p class="lx-label">
+                    {t.chapter} {localNumber(locale, ch.position)}
+                  </p>
+                ) : null}
+                <h2 class="lx-chapter__title" id={`ch-${ch.slug || 'other'}`}>
+                  {ch.title || t.otherLessons}
+                </h2>
+                {ch.slug && quizCount(ch.slug) ? (
+                  <div
+                    class="lx-mastery"
+                    data-lx-mastery={chapterQuizzes(ch.slug)}
+                    data-none={fmt(t.masteryNone, {
+                      n: localNumber(locale, quizCount(ch.slug)),
+                    })}
+                    data-label={t.masteryLabel}
+                  >
+                    <span class="lx-mastery__bar" aria-hidden="true">
+                      <span />
+                    </span>
+                    <span class="lx-label" data-mastery-text>
+                      {fmt(t.masteryNone, {
+                        n: localNumber(locale, quizCount(ch.slug)),
+                      })}
+                    </span>
+                  </div>
+                ) : null}
+                {ch.slug ? (
+                  <a
+                    class="lx-chapter__print lx-label"
+                    href={`${courseHref}print/${ch.slug}/`}
+                  >
+                    {t.printChapter}
+                  </a>
+                ) : null}
+                {ch.summary ? (
+                  <div
+                    class="lx-chapter__summary"
+                    set:html={compileInlineLmd(ch.summary, { locale })}
+                  />
+                ) : null}
+              </header>
+              <ChapterXray
+                locale={locale}
+                lessons={compiled}
+                chapterSlug={ch.slug}
+                courseHref={courseHref}
+                summary={ch.summary}
+                summaryShown
               />
-            ) : null}
-          </header>
-          <ChapterXray
-            locale={locale}
-            lessons={compiled}
-            chapterSlug={ch.slug}
-            courseHref={courseHref}
-            summary={ch.summary}
-            summaryShown
-          />
-          {ch.slug && chapterMap(ch.slug) ? (
-            <figure class="lx-mapfig" data-js-only>
-              <Fragment set:html={chapterMap(ch.slug)} />
-            </figure>
-          ) : null}
-          <ol class="lx-lessons">
-            {ch.lessons.map((l) => (
-              <li data-lesson={l.slug}>
-                <a href={`${courseHref}lessons/${l.slug}/`}>
-                  <span class="n">{number(ch.slug ? ch.position : 0, l)}</span>
-                  <span class="lx-lessons__text">
-                    <span class="t">{l.title}</span>
-                    {l.summary ? <span class="s">{l.summary}</span> : null}
-                  </span>
-                  <span class="lx-label">
-                    {[
-                      kindLabel[l.lessonKind ?? ''],
-                      l.minutes
-                        ? fmt(t.minutes, { n: localNumber(locale, l.minutes) })
-                        : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </span>
-                  <span class="lx-lessons__go lx-arrow" aria-hidden="true">
-                    →
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ol>
-        </section>
-      ))
+              {ch.slug && chapterMap(ch.slug) ? (
+                <figure class="lx-mapfig" data-js-only>
+                  <Fragment set:html={chapterMap(ch.slug)} />
+                </figure>
+              ) : null}
+              <ol class="lx-lessons">
+                {ch.lessons.map((l) => (
+                  <li data-lesson={l.slug}>
+                    <a href={`${courseHref}lessons/${l.slug}/`}>
+                      <span class="n">
+                        {number(ch.slug ? ch.position : 0, l)}
+                      </span>
+                      <span class="lx-lessons__text">
+                        <span class="t">{l.title}</span>
+                        {l.summary ? <span class="s">{l.summary}</span> : null}
+                      </span>
+                      <span class="lx-label">
+                        {[
+                          kindLabel[l.lessonKind ?? ''],
+                          l.minutes
+                            ? fmt(t.minutes, {
+                                n: localNumber(locale, l.minutes),
+                              })
+                            : '',
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </span>
+                      <span class="lx-lessons__go lx-arrow" aria-hidden="true">
+                        →
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          </>
+        )),
+      )
     }
   </div>
 </div>

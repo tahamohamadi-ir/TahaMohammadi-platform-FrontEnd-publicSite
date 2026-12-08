@@ -12,6 +12,8 @@ import {
 } from '../../lib/teaching-content'
 import { localePath, type Locale } from '../../lib/navigation'
 import CourseCard from '../learning/CourseCard.astro'
+import { groupCourses } from '../../lib/learning/course-groups'
+import { localNumber } from '../../lib/learning/strings'
 import { courseEmblem } from '../../lib/learning/emblem'
 import '../../styles/learning.css'
 
@@ -36,7 +38,13 @@ const courseGroups = [
     title: locale === 'en' ? 'Courses' : 'دوره‌ها',
     courses: courses.filter((c) => c.course_kind !== 'study'),
   },
-].filter((g) => g.courses.length)
+]
+  .filter((g) => g.courses.length)
+  .map((g) => ({ ...g, subjects: groupCourses(g.courses, locale) }))
+// Jump links earn their place only when there is more than one subject.
+const subjectLinks = courseGroups.flatMap((g) =>
+  g.subjects.map((s) => ({ ...s, anchor: `${g.kind}-${s.id}` })),
+)
 ---
 
 {
@@ -70,6 +78,21 @@ const courseGroups = [
       </div>
 
       <div slot="records" class="teaching-page__sections">
+        {subjectLinks.length > 1 ? (
+          <nav
+            class="lx-subjects"
+            aria-label={locale === 'en' ? 'Subjects' : 'موضوع‌ها'}
+          >
+            {subjectLinks.map((s) => (
+              <a class="lx-btn" href={`#${s.anchor}`}>
+                {s.title}
+                <span class="lx-label">
+                  {localNumber(locale, s.courses.length)}
+                </span>
+              </a>
+            ))}
+          </nav>
+        ) : null}
         {courseGroups.map((group) => (
           <section
             class="teaching-page__section"
@@ -81,19 +104,25 @@ const courseGroups = [
             >
               {group.title}
             </h2>
-            <div class="lx-ccards">
-              {group.courses.map((course) => (
-                <CourseCard
-                  locale={locale}
-                  course={course}
-                  meta={
-                    course.course_kind === 'study'
-                      ? undefined
-                      : formatCourseCardMeta(course, locale)
-                  }
-                />
-              ))}
-            </div>
+            {group.subjects.map((subject) => (
+              <div class="lx-subject" id={`${group.kind}-${subject.id}`}>
+                <h3 class="lx-subject__title">{subject.title}</h3>
+                <div class="lx-ccards">
+                  {subject.courses.map((course) => (
+                    <CourseCard
+                      locale={locale}
+                      course={course}
+                      heading="h4"
+                      meta={
+                        course.course_kind === 'study'
+                          ? undefined
+                          : formatCourseCardMeta(course, locale)
+                      }
+                    />
+                  ))}
+                </div>
+              </div>
+            ))}
           </section>
         ))}
 
