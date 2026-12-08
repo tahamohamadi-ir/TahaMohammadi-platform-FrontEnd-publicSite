@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Production deploys keep the image build output in the run log, so a failed
+  build shows its error.
 - Education index: the subject links are now filters. "All" shows every
   course; a subject shows only its courses and hides empty sections. The
   choice is kept in the address (`?subject=math`) so it can be shared.

@@ -5,8 +5,8 @@ name: Rebuild on content change
 # one stored by the last successful production deploy. When they differ and no
 # deploy is already running, start "Deploy production". This covers lessons
 # synced from the courses repo, admin publishes/unpublishes and scheduled items
-# going live. If the CMS ever gets SITE_BUILD_DISPATCH_TOKEN, its immediate
-# repository_dispatch still works; this workflow then just finds nothing to do.
+# going live. GitHub often delays this schedule by hours, so it is only the
+# fallback: with SITE_BUILD_DISPATCH_TOKEN the CMS starts the deploy itself.
 
 on:
   schedule:
