@@ -6,8 +6,8 @@ name: Deploy production
 # (host-edge, alias taha-prod-web) and Caddy routing are reused as-is.
 #
 # Every push to main (a merged PR) runs verify and, once it passes, deploys.
-# A manual "Run workflow" dispatch or a `content-published` dispatch from the
-# CMS also deploys. Verify gates every path, so a failing build never ships.
+# A "Run workflow" dispatch also deploys; the CMS uses it after a publish when
+# it has a token. Verify gates every path, so a failing build never ships.
 
 on:
   push:
@@ -142,8 +142,9 @@ jobs:
           #    lets the Astro build reach the live CMS through the host's
           #    own Caddy (PUBLIC_API_BASE_URL=https://tahamohamadi.ir)
           #    instead of going out to the public internet.
+          #    No -q: a failed build must leave its error in the run log.
           release_id="prod-${DEPLOY_SHA:0:8}"
-          docker build -q --network=host --add-host=tahamohamadi.ir:127.0.0.1 \
+          docker build --network=host --add-host=tahamohamadi.ir:127.0.0.1 \
             -f src/deploy/Dockerfile.prod \
             --build-arg PUBLIC_SITE_URL=https://tahamohamadi.ir \
             --build-arg PUBLIC_API_BASE_URL=https://tahamohamadi.ir \
