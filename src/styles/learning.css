@@ -4303,8 +4303,21 @@ html[data-theme='light'] .lx-sc {
 .lx-subjects .lx-label {
   margin-inline-start: var(--s2);
 }
+.lx-subjects [aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.lx-subjects [aria-pressed='true'] .lx-label {
+  color: inherit;
+}
 .lx-subject {
   scroll-margin-block-start: 80px;
+}
+/* the subject filter hides with [hidden]; section layouts must not undo it */
+[data-subject][hidden],
+[data-subject-section][hidden] {
+  display: none;
 }
 .lx-subject + .lx-subject {
   margin-block-start: var(--s6);

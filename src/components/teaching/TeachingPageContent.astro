@@ -12,7 +12,7 @@ import {
 } from '../../lib/teaching-content'
 import { localePath, type Locale } from '../../lib/navigation'
 import CourseCard from '../learning/CourseCard.astro'
-import { groupCourses } from '../../lib/learning/course-groups'
+import { groupCourses, subjectFilters } from '../../lib/learning/course-groups'
 import { localNumber } from '../../lib/learning/strings'
 import { courseEmblem } from '../../lib/learning/emblem'
 import '../../styles/learning.css'
@@ -41,10 +41,9 @@ const courseGroups = [
 ]
   .filter((g) => g.courses.length)
   .map((g) => ({ ...g, subjects: groupCourses(g.courses, locale) }))
-// Jump links earn their place only when there is more than one subject.
-const subjectLinks = courseGroups.flatMap((g) =>
-  g.subjects.map((s) => ({ ...s, anchor: `${g.kind}-${s.id}` })),
-)
+// Filters earn their place only when there is more than one subject.
+const filters = subjectFilters(courseGroups)
+const courseCount = courseGroups.reduce((n, g) => n + g.courses.length, 0)
 ---
 
 {
@@ -78,25 +77,38 @@ const subjectLinks = courseGroups.flatMap((g) =>
       </div>
 
       <div slot="records" class="teaching-page__sections">
-        {subjectLinks.length > 1 ? (
-          <nav
+        {filters.length > 1 ? (
+          <div
             class="lx-subjects"
-            aria-label={locale === 'en' ? 'Subjects' : 'موضوع‌ها'}
+            role="group"
+            aria-label={locale === 'en' ? 'Filter by subject' : 'فیلتر موضوع'}
+            data-subject-filters
           >
-            {subjectLinks.map((s) => (
-              <a class="lx-btn" href={`#${s.anchor}`}>
+            {[
+              {
+                id: 'all',
+                title: locale === 'en' ? 'All' : 'همه',
+                count: courseCount,
+              },
+              ...filters,
+            ].map((s) => (
+              <button
+                type="button"
+                class="lx-btn"
+                data-subject-filter={s.id}
+                aria-pressed={s.id === 'all' ? 'true' : 'false'}
+              >
                 {s.title}
-                <span class="lx-label">
-                  {localNumber(locale, s.courses.length)}
-                </span>
-              </a>
+                <span class="lx-label">{localNumber(locale, s.count)}</span>
+              </button>
             ))}
-          </nav>
+          </div>
         ) : null}
         {courseGroups.map((group) => (
           <section
             class="teaching-page__section"
             aria-labelledby={`teaching-${group.kind}-title`}
+            data-subject-section
           >
             <h2
               id={`teaching-${group.kind}-title`}
@@ -105,7 +117,11 @@ const subjectLinks = courseGroups.flatMap((g) =>
               {group.title}
             </h2>
             {group.subjects.map((subject) => (
-              <div class="lx-subject" id={`${group.kind}-${subject.id}`}>
+              <div
+                class="lx-subject"
+                id={`${group.kind}-${subject.id}`}
+                data-subject={subject.id}
+              >
                 <h3 class="lx-subject__title">{subject.title}</h3>
                 <div class="lx-ccards">
                   {subject.courses.map((course) => (
@@ -159,3 +175,7 @@ const subjectLinks = courseGroups.flatMap((g) =>
     </EditorialIndexTemplate>
   )
 }
+
+<script>
+  import '../../scripts/education-filter'
+</script>

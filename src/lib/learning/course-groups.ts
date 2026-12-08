@@ -58,6 +58,27 @@ export function groupCourses<T extends { slug: string }>(
   ].filter((group) => group.courses.length)
 }
 
+/**
+ * One filter per subject across the course sections, in first-seen order, with
+ * how many courses it holds. A subject can appear in more than one section.
+ */
+export function subjectFilters(
+  groups: { subjects: { id: string; title: string; courses: unknown[] }[] }[],
+): { id: string; title: string; count: number }[] {
+  const out = new Map<string, { id: string; title: string; count: number }>()
+  for (const subject of groups.flatMap((g) => g.subjects)) {
+    const seen = out.get(subject.id)
+    if (seen) seen.count += subject.courses.length
+    else
+      out.set(subject.id, {
+        id: subject.id,
+        title: subject.title,
+        count: subject.courses.length,
+      })
+  }
+  return [...out.values()]
+}
+
 /** Each part starts at the chapter `from` and runs to the next part. */
 const PARTS: Record<string, { from: string; title: Label }[]> = {
   'elementary-linear-algebra': [
