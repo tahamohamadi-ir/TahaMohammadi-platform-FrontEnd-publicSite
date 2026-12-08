@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Education index: the subject links are now filters. "All" shows every
+  course; a subject shows only its courses and hides empty sections. The
+  choice is kept in the address (`?subject=math`) so it can be shared.
+  The study section heading is now "درس‌ها" / "Courses".
 - Education pages: courses on the index are grouped by subject with jump
   links, and cards sit in a grid. A course home opens with a chapter list, and
   long courses are split into parts. The grouping lives in

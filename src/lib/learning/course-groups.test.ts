@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chapterParts, groupCourses } from './course-groups'
+import { chapterParts, groupCourses, subjectFilters } from './course-groups'
 
 const slugs = (items: { slug?: string | null }[]) => items.map((i) => i.slug)
 
@@ -20,6 +20,23 @@ describe('groupCourses', () => {
       'calculus',
     ])
     expect(slugs(groups[2].courses)).toEqual(['brand-new'])
+  })
+})
+
+describe('subjectFilters', () => {
+  it('merges a subject that appears in two sections', () => {
+    const math = (n: number) => ({
+      id: 'math',
+      title: 'Math',
+      courses: Array(n).fill(0),
+    })
+    const lang = { id: 'language', title: 'Language', courses: [0] }
+    expect(
+      subjectFilters([{ subjects: [math(2), lang] }, { subjects: [math(1)] }]),
+    ).toEqual([
+      { id: 'math', title: 'Math', count: 3 },
+      { id: 'language', title: 'Language', count: 1 },
+    ])
   })
 })
 
