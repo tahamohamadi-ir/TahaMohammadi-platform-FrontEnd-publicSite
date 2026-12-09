@@ -84,11 +84,97 @@ async function liveResponse(
   }
 }
 
+/**
+ * One production build reads each API path once. A lesson page asks for its
+ * course, which every other lesson of that course also asks for; without
+ * this the build sent hundreds of identical requests to the CMS, one after
+ * another, and every page in the build saw the content as it was when it
+ * asked, so a course published mid-build appeared on some pages only.
+ */
+type FrozenResponse = {
+  status: number
+  headers: Array<[string, string]>
+  body: string
+}
+const memo = new Map<string, Promise<FrozenResponse>>()
+
+/** Tests only: forget what this process has read. */
+export function resetPublicFetchMemo(): void {
+  memo.clear()
+}
+
+function freezeDir(): string {
+  return String(globalThis.process?.env?.CONTENT_FREEZE_DIR ?? '')
+}
+
+function memoEnabled(): boolean {
+  return import.meta.env.PROD === true || freezeDir() !== ''
+}
+
+/** '/api/courses/fa?page=2' -> '<sha1 of the whole path>.json'. The query is kept. */
+export async function frozenFileName(path: string): Promise<string> {
+  // Imported lazily, like node:fs below, so this module stays safe to bundle.
+  const { createHash } = await import('node:crypto')
+  return createHash('sha1').update(path).digest('hex') + '.json'
+}
+
+/**
+ * With CONTENT_FREEZE_DIR set (the production image), every 200 answer the
+ * build used is written there, so scripts/verify-production-learning.mjs
+ * checks the build against the same course and lesson lists it was built
+ * from instead of against whatever the CMS says a few minutes later.
+ */
+async function writeFrozen(path: string, frozen: FrozenResponse) {
+  const dir = freezeDir()
+  if (!dir || frozen.status !== 200) return
+  const { mkdir, writeFile } = await import('node:fs/promises')
+  const { join } = await import('node:path')
+  await mkdir(dir, { recursive: true })
+  await writeFile(
+    join(dir, await frozenFileName(path)),
+    JSON.stringify({ path, status: frozen.status, body: frozen.body }),
+    'utf8',
+  )
+}
+
+function thaw(frozen: FrozenResponse): Response {
+  return new Response(frozen.body === '' ? null : frozen.body, {
+    status: frozen.status,
+    headers: frozen.headers,
+  })
+}
+
 /** Drop-in for `fetch(buildPublicApiUrl(path), init)` with snapshot fallback. */
 export async function publicFetch(
   path: string,
   init: RequestInit = {},
 ): Promise<Response> {
+  const method = (init.method ?? 'GET').toUpperCase()
+  if (!memoEnabled() || method !== 'GET' || init.body) {
+    return fetchOnce(path, init)
+  }
+  let entry = memo.get(path)
+  if (!entry) {
+    entry = fetchOnce(path, init).then(async (response) => {
+      const frozen: FrozenResponse = {
+        status: response.status,
+        headers: [...response.headers.entries()],
+        body: await response.text(),
+      }
+      if (frozen.status >= 500) {
+        memo.delete(path)
+      } else if (response.headers.get('X-Content-Source') !== 'snapshot') {
+        await writeFrozen(path, frozen)
+      }
+      return frozen
+    })
+    memo.set(path, entry)
+    entry.catch(() => memo.delete(path))
+  }
+  return thaw(await entry)
+}
+
+async function fetchOnce(path: string, init: RequestInit): Promise<Response> {
   if (snapshotMode()) {
     return (
       (await readSnapshot(path)) ??

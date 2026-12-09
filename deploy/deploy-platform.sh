@@ -17,6 +17,14 @@
 # admin or imported as LMD bundles (manage.py lmd_bundle_import, drafts only).
 set -euo pipefail
 
+# Same lock as deploy-production.yml: a cms restart in the middle of a public
+# site build makes the build's CMS reads fail and throws that build away.
+# Wait for a running site build (up to an hour) instead.
+exec 9>/home/deploy/.deploy-prod.lock
+echo "Waiting for the production deploy lock..."
+flock -w 3600 9
+echo "Lock acquired."
+
 BACKEND_REF="${BACKEND_REF:-main}"
 ADMIN_REF="${ADMIN_REF:-main}"
 COMPONENTS="${COMPONENTS:-cms admin}"
