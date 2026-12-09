@@ -153,9 +153,22 @@ jobs:
             -t "taha-web-prod:${release_id}" src
 
           # 3. Sync the fresh static build into the persistent volume the
-          #    running web container already serves from.
+          #    running web container already serves from. New files are
+          #    copied first, then files the new build no longer has (an
+          #    unpublished lesson, an old search-index chunk) are removed,
+          #    so the live site never passes through an empty state.
           docker run --rm -v taha-cms-prod_prod_public_html:/target \
-            "taha-web-prod:${release_id}" sh -c 'cp -a /usr/share/nginx/html/. /target/'
+            "taha-web-prod:${release_id}" sh -eu -c '
+              src=/usr/share/nginx/html
+              cp -a "$src/." /target/
+              cd /target
+              find . -type f | while IFS= read -r f; do
+                [ -e "$src/$f" ] || { rm -f "$f"; echo "$f"; }
+              done | wc -l | sed "s/^/Stale files removed: /"
+              find . -mindepth 1 -depth -type d | while IFS= read -r d; do
+                [ -e "$src/$d" ] || rmdir "$d" 2>/dev/null || true
+              done
+            '
 
           # 3b. Install this release's nginx config. docker-compose.prod.yml
           #     mounts the prod_edge_deny volume over /etc/nginx/conf.d, so the

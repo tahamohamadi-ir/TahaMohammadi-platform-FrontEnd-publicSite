@@ -45,7 +45,14 @@ export default defineConfig({
   // every lesson page over the 45 KB response budget, so it is served as one
   // content-hashed file cached for a year (deploy/nginx-public.conf) and
   // crosses the network once instead of on every lesson.
-  build: { inlineStylesheets: 'auto' },
+  //
+  // Pages are rendered several at a time: a production build spends most of
+  // its time waiting on the CMS, not on the CPU. ASTRO_BUILD_CONCURRENCY=1
+  // restores one-at-a-time rendering.
+  build: {
+    inlineStylesheets: 'auto',
+    concurrency: Math.max(1, Number(process.env.ASTRO_BUILD_CONCURRENCY) || 4),
+  },
   integrations: [
     pagefindIntegration(),
     sitemap({

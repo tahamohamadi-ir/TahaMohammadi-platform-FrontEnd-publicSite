@@ -1,6 +1,32 @@
-/** Abort a production image if any published learning route built as a 404. */
+/**
+ * Abort a production image if any published learning route built as a 404.
+ *
+ * With CONTENT_FREEZE_DIR set, the course and lesson lists are read from the
+ * answers the build itself used (see frozenFileName in
+ * src/lib/api/public-fetch.ts), so a course published while the build was
+ * running no longer fails it: the next build picks that course up. A list
+ * the build never read is still fetched live.
+ */
+import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+
+const freezeDir = process.env.CONTENT_FREEZE_DIR
+let frozenReads = 0
+
+async function frozen(path) {
+  if (!freezeDir) return null
+  const file = createHash('sha1').update(path).digest('hex') + '.json'
+  const text = await readFile(join(freezeDir, file), 'utf8').catch((err) => {
+    if (err.code !== 'ENOENT') throw err
+    return null
+  })
+  if (text === null) return null
+  const record = JSON.parse(text)
+  if (record.path !== path || record.status !== 200) return null
+  frozenReads++
+  return JSON.parse(record.body)
+}
 
 const base = process.env.PUBLIC_API_BASE_URL
 if (!base)
@@ -9,6 +35,8 @@ if (!base)
   )
 
 async function get(path) {
+  const saved = await frozen(path)
+  if (saved) return saved
   for (let attempt = 0; ; attempt++) {
     try {
       const result = await fetch(new URL(path, base), {
@@ -89,5 +117,8 @@ if (missing.length) {
   )
 }
 console.log(
-  `Verified ${checked} published course and lesson pages before packaging.`,
+  `Verified ${checked} published course and lesson pages before packaging` +
+    (freezeDir
+      ? ` (${frozenReads} lists read from the build's own answers).`
+      : '.'),
 )
