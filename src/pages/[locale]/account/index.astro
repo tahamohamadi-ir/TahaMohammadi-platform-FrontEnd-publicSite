@@ -1,5 +1,5 @@
 ---
-/** Member account page: profile, security, course progress, data (ADR-0012). */
+/** Member Hub: profile, learning progress, access, credits, rewards & security (ADR-0012 & ADR-0013). */
 import AccountShell from '../../../components/account/AccountShell.astro'
 import { accountCopy } from '../../../account/copy'
 import { localeStaticPaths, type Locale } from '../../../lib/locale-paths'
@@ -11,6 +11,7 @@ export function getStaticPaths() {
 
 const locale = Astro.params.locale as Locale
 const t = accountCopy(locale)
+const eduHref = localePath(locale, 'education')
 ---
 
 <AccountShell
@@ -18,9 +19,10 @@ const t = accountCopy(locale)
   page="settings"
   pathSegment="account"
   title={t.settingsTitle}
+  wide={true}
   next={localePath(locale, 'account/login')}
 >
-  <div data-account-gate hidden>
+  <div data-account-gate class="ac__card" hidden>
     <p class="ac__note is-no">{t.needSignIn}</p>
     <p class="ac__links">
       <a href={localePath(locale, 'account/login')}>{t.signIn}</a>
@@ -30,159 +32,514 @@ const t = accountCopy(locale)
   </div>
 
   <div data-account-panel hidden>
-    <p class="ac__who">
-      {t.settingsSignedInAs}
-      <code dir="ltr" data-account-email></code>
-    </p>
-
-    <section class="ac__section">
-      <h2>{t.settingsProfile}</h2>
-      <form data-account-profile novalidate>
-        <label class="ac__field">
-          <span>{t.displayName}</span>
-          <input type="text" name="displayName" maxlength="80" />
-        </label>
-        <label class="ac__field">
-          <span>{t.settingsHandle}</span>
-          <input type="text" name="handle" dir="ltr" maxlength="40" />
-          <span class="ac__hint">{t.settingsHandleHelp}</span>
-        </label>
-        <label class="ac__field">
-          <span>{t.settingsLocale}</span>
-          <select name="locale">
-            <option value="fa">فارسی</option>
-            <option value="en">English</option>
-          </select>
-        </label>
-        <label class="ac__field">
-          <span>{t.settingsBio}</span>
-          <textarea name="bio" maxlength="600"></textarea>
-        </label>
-        <label class="ac__check">
-          <input type="checkbox" name="publicProfile" />
-          <span>{t.settingsPublicProfile}</span>
-        </label>
-        <div class="ac__actions">
-          <button type="submit" class="ac__btn">{t.settingsSave}</button>
+    <!-- Hero summary -->
+    <section class="ac-hero">
+      <div class="ac-hero__identity">
+        <div class="ac-avatar" data-hub-avatar></div>
+        <div>
+          <h2 class="ac-hero__name" data-hub-name></h2>
+          <div class="ac-hero__meta">
+            <code dir="ltr" data-account-email></code>
+            <span class="ac-badge" data-hub-role hidden></span>
+            <a
+              href="#profile"
+              class="ac-badge ac-badge--muted"
+              data-hub-handle-link
+              hidden></a>
+          </div>
         </div>
-      </form>
-      <p class="ac__note" data-account-profile-note hidden></p>
-    </section>
-
-    <section class="ac__section">
-      <h2>{t.settingsLearning}</h2>
-      <div data-account-courses></div>
-    </section>
-
-    <section class="ac__section">
-      <h2>{t.settingsClaim}</h2>
-      <p class="ac__intro">{t.settingsClaimIntro}</p>
-      <form data-account-claim novalidate>
-        <label class="ac__field">
-          <span dir="ltr">XXXX-XXXX-XXXX</span>
-          <input
-            type="text"
-            name="code"
-            dir="ltr"
-            autocomplete="off"
-            autocapitalize="characters"
-            spellcheck="false"
-            maxlength="20"
-          />
-        </label>
-        <div class="ac__actions">
-          <button type="submit" class="ac__btn ac__btn--quiet"
-            >{t.submit}</button
-          >
-        </div>
-      </form>
-      <p class="ac__note" data-account-claim-note hidden></p>
-    </section>
-
-    <section class="ac__section">
-      <h2>{t.settingsSecurity}</h2>
-      <form data-account-password novalidate>
-        <h3 class="ac__hint">{t.settingsChangePassword}</h3>
-        <label class="ac__field">
-          <span>{t.currentPassword}</span>
-          <input
-            type="password"
-            name="currentPassword"
-            autocomplete="current-password"
-            dir="ltr"
-            required
-          />
-        </label>
-        <label class="ac__field">
-          <span>{t.newPassword}</span>
-          <input
-            type="password"
-            name="newPassword"
-            autocomplete="new-password"
-            dir="ltr"
-            minlength="12"
-            required
-          />
-        </label>
-        <div class="ac__actions">
-          <button type="submit" class="ac__btn"
-            >{t.settingsChangePassword}</button
-          >
-        </div>
-      </form>
-      <p class="ac__note" data-account-password-note hidden></p>
-
-      <form data-account-email-form novalidate>
-        <h3 class="ac__hint">{t.settingsChangeEmail}</h3>
-        <label class="ac__field">
-          <span>{t.currentPassword}</span>
-          <input type="password" name="emailPassword" dir="ltr" required />
-        </label>
-        <label class="ac__field">
-          <span>{t.email}</span>
-          <input type="email" name="newEmail" dir="ltr" required />
-        </label>
-        <div class="ac__actions">
-          <button type="submit" class="ac__btn">{t.settingsChangeEmail}</button>
-        </div>
-      </form>
-      <p class="ac__note" data-account-email-note hidden></p>
-    </section>
-
-    <section class="ac__section">
-      <h2>{t.settingsData}</h2>
-      <div class="ac__actions">
-        <button
-          type="button"
-          class="ac__btn ac__btn--quiet"
-          data-account-export
-        >
-          {t.settingsExport}
-        </button>
-        <button
-          type="button"
-          class="ac__btn ac__btn--quiet"
-          data-account-signout
-        >
-          {t.signOut}
-        </button>
       </div>
-      <p class="ac__note" data-account-data-note hidden></p>
-
-      <form data-account-close novalidate>
-        <h3 class="ac__hint">{t.settingsClose}</h3>
-        <p class="ac__intro">{t.settingsCloseIntro}</p>
-        <label class="ac__field">
-          <span>{t.settingsCloseConfirm}</span>
-          <input type="password" name="closePassword" dir="ltr" required />
-        </label>
-        <div class="ac__actions">
-          <button type="submit" class="ac__btn ac__btn--danger">
-            {t.settingsClose}
-          </button>
-        </div>
-      </form>
-      <p class="ac__note" data-account-close-note hidden></p>
+      <div class="ac__actions" style="margin-block-start:0">
+        <a
+          href={eduHref}
+          class="ac__btn"
+          data-hub-continue
+          data-fallback-label={t.startFirstCourse}
+          data-fallback-href={eduHref}
+        >
+          {t.continueLearning}
+        </a>
+      </div>
     </section>
+
+    <!-- 4 KPI cards -->
+    <div class="ac-kpis">
+      <div class="ac-kpi">
+        <span class="ac-kpi__label">{t.kpiLessons}</span>
+        <span class="ac-kpi__value ac-kpi__value--accent" data-kpi-lessons
+          >0</span
+        >
+      </div>
+      <div class="ac-kpi">
+        <span class="ac-kpi__label">{t.kpiStreakXp}</span>
+        <span class="ac-kpi__value" data-kpi-streak>0</span>
+      </div>
+      <div class="ac-kpi">
+        <span class="ac-kpi__label">{t.kpiPoints}</span>
+        <span class="ac-kpi__value ac-kpi__value--flag" data-kpi-points>0</span>
+      </div>
+      <div class="ac-kpi">
+        <span class="ac-kpi__label">{t.kpiCredits}</span>
+        <span class="ac-kpi__value ac-kpi__value--accent" data-kpi-credits
+          >0</span
+        >
+      </div>
+    </div>
+
+    <!-- 6-Tab Navigation -->
+    <div class="ac-tabs" role="tablist" aria-label={t.settingsTitle}>
+      <button
+        type="button"
+        class="ac-tab"
+        role="tab"
+        id="tab-btn-progress"
+        aria-selected="true"
+        aria-controls="tab-progress"
+        data-tab="progress">{t.settingsLearning}</button
+      >
+      <button
+        type="button"
+        class="ac-tab"
+        role="tab"
+        id="tab-btn-profile"
+        aria-selected="false"
+        aria-controls="tab-profile"
+        data-tab="profile">{t.settingsProfile}</button
+      >
+      <button
+        type="button"
+        class="ac-tab"
+        role="tab"
+        id="tab-btn-access"
+        aria-selected="false"
+        aria-controls="tab-access"
+        data-tab="access">{t.navAccess}</button
+      >
+      <button
+        type="button"
+        class="ac-tab"
+        role="tab"
+        id="tab-btn-credits"
+        aria-selected="false"
+        aria-controls="tab-credits"
+        data-tab="credits">{t.navCredits}</button
+      >
+      <button
+        type="button"
+        class="ac-tab"
+        role="tab"
+        id="tab-btn-rewards"
+        aria-selected="false"
+        aria-controls="tab-rewards"
+        data-tab="rewards">{t.navRewards}</button
+      >
+      <button
+        type="button"
+        class="ac-tab"
+        role="tab"
+        id="tab-btn-security"
+        aria-selected="false"
+        aria-controls="tab-security"
+        data-tab="security">{t.settingsSecurity}</button
+      >
+    </div>
+
+    <!-- Tab 1: Progress & Courses -->
+    <div
+      class="ac-tabpanel"
+      id="tab-progress"
+      role="tabpanel"
+      aria-labelledby="tab-btn-progress"
+      data-tabpanel="progress"
+    >
+      <section class="ac__section">
+        <h2>{t.settingsLearning}</h2>
+        <div data-account-courses></div>
+      </section>
+
+      <section class="ac__section ac__card" style="margin-block-start:1.5rem">
+        <h2>{t.settingsClaim}</h2>
+        <p class="ac__intro" style="margin-block-end:1rem">
+          {t.settingsClaimIntro}
+        </p>
+        <form data-account-claim novalidate>
+          <label class="ac__field">
+            <span dir="ltr">XXXX-XXXX-XXXX</span>
+            <input
+              type="text"
+              name="code"
+              dir="ltr"
+              autocomplete="off"
+              autocapitalize="characters"
+              spellcheck="false"
+              maxlength="20"
+            />
+          </label>
+          <div class="ac__actions">
+            <button type="submit" class="ac__btn ac__btn--quiet"
+              >{t.submit}</button
+            >
+          </div>
+        </form>
+        <p class="ac__note" data-account-claim-note hidden></p>
+      </section>
+    </div>
+
+    <!-- Tab 2: Profile & Avatar -->
+    <div
+      class="ac-tabpanel"
+      id="tab-profile"
+      role="tabpanel"
+      aria-labelledby="tab-btn-profile"
+      data-tabpanel="profile"
+      hidden
+    >
+      <section class="ac__card">
+        <div class="ac-avatar-row">
+          <div class="ac-avatar ac-avatar--lg" data-profile-avatar></div>
+          <div>
+            <strong style="display:block;margin-block-end:0.35rem"
+              >{t.avatarLabel}</strong
+            >
+            <span class="ac__hint" style="margin-block-end:0.65rem"
+              >{t.avatarHint}</span
+            >
+            <div class="ac__actions" style="margin-block-start:0">
+              <label class="ac__btn ac__btn--quiet" style="cursor:pointer">
+                <span>{t.avatarUpload}</span>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  data-avatar-input
+                  hidden
+                />
+              </label>
+              <button
+                type="button"
+                class="ac__btn ac__btn--danger"
+                data-avatar-delete
+                hidden
+              >
+                {t.avatarRemove}
+              </button>
+            </div>
+            <p class="ac__note" data-account-avatar-note hidden></p>
+          </div>
+        </div>
+
+        <form data-account-profile novalidate>
+          <div class="ac__grid-2">
+            <label class="ac__field">
+              <span>{t.displayName}</span>
+              <input type="text" name="displayName" maxlength="80" />
+            </label>
+            <label class="ac__field">
+              <span>{t.settingsHandle}</span>
+              <input type="text" name="handle" dir="ltr" maxlength="40" />
+              <span class="ac__hint">{t.settingsHandleHelp}</span>
+            </label>
+            <label class="ac__field">
+              <span>{t.settingsLocale}</span>
+              <select name="locale">
+                <option value="fa">فارسی</option>
+                <option value="en">English</option>
+              </select>
+            </label>
+            <label class="ac__field">
+              <span>{t.settingsTimezone}</span>
+              <input type="text" name="timezone" dir="ltr" maxlength="64" />
+            </label>
+          </div>
+          <label class="ac__field">
+            <span>{t.settingsBio}</span>
+            <textarea name="bio" maxlength="600"></textarea>
+            <span class="ac__hint" data-bio-count dir="ltr">0 / 600</span>
+          </label>
+          <label class="ac__check">
+            <input type="checkbox" name="publicProfile" />
+            <span>{t.settingsPublicProfile}</span>
+          </label>
+          <div class="ac__who" data-public-link-wrap hidden>
+            <span>{t.settingsPublicLink}</span>
+            <a href="#" dir="ltr" data-public-link-anchor></a>
+            <button
+              type="button"
+              class="ac__btn ac__btn--quiet"
+              data-copy-public-link>{t.copyCode}</button
+            >
+          </div>
+          <div class="ac__actions">
+            <button type="submit" class="ac__btn">{t.settingsSave}</button>
+          </div>
+        </form>
+        <p class="ac__note" data-account-profile-note hidden></p>
+      </section>
+    </div>
+
+    <!-- Tab 3: Access, Plans & Promo Redeem -->
+    <div
+      class="ac-tabpanel"
+      id="tab-access"
+      role="tabpanel"
+      aria-labelledby="tab-btn-access"
+      data-tabpanel="access"
+      hidden
+    >
+      <section class="ac__card" style="margin-block-end:1.5rem">
+        <h2>{t.redeemTitle}</h2>
+        <form data-promo-redeem-form novalidate>
+          <label class="ac__field">
+            <input
+              type="text"
+              name="promoCode"
+              dir="ltr"
+              placeholder={t.redeemPlaceholder}
+              autocomplete="off"
+              autocapitalize="characters"
+              maxlength="40"
+              required
+            />
+          </label>
+          <div class="ac__actions">
+            <button type="submit" class="ac__btn">{t.redeemBtn}</button>
+          </div>
+        </form>
+        <p class="ac__note" data-promo-redeem-note hidden></p>
+      </section>
+
+      <section class="ac__section" data-groups-section hidden>
+        <h2>{t.activeGroupsTitle}</h2>
+        <div class="ac-pub-badges" data-account-groups></div>
+      </section>
+
+      <section class="ac__section">
+        <h2>{t.activeEntitlementsTitle}</h2>
+        <div data-account-entitlements></div>
+      </section>
+    </div>
+
+    <!-- Tab 4: Credit Wallet & Ledger -->
+    <div
+      class="ac-tabpanel"
+      id="tab-credits"
+      role="tabpanel"
+      aria-labelledby="tab-btn-credits"
+      data-tabpanel="credits"
+      hidden
+    >
+      <section class="ac__card" style="margin-block-end:1.5rem">
+        <div
+          style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem;align-items:baseline"
+        >
+          <div>
+            <span class="ac-kpi__label">{t.availableBalance}</span>
+            <strong
+              class="ac-kpi__value ac-kpi__value--accent"
+              style="font-size:2rem"
+              data-wallet-available>0</strong
+            >
+          </div>
+          <div>
+            <span class="ac-kpi__label">{t.reservedBalance}</span>
+            <strong class="ac-kpi__value" data-wallet-reserved>0</strong>
+          </div>
+        </div>
+        <div class="ac__hint" data-wallet-valuation hidden></div>
+        <div class="ac-buckets">
+          <div class="ac-bucket">
+            <span class="ac-kpi__label">{t.promoBucket}</span>
+            <strong class="ac-kpi__value" data-wallet-promo>0</strong>
+          </div>
+          <div class="ac-bucket">
+            <span class="ac-kpi__label">{t.monthlyBucket}</span>
+            <strong class="ac-kpi__value" data-wallet-monthly>0</strong>
+          </div>
+          <div class="ac-bucket">
+            <span class="ac-kpi__label">{t.purchasedBucket}</span>
+            <strong class="ac-kpi__value" data-wallet-purchased>0</strong>
+          </div>
+        </div>
+        <p class="ac__hint">{t.bucketDrainNote}</p>
+      </section>
+
+      <section class="ac__section">
+        <h2>{t.ledgerTitle}</h2>
+        <div data-wallet-ledger></div>
+      </section>
+    </div>
+
+    <!-- Tab 5: Points, Rewards Store, Personal Discounts & Referrals -->
+    <div
+      class="ac-tabpanel"
+      id="tab-rewards"
+      role="tabpanel"
+      aria-labelledby="tab-btn-rewards"
+      data-tabpanel="rewards"
+      hidden
+    >
+      <div
+        class="ac__card"
+        style="margin-block-end:1.5rem"
+        data-rewards-progress-card
+      >
+        <p style="margin:0 0 0.5rem;font-weight:600" data-nearest-reward-label>
+        </p>
+        <span class="ac-bar"
+          ><span data-nearest-reward-bar style="inline-size:0%"></span></span
+        >
+      </div>
+
+      <section class="ac__section">
+        <h2>{t.rewardsStoreTitle}</h2>
+        <p class="ac__note" data-reward-redeem-note hidden></p>
+        <div class="ac-reward-grid" data-rewards-catalog></div>
+      </section>
+
+      <section class="ac__section">
+        <h2>{t.myDiscountsTitle}</h2>
+        <div data-my-discounts></div>
+      </section>
+
+      <section class="ac__section ac__card" style="margin-block-start:1.5rem">
+        <h2>{t.inviteFriendsTitle}</h2>
+        <p
+          class="ac__intro"
+          style="margin-block-end:0.85rem"
+          data-referral-offer
+        >
+        </p>
+        <div
+          class="ac__actions"
+          style="margin-block-start:0;margin-block-end:1rem"
+        >
+          <span class="ac-code-pill" dir="ltr" data-referral-code></span>
+          <button
+            type="button"
+            class="ac__btn ac__btn--quiet"
+            data-copy-referral>{t.copyInviteLink}</button
+          >
+        </div>
+        <div class="ac-kpis" style="margin-block-end:1rem">
+          <div class="ac-kpi">
+            <span class="ac-kpi__label">{t.referralSignedUp}</span>
+            <span class="ac-kpi__value" data-ref-signed>0</span>
+          </div>
+          <div class="ac-kpi">
+            <span class="ac-kpi__label">{t.referralRewarded}</span>
+            <span class="ac-kpi__value ac-kpi__value--accent" data-ref-rewarded
+              >0</span
+            >
+          </div>
+          <div class="ac-kpi">
+            <span class="ac-kpi__label">{t.referralCreditsEarned}</span>
+            <span class="ac-kpi__value ac-kpi__value--flag" data-ref-credits
+              >0</span
+            >
+          </div>
+        </div>
+        <div data-referral-list></div>
+      </section>
+    </div>
+
+    <!-- Tab 6: Security & Data -->
+    <div
+      class="ac-tabpanel"
+      id="tab-security"
+      role="tabpanel"
+      aria-labelledby="tab-btn-security"
+      data-tabpanel="security"
+      hidden
+    >
+      <div class="ac__grid-2" style="margin-block-end:1.5rem">
+        <section class="ac__card">
+          <h2 style="margin-block-start:0">{t.settingsChangePassword}</h2>
+          <form data-account-password novalidate>
+            <label class="ac__field">
+              <span>{t.currentPassword}</span>
+              <input
+                type="password"
+                name="currentPassword"
+                autocomplete="current-password"
+                dir="ltr"
+                required
+              />
+            </label>
+            <label class="ac__field">
+              <span>{t.newPassword}</span>
+              <input
+                type="password"
+                name="newPassword"
+                autocomplete="new-password"
+                dir="ltr"
+                minlength="12"
+                required
+              />
+            </label>
+            <div class="ac__actions">
+              <button type="submit" class="ac__btn"
+                >{t.settingsChangePassword}</button
+              >
+            </div>
+          </form>
+          <p class="ac__note" data-account-password-note hidden></p>
+        </section>
+
+        <section class="ac__card">
+          <h2 style="margin-block-start:0">{t.settingsChangeEmail}</h2>
+          <form data-account-email-form novalidate>
+            <label class="ac__field">
+              <span>{t.currentPassword}</span>
+              <input type="password" name="emailPassword" dir="ltr" required />
+            </label>
+            <label class="ac__field">
+              <span>{t.email}</span>
+              <input type="email" name="newEmail" dir="ltr" required />
+            </label>
+            <div class="ac__actions">
+              <button type="submit" class="ac__btn"
+                >{t.settingsChangeEmail}</button
+              >
+            </div>
+          </form>
+          <p class="ac__note" data-account-email-note hidden></p>
+        </section>
+      </div>
+
+      <section class="ac__card" style="margin-block-end:1.5rem">
+        <h2 style="margin-block-start:0">{t.settingsData}</h2>
+        <div class="ac__actions" style="margin-block-start:0">
+          <button
+            type="button"
+            class="ac__btn ac__btn--quiet"
+            data-account-export>{t.settingsExport}</button
+          >
+          <button
+            type="button"
+            class="ac__btn ac__btn--quiet"
+            data-account-signout>{t.signOut}</button
+          >
+        </div>
+        <p class="ac__note" data-account-data-note hidden></p>
+      </section>
+
+      <section class="ac-danger-zone">
+        <h2 style="margin-block-start:0">{t.settingsClose}</h2>
+        <p class="ac__intro" style="margin-block-end:1rem">
+          {t.settingsCloseIntro}
+        </p>
+        <form data-account-close novalidate>
+          <label class="ac__field">
+            <span>{t.settingsCloseConfirm}</span>
+            <input type="password" name="closePassword" dir="ltr" required />
+          </label>
+          <div class="ac__actions">
+            <button type="submit" class="ac__btn ac__btn--danger"
+              >{t.settingsClose}</button
+            >
+          </div>
+        </form>
+        <p class="ac__note" data-account-close-note hidden></p>
+      </section>
+    </div>
   </div>
 </AccountShell>

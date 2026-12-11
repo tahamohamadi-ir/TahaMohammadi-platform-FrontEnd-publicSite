@@ -15,15 +15,31 @@ import '../../styles/account.css'
 interface Props {
   locale: AccountLocale
   /** The `data-account` name `mountAccount` dispatches on. */
-  page: 'sign-in' | 'register' | 'verify' | 'reset' | 'email' | 'settings'
+  page:
+    | 'sign-in'
+    | 'register'
+    | 'verify'
+    | 'reset'
+    | 'email'
+    | 'settings'
+    | 'public-profile'
   pathSegment: string
   title: string
   intro?: string
   /** Where a finished sign-in or sign-out should land. */
   next?: string
+  wide?: boolean
 }
 
-const { locale, page, pathSegment, title, intro, next } = Astro.props
+const {
+  locale,
+  page,
+  pathSegment,
+  title,
+  intro,
+  next,
+  wide = false,
+} = Astro.props
 const t = accountCopy(locale)
 const home = localePath(locale, 'education')
 ---
@@ -37,7 +53,7 @@ const home = localePath(locale, 'education')
   searchIndexable={false}
 >
   <div
-    class="ac"
+    class:list={['ac', wide && 'ac--hub']}
     data-account={page}
     data-locale={locale}
     data-next={next ?? localePath(locale, 'account')}

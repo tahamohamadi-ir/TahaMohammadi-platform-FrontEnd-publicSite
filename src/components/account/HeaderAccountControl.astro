@@ -1,0 +1,96 @@
+---
+/**
+ * Header account pill + progressive dropdown menu (ADR-0013).
+ * Renders a static Sign-in link with zero JS; enhances into avatar + popover
+ * menu when a member session is active.
+ */
+import { accountCopy } from '../../account/copy'
+import { localePath, type Locale } from '../../lib/navigation'
+
+interface Props {
+  locale: Locale
+}
+
+const { locale } = Astro.props
+const t = accountCopy(locale)
+const loginHref = localePath(locale, 'account/login')
+const accountHref = localePath(locale, 'account')
+---
+
+<div
+  class="site-header__account"
+  data-header-account
+  data-locale={locale}
+  data-account-href={accountHref}
+  data-login-href={loginHref}
+>
+  <a
+    href={loginHref}
+    class="site-header__account-link"
+    data-header-account-guest
+  >
+    {t.signInOrRegister}
+  </a>
+
+  <button
+    type="button"
+    class="site-header__account-trigger"
+    data-header-account-trigger
+    aria-expanded="false"
+    aria-haspopup="menu"
+    hidden
+  >
+    <span class="site-header__account-avatar" data-header-account-avatar></span>
+    <span class="site-header__account-name-inline" data-header-account-label
+    ></span>
+  </button>
+
+  <div
+    class="site-header__account-menu"
+    data-header-account-menu
+    role="menu"
+    hidden
+  >
+    <div class="site-header__account-head">
+      <span class="site-header__account-name" data-header-menu-name></span>
+      <span class="site-header__account-email" dir="ltr" data-header-menu-email
+      ></span>
+      <div class="site-header__account-chips">
+        <span class="site-header__account-chip" data-header-menu-credits></span>
+        <span class="site-header__account-chip" data-header-menu-points></span>
+      </div>
+    </div>
+    <ul class="site-header__account-list">
+      <li>
+        <a role="menuitem" href={`${accountHref}#progress`}
+          >{t.navProfileProgress}</a
+        >
+      </li>
+      <li>
+        <a role="menuitem" href={`${accountHref}#access`}>{t.navAccess}</a>
+      </li>
+      <li>
+        <a role="menuitem" href={`${accountHref}#credits`}>{t.navCredits}</a>
+      </li>
+      <li>
+        <a role="menuitem" href={`${accountHref}#rewards`}>{t.navRewards}</a>
+      </li>
+      <li>
+        <a role="menuitem" href={`${accountHref}#profile`}>{t.navSettings}</a>
+      </li>
+    </ul>
+    <button
+      type="button"
+      role="menuitem"
+      class="site-header__account-signout"
+      data-header-account-signout
+    >
+      {t.signOut}
+    </button>
+  </div>
+</div>
+
+<script>
+  import { enhanceHeaderAccount } from '../../account/header-auth'
+  enhanceHeaderAccount()
+</script>
