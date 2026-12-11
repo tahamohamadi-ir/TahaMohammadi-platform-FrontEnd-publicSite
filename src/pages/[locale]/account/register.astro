@@ -51,6 +51,19 @@ const t = accountCopy(locale)
       />
       <span class="ac__hint">{t.errWeak}</span>
     </label>
+    <label class="ac__field">
+      <span>{t.registerCodeLabel}</span>
+      <input
+        type="text"
+        name="promoOrRefCode"
+        dir="ltr"
+        autocomplete="off"
+        autocapitalize="characters"
+        spellcheck="false"
+        maxlength="40"
+      />
+      <span class="ac__hint" data-account-code-badge hidden></span>
+    </label>
     <label class="ac__check">
       <input type="checkbox" name="consent" required />
       <span>{t.registerConsent}</span>

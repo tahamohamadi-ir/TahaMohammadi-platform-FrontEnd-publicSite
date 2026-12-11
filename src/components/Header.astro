@@ -1,6 +1,7 @@
 ---
 import ThemeToggle from './ThemeToggle.astro'
 import LanguageToggle from './LanguageToggle.astro'
+import HeaderAccountControl from './account/HeaderAccountControl.astro'
 import PromotedPicture from './media/PromotedPicture.astro'
 import {
   localePath,
@@ -137,6 +138,7 @@ const searchLabel = Object.hasOwn(copy, 'nav.search')
         available={alternateAvailable}
       />
       <ThemeToggle locale={locale} />
+      <HeaderAccountControl locale={locale} />
       {
         navItems.length > 0 && menuToggleLabel && (
           <details class="site-header__drawer">
