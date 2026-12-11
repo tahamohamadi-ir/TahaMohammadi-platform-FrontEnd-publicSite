@@ -1,0 +1,93 @@
+---
+import SiteLayout from '../../../layouts/SiteLayout.astro'
+import EditorialIndexTemplate from '../../../components/templates/EditorialIndexTemplate.astro'
+import PageFamilyIndexHero from '../../../components/page-family/PageFamilyIndexHero.astro'
+import ContentState from '../../../components/state/ContentState.astro'
+import RoadmapCard from '../../../components/roadmaps/RoadmapCard.astro'
+import { localeStaticPaths, type Locale } from '../../../lib/locale-paths'
+import { brandedTitle, localePath } from '../../../lib/navigation'
+import { roadmapCopy } from '../../../lib/learning/roadmap-copy'
+import {
+  getRoadmap,
+  getRoadmaps,
+  type RoadmapDetail,
+} from '../../../lib/roadmaps-content'
+import '../../../styles/page-families.css'
+import '../../../styles/learning.css'
+import '../../../styles/roadmaps.css'
+
+export function getStaticPaths() {
+  return localeStaticPaths()
+}
+
+const locale = Astro.params.locale as Locale
+const other: Locale = locale === 'fa' ? 'en' : 'fa'
+const t = roadmapCopy(locale)
+const list = await getRoadmaps(locale)
+const details = (
+  await Promise.all(list.map((r) => getRoadmap(locale, r.slug)))
+).filter((d): d is RoadmapDetail => d !== null)
+const groups = [
+  { kind: 'subject', title: t.subjectGroup },
+  { kind: 'role', title: t.roleGroup },
+]
+  .map((g) => ({ ...g, items: details.filter((d) => d.kind === g.kind) }))
+  .filter((g) => g.items.length)
+const alternateAvailable = (await getRoadmaps(other)).length > 0
+---
+
+<SiteLayout
+  title={brandedTitle(locale, t.routeTitle)}
+  description={t.lead}
+  locale={locale}
+  pathSegment="roadmaps"
+  alternateAvailable={alternateAvailable}
+>
+  <EditorialIndexTemplate class="rm-index">
+    <div slot="lead">
+      <PageFamilyIndexHero
+        locale={locale}
+        family="teaching"
+        eyebrow={t.eyebrow}
+        title={t.routeTitle}
+        summary={t.lead}
+      />
+    </div>
+    <div slot="records" class="rm-index__groups">
+      {
+        groups.length ? (
+          groups.map((group) => (
+            <section
+              class="rm-index__group"
+              aria-labelledby={`rm-group-${group.kind}`}
+            >
+              <h2 id={`rm-group-${group.kind}`} class="rm-index__title">
+                {group.title}
+              </h2>
+              <div class="rm-cards">
+                {group.items.map((roadmap) => (
+                  <RoadmapCard locale={locale} roadmap={roadmap} />
+                ))}
+              </div>
+            </section>
+          ))
+        ) : (
+          <ContentState
+            variant="empty"
+            locale={locale}
+            headingLevel="h2"
+            title={t.emptyTitle}
+            message={t.emptyMessage}
+            actionLabel={locale === 'en' ? 'Go to courses' : 'رفتن به دوره‌ها'}
+            actionHref={localePath(locale, 'education')}
+          />
+        )
+      }
+    </div>
+  </EditorialIndexTemplate>
+</SiteLayout>
+
+<script>
+  import { initRoadmapCards } from '../../../learning/roadmap-page'
+  initRoadmapCards()
+</script>

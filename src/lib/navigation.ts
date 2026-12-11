@@ -57,7 +57,40 @@ export const primaryNav: NavItem[] = [
     pathSegment: 'education',
     label: { en: 'Education', fa: 'آموزش' },
   },
+  {
+    slug: 'roadmaps',
+    pathSegment: 'roadmaps',
+    label: { en: 'Roadmaps', fa: 'نقشهٔ راه' },
+  },
 ]
+
+/** The roadmaps item (ROADMAP-V1), also added to a CMS-managed menu that lacks it. */
+export const roadmapsNavItem = primaryNav.find((i) => i.slug === 'roadmaps')!
+
+/**
+ * A CMS-managed menu predates roadmaps: add the item right after Education
+ * (or at the end) unless the owner already lists it.
+ */
+export function withRoadmapsLink<
+  T extends { href: string; label: string; active: boolean },
+>(
+  items: T[],
+  locale: Locale,
+  currentPath: string,
+): (T | { href: string; label: string; active: boolean })[] {
+  if (!items.length) return items
+  const href = localePath(locale, roadmapsNavItem.pathSegment)
+  if (items.some((i) => i.href.replace(/\/?$/, '/') === href)) return items
+  const link = {
+    href,
+    label: roadmapsNavItem.label[locale],
+    active: isNavActive(currentPath, locale, roadmapsNavItem.pathSegment),
+  }
+  const at = items.findIndex((i) => /\/education\/?$/.test(i.href))
+  const out: (T | typeof link)[] = [...items]
+  out.splice(at >= 0 ? at + 1 : out.length, 0, link)
+  return out
+}
 
 export function localePath(locale: Locale, pathSegment = ''): string {
   if (!pathSegment) return `/${locale}/`

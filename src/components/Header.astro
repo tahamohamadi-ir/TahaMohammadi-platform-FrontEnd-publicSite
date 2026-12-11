@@ -8,6 +8,7 @@ import {
   isNavActive,
   primaryNav,
   shellCopy,
+  withRoadmapsLink,
   type Locale,
 } from '../lib/navigation'
 import { fetchLocalizedSiteSettings } from '../lib/site-settings-content'
@@ -31,14 +32,18 @@ const siteSettings = await fetchLocalizedSiteSettings(locale)
 
 const brandNameDisplay = siteSettings?.brandName ?? ''
 const roleLine = siteSettings?.tagline ?? ''
-const managedNavItems = (siteSettings?.navLinks ?? []).map((link) => ({
-  ...link,
-  active:
-    currentPath === link.href ||
-    (link.href !== '/' &&
-      link.href !== `/${locale}/` &&
-      currentPath.startsWith(link.href)),
-}))
+const managedNavItems = withRoadmapsLink(
+  (siteSettings?.navLinks ?? []).map((link) => ({
+    ...link,
+    active:
+      currentPath === link.href ||
+      (link.href !== '/' &&
+        link.href !== `/${locale}/` &&
+        currentPath.startsWith(link.href)),
+  })),
+  locale,
+  currentPath,
+)
 // The route registry is an approved structural fallback when the published
 // settings snapshot is missing or incomplete. Brand, biography and other
 // owner copy remain fail-closed; only structural routes and chrome labels

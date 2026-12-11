@@ -10,6 +10,7 @@ import StoryDocument from '../story/StoryDocument.astro'
 import LxIcons from '../learning/LxIcons.astro'
 import GameBar from '../learning/GameBar.astro'
 import ChapterXray from '../learning/ChapterXray.astro'
+import RoadmapBacklinks from '../roadmaps/RoadmapBacklinks.astro'
 import { hasStoryContent } from '../../lib/story-content'
 import {
   getLessonUnavailableCopy,
@@ -281,6 +282,10 @@ const chapterQuizzes =
               </ul>
             </nav>
           )}
+          <RoadmapBacklinks
+            locale={locale}
+            lessonKey={`${lesson.courseSlug}/${lesson.slug}`}
+          />
           {citationUrl && (
             <details class="lx-citation">
               <summary>{t.citeLesson}</summary>

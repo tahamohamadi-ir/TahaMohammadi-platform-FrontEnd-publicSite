@@ -1,0 +1,130 @@
+import type { RoadmapDetail } from '../roadmaps-content'
+
+const link = (
+  kind: string,
+  ref: string,
+  published: boolean,
+  lessonKeys: string[] = [],
+) => ({
+  kind,
+  ref,
+  title: ref,
+  href: published ? `/en/x/${ref}/` : null,
+  published,
+  lessonKeys,
+})
+
+/** A small published roadmap: three stages, every node kind and a choice group. */
+export const ROADMAP: RoadmapDetail = {
+  slug: 'maths-for-ai',
+  kind: 'subject',
+  domain: 'math',
+  position: 1,
+  version: 1,
+  title: 'Maths for AI',
+  summary: 'Summary',
+  audience: '',
+  alternateAvailable: true,
+  stageCount: 3,
+  nodeCount: 7,
+  onSiteCount: 5,
+  updatedAt: null,
+  reference: [],
+  stages: [
+    {
+      id: 'base',
+      title: 'Base',
+      nodes: [
+        {
+          id: 'calc',
+          importance: 'core',
+          label: 'Calculus',
+          summary: '',
+          requires: [],
+          contentState: 'on-site',
+          links: [
+            link('course', 'calculus', true, ['calculus/a', 'calculus/b']),
+          ],
+          resources: [],
+        },
+        {
+          id: 'proofs',
+          importance: 'optional',
+          label: 'Proofs',
+          summary: '',
+          requires: [],
+          contentState: 'external',
+          links: [],
+          resources: [],
+        },
+      ],
+    },
+    {
+      id: 'linear',
+      title: 'Linear algebra',
+      nodes: [
+        {
+          id: 'vectors',
+          importance: 'core',
+          label: 'Vectors',
+          summary: '',
+          requires: ['calc'],
+          contentState: 'on-site',
+          links: [link('lesson', 'algebra/vectors', true, ['algebra/vectors'])],
+          resources: [],
+        },
+        {
+          id: 'matrices',
+          importance: 'core',
+          label: 'Matrices and linear maps',
+          summary: '',
+          requires: [],
+          contentState: 'partial',
+          links: [
+            link('chapter', 'algebra/ch2', true, ['algebra/m1', 'algebra/m2']),
+            link('lesson', 'algebra/hidden', false),
+          ],
+          resources: [],
+        },
+      ],
+    },
+    {
+      id: 'tools',
+      title: 'Tools',
+      nodes: [
+        {
+          id: 'torch',
+          importance: 'choice',
+          choice: 'framework',
+          label: 'PyTorch',
+          summary: '',
+          requires: ['matrices'],
+          contentState: 'none',
+          links: [],
+          resources: [],
+        },
+        {
+          id: 'jax',
+          importance: 'choice',
+          choice: 'framework',
+          label: 'JAX',
+          summary: '',
+          requires: ['matrices'],
+          contentState: 'none',
+          links: [],
+          resources: [],
+        },
+        {
+          id: 'other',
+          importance: 'core',
+          label: 'Other',
+          summary: '',
+          requires: [],
+          contentState: 'on-site',
+          links: [link('roadmap', 'ml', true, ['calculus/a'])],
+          resources: [],
+        },
+      ],
+    },
+  ],
+}
