@@ -1,0 +1,71 @@
+---
+/** Opt-in public member profile (`/[locale]/member/?u=<handle>`). */
+import AccountShell from '../../../components/account/AccountShell.astro'
+import { accountCopy } from '../../../account/copy'
+import { localeStaticPaths, type Locale } from '../../../lib/locale-paths'
+import { localePath } from '../../../lib/navigation'
+
+export function getStaticPaths() {
+  return localeStaticPaths()
+}
+
+const locale = Astro.params.locale as Locale
+const t = accountCopy(locale)
+---
+
+<AccountShell
+  locale={locale}
+  page="public-profile"
+  pathSegment="member"
+  title={t.publicProfileTitle}
+  wide={true}
+  next={localePath(locale, 'education')}
+>
+  <div data-public-profile-loading class="ac__intro">{t.working}</div>
+
+  <div data-public-profile-empty class="ac__card" hidden>
+    <p class="ac__note is-no">{t.publicProfileUnavailable}</p>
+    <p class="ac__links">
+      <a href={localePath(locale, 'education')}>{t.backToEducation}</a>
+    </p>
+  </div>
+
+  <div data-public-profile-body hidden>
+    <section class="ac-hero">
+      <div class="ac-hero__identity">
+        <div class="ac-avatar ac-avatar--lg" data-pub-avatar></div>
+        <div>
+          <h2 class="ac-hero__name" data-pub-name></h2>
+          <div class="ac-hero__meta">
+            <code dir="ltr" data-pub-handle></code>
+            <span data-pub-joined></span>
+          </div>
+          <p class="ac__intro" style="margin-block:0.65rem 0" data-pub-bio></p>
+        </div>
+      </div>
+    </section>
+
+    <div class="ac-kpis">
+      <div class="ac-kpi">
+        <span class="ac-kpi__label">{t.settingsCompleted}</span>
+        <span class="ac-kpi__value ac-kpi__value--accent" data-pub-courses
+          >0</span
+        >
+      </div>
+      <div class="ac-kpi">
+        <span class="ac-kpi__label">{t.kpiLessons}</span>
+        <span class="ac-kpi__value" data-pub-lessons>0</span>
+      </div>
+    </div>
+
+    <section class="ac__section" data-pub-badges-wrap hidden>
+      <h2>{t.earnedBadges}</h2>
+      <ul class="ac-pub-badges" data-pub-badges></ul>
+    </section>
+
+    <section class="ac__section">
+      <h2>{t.settingsLearning}</h2>
+      <div class="ac-course-grid" data-pub-enrollments></div>
+    </section>
+  </div>
+</AccountShell>
