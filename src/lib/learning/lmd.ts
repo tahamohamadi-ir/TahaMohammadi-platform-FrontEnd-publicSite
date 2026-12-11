@@ -683,11 +683,34 @@ class Compiler {
     } else if (node.name === 'out') {
       return this.tangleOut(node)
     } else {
-      this.issue(
-        node,
-        'unknown-directive',
-        `unknown inline ':${node.name}[...]'`,
-      )
+      // remark-directive reads any ':word' as a directive, so prose such as
+      // "D:10", "F:R^n" or "41:2311–2330" arrives here. Show it as written
+      // instead of dropping the colon and the word after it; report only
+      // directive-shaped uses (with a [label] or {attributes}), which are
+      // probably a misspelt directive.
+      const attrs = Object.entries(node.attributes ?? {})
+      const label = node.children ?? []
+      const hasLabel = label.length > 0
+      if (hasLabel || attrs.length > 0) {
+        this.issue(
+          node,
+          'unknown-directive',
+          `unknown inline ':${node.name}[...]'`,
+        )
+      }
+      const text = (value: string): MdNode => ({ type: 'text', value })
+      node.children = [
+        text(`:${node.name}${hasLabel ? '[' : ''}`),
+        ...label,
+        ...(hasLabel ? [text(']')] : []),
+        ...(attrs.length > 0
+          ? [
+              text(
+                `{${attrs.map(([k, v]) => (v ? `${k}="${v}"` : k)).join(' ')}}`,
+              ),
+            ]
+          : []),
+      ]
       node.data = { hName: 'span' }
     }
     return node
