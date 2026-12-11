@@ -76,6 +76,38 @@ describe('compileLmd', () => {
     ])
   })
 
+  it('keeps colons in prose as text (D:10, F:R^n, 41:2311)', () => {
+    const r = compileLmd(
+      [
+        '## A',
+        '',
+        '| Step | Merge |',
+        '| --- | --- |',
+        '| 1 | D:10 and C:20 |',
+        '',
+        'For F:R^n→R^m, see IMA JNA 41:2311–2330.',
+        '',
+      ].join('\n'),
+      { locale: 'en' },
+    )
+    const html = r.steps[0].html
+    expect(html).toContain('D<span>:10</span> and C<span>:20</span>')
+    expect(html).toContain('F<span>:R</span>^n→R^m')
+    expect(html).toContain('41<span>:2311</span>–2330')
+    // Plain prose is not an authoring mistake; only a directive-shaped use is.
+    expect(r.issues).toEqual([])
+  })
+
+  it('shows an unknown inline directive as written and reports it', () => {
+    const r = compileLmd('## A\n\nsee :trem[entropy]{id=h} here\n', {
+      locale: 'en',
+    })
+    expect(r.steps[0].html).toContain(
+      'see <span>:trem[entropy]{id="h"}</span> here',
+    )
+    expect(r.issues.map((i) => i.code)).toEqual(['unknown-directive'])
+  })
+
   it('reports broken YAML and missing media', () => {
     const r = compileLmd('```quiz\nid: [\n```\n\n::figure{media=4}\n', {
       locale: 'en',
