@@ -1,0 +1,126 @@
+---
+import type { RoadmapDetail } from '../../lib/roadmaps-content'
+import { roadmapCopy } from '../../lib/learning/roadmap-copy'
+import { nodeLessonKeys } from '../../lib/learning/roadmap-view'
+import { localNumber } from '../../lib/learning/strings'
+import type { Locale } from '../../lib/navigation'
+
+interface Props {
+  locale: Locale
+  roadmap: RoadmapDetail
+}
+
+const { locale, roadmap } = Astro.props
+const t = roadmapCopy(locale)
+const labels = new Map(
+  roadmap.stages.flatMap((s) => s.nodes.map((n) => [n.id, n.label] as const)),
+)
+---
+
+<ol class="rm-stages" id="rm-stages" aria-label={t.listTitle}>
+  {
+    roadmap.stages.map((stage, si) => (
+      <li class="rm-stage" id={`s-${stage.id}`}>
+        <h2 class="rm-stage__title">
+          <span class="rm-stage__num lx-label">
+            {t.stage} {localNumber(locale, si + 1)}
+          </span>
+          {stage.title}
+        </h2>
+        <ul class="rm-nodes">
+          {stage.nodes.map((node) => (
+            <li
+              class="rm-item"
+              id={`n-${node.id}`}
+              data-node={node.id}
+              data-importance={node.importance}
+              data-choice={node.choice ?? undefined}
+              data-content={node.contentState}
+              data-requires={(node.requires ?? []).join(' ')}
+              data-keys={JSON.stringify(nodeLessonKeys(node))}
+            >
+              <div class="rm-item__head">
+                <h3 class="rm-item__title">{node.label}</h3>
+                <span class="rm-item__tags lx-label">
+                  <span class="rm-tag" data-tag={node.importance}>
+                    {t.importance[node.importance] ?? node.importance}
+                  </span>
+                  <span class="rm-tag rm-tag--state" data-state-label hidden />
+                </span>
+              </div>
+              {node.summary ? (
+                <p class="rm-item__summary">{node.summary}</p>
+              ) : null}
+              {node.requires?.length ? (
+                <p class="rm-item__req">
+                  <span class="lx-label">{t.requires}:</span>{' '}
+                  {node.requires.map((r, i) => (
+                    <>
+                      {i ? '، ' : ''}
+                      <a href={`#n-${r}`}>{labels.get(r) ?? r}</a>
+                    </>
+                  ))}
+                </p>
+              ) : null}
+              {node.links?.length ? (
+                <ul class="rm-links">
+                  {node.links.map((link) => (
+                    <li class:list={['rm-link', !link.href && 'rm-link--off']}>
+                      <span class="rm-link__kind lx-label">
+                        {t.kinds[link.kind] ?? link.kind}
+                      </span>
+                      {link.href ? (
+                        <a href={link.href}>{link.title}</a>
+                      ) : (
+                        <span>
+                          {link.title} <em class="lx-label">({t.notOnSite})</em>
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {node.resources?.length ? (
+                <details class="rm-res">
+                  <summary>
+                    {t.external} ({localNumber(locale, node.resources.length)})
+                  </summary>
+                  <ul>
+                    {node.resources.map((res) => (
+                      <li>
+                        <a
+                          href={res.url}
+                          rel="noopener noreferrer"
+                          target="_blank"
+                          lang={res.lang}
+                        >
+                          {res.title}
+                        </a>{' '}
+                        <span class="lx-label">
+                          {t.resourceKinds[res.kind] ?? res.kind} ·{' '}
+                          {res.lang.toUpperCase()} ·{' '}
+                          {res.free ? t.free : t.paid}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              ) : null}
+              <button
+                type="button"
+                class="lx-btn rm-known"
+                data-known-toggle
+                data-js-only
+                aria-pressed="false"
+                data-on={t.known}
+                data-off={t.unknown}
+              >
+                {t.known}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </li>
+    ))
+  }
+</ol>

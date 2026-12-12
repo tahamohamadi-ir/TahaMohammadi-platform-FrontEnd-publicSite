@@ -1,0 +1,174 @@
+---
+import SiteLayout from '../../../layouts/SiteLayout.astro'
+import RoadmapStages from '../../../components/roadmaps/RoadmapStages.astro'
+import { localeStaticPaths, type Locale } from '../../../lib/locale-paths'
+import { brandedTitle, localePath } from '../../../lib/navigation'
+import { roadmapCopy } from '../../../lib/learning/roadmap-copy'
+import { roadmapSvg } from '../../../lib/learning/roadmap-svg'
+import { localNumber } from '../../../lib/learning/strings'
+import { getRoadmap, getRoadmaps } from '../../../lib/roadmaps-content'
+import '../../../styles/learning.css'
+import '../../../styles/roadmaps.css'
+
+export async function getStaticPaths() {
+  return localeStaticPaths(async (locale) =>
+    (await getRoadmaps(locale)).map((r) => ({ slug: r.slug })),
+  )
+}
+
+const locale = Astro.params.locale as Locale
+const slug = Astro.params.slug ?? ''
+const roadmap = await getRoadmap(locale, slug)
+if (!roadmap) {
+  return new Response(null, { status: 404, statusText: 'Not Found' })
+}
+const t = roadmapCopy(locale)
+const rtl = locale === 'fa'
+const svg = roadmapSvg(roadmap.stages, {
+  rtl,
+  label: t.mapLabel,
+  pickOne: t.pickOne,
+  describedBy: 'rm-stages',
+  number: (n) => localNumber(locale, n),
+})
+const site = Astro.site?.href ?? Astro.url.origin
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: roadmap.title,
+  description: roadmap.summary,
+  itemListOrder: 'https://schema.org/ItemListOrderAscending',
+  itemListElement: roadmap.stages.map((stage, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    name: stage.title,
+    item: {
+      '@type': 'ItemList',
+      name: stage.title,
+      itemListElement: stage.nodes.map((node, j) => {
+        const first = node.links?.find((l) => l.href)
+        return {
+          '@type': 'ListItem',
+          position: j + 1,
+          name: node.label,
+          ...(first?.href ? { url: new URL(first.href, site).href } : {}),
+        }
+      }),
+    },
+  })),
+}
+---
+
+<SiteLayout
+  title={brandedTitle(locale, `${roadmap.title} | ${t.routeTitle}`)}
+  description={roadmap.summary}
+  locale={locale}
+  pathSegment={`roadmaps/${roadmap.slug}`}
+  alternateAvailable={roadmap.alternateAvailable}
+>
+  <script
+    type="application/ld+json"
+    is:inline
+    set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')}
+  />
+  <article
+    class="rm-page lx-wrap"
+    data-roadmap={roadmap.slug}
+    data-locale={locale}
+    data-states={JSON.stringify(t.states)}
+  >
+    <nav class="rm-crumbs lx-label" aria-label={t.routeTitle}>
+      <a href={localePath(locale, 'roadmaps')}>{t.backToList}</a>
+    </nav>
+    <header class="rm-head">
+      <h1 class="rm-head__title">{roadmap.title}</h1>
+      {roadmap.summary ? <p class="rm-head__lead">{roadmap.summary}</p> : null}
+      {
+        roadmap.audience ? (
+          <p class="rm-head__audience">
+            <span class="lx-label">{t.audience}:</span> {roadmap.audience}
+          </p>
+        ) : null
+      }
+      <dl class="rm-head__stats">
+        <div>
+          <dt class="lx-label">{t.stages}</dt>
+          <dd>{localNumber(locale, roadmap.stageCount)}</dd>
+        </div>
+        <div>
+          <dt class="lx-label">{t.steps}</dt>
+          <dd>{localNumber(locale, roadmap.nodeCount)}</dd>
+        </div>
+        <div>
+          <dt class="lx-label">{t.onSite}</dt>
+          <dd>{localNumber(locale, roadmap.onSiteCount)}</dd>
+        </div>
+        <div data-js-only>
+          <dt class="lx-label">{t.progress}</dt>
+          <dd data-roadmap-progress>—</dd>
+        </div>
+      </dl>
+    </header>
+
+    <section
+      class="rm-next"
+      data-js-only
+      data-next
+      aria-live="polite"
+      aria-label={t.next}
+    >
+      <p class="rm-next__text">
+        <span class="lx-label">{t.next}:</span>{' '}
+        <a href="#" class="rm-next__node" data-next-node></a>
+        <span data-next-done hidden>{t.allDone}</span>
+      </p>
+      <a class="lx-btn lx-btn--primary" data-next-open hidden>{t.nextOpen}</a>
+      <label class="rm-next__filter lx-label">
+        <input type="checkbox" data-core-only />
+        {t.coreOnly}
+      </label>
+    </section>
+
+    <ul class="rm-legend lx-label" aria-label={t.legend}>
+      <li><span class="rm-key rm-key--core"></span>{t.legendCore}</li>
+      <li><span class="rm-key rm-key--optional"></span>{t.legendOptional}</li>
+      <li><span class="rm-key rm-key--choice"></span>{t.legendChoice}</li>
+      <li><span class="rm-key rm-key--onsite"></span>{t.legendOnSite}</li>
+      <li><span class="rm-key rm-key--done"></span>{t.legendDone}</li>
+    </ul>
+
+    <div class="rm-layout">
+      <figure class="rm-figure">
+        <div class="rm-figure__scroll" set:html={svg} />
+      </figure>
+      <section class="rm-list" aria-labelledby="rm-list-title">
+        <h2 id="rm-list-title" class="rm-list__title">{t.listTitle}</h2>
+        <RoadmapStages locale={locale} roadmap={roadmap} />
+      </section>
+    </div>
+
+    {
+      roadmap.reference?.length ? (
+        <footer class="rm-ref">
+          <h2 class="lx-label">{t.reference}</h2>
+          <ul>
+            {roadmap.reference.map((ref) => (
+              <li>
+                <a href={ref.url} rel="noopener noreferrer" target="_blank">
+                  {ref.title}
+                </a>
+                {ref.note ? <span> — {ref.note}</span> : null}
+              </li>
+            ))}
+          </ul>
+          <p class="lx-label">{t.referenceNote}</p>
+        </footer>
+      ) : null
+    }
+  </article>
+</SiteLayout>
+
+<script>
+  import { initRoadmapPage } from '../../../learning/roadmap-page'
+  initRoadmapPage()
+</script>

@@ -1,0 +1,43 @@
+---
+import type { RoadmapDetail } from '../../lib/roadmaps-content'
+import { localNumber } from '../../lib/learning/strings'
+import { roadmapCopy } from '../../lib/learning/roadmap-copy'
+import { localePath, type Locale } from '../../lib/navigation'
+import { coreLessonKeys } from '../../lib/learning/roadmap-view'
+
+interface Props {
+  locale: Locale
+  roadmap: RoadmapDetail
+}
+
+const { locale, roadmap } = Astro.props
+const t = roadmapCopy(locale)
+const href = localePath(locale, `roadmaps/${roadmap.slug}`)
+const keys = coreLessonKeys(roadmap)
+const core = roadmap.stages.flatMap((s) =>
+  s.nodes.filter((n) => n.importance !== 'optional').map((n) => n.id),
+)
+---
+
+<article
+  class="rm-card"
+  data-roadmap-card={roadmap.slug}
+  data-core={core.join(' ')}
+  data-keys={JSON.stringify(keys)}
+>
+  <h3 class="rm-card__title">
+    <a href={href} class="rm-card__link">{roadmap.title}</a>
+  </h3>
+  {roadmap.summary ? <p class="rm-card__summary">{roadmap.summary}</p> : null}
+  <ol class="rm-card__line" aria-hidden="true">
+    {roadmap.stages.map((s) => <li title={s.title} />)}
+  </ol>
+  <p class="rm-card__meta lx-label">
+    <span>{localNumber(locale, roadmap.stageCount)} {t.stages}</span>
+    <span>·</span>
+    <span>{localNumber(locale, roadmap.nodeCount)} {t.steps}</span>
+    <span>·</span>
+    <span>{localNumber(locale, roadmap.onSiteCount)} {t.onSite}</span>
+  </p>
+  <p class="rm-card__progress lx-label" data-roadmap-progress hidden></p>
+</article>

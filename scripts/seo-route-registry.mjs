@@ -15,6 +15,7 @@ export const LOCALE_INDEX_ROUTES = [
   'projects',
   'blog',
   'education',
+  'roadmaps',
   'gallery',
   'cv',
   'contact',

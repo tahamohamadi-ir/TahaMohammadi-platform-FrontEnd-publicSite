@@ -7,6 +7,7 @@ import { courseEmblem } from '../../lib/learning/emblem'
 import { courseMapSvg } from '../../lib/learning/course-map'
 import GameBar from './GameBar.astro'
 import ChapterXray from './ChapterXray.astro'
+import RoadmapBacklinks from '../roadmaps/RoadmapBacklinks.astro'
 import {
   courseGlossary,
   loadCourseLessons,
@@ -148,6 +149,8 @@ const number = (chPos: number, l: { position: number }) =>
       }
     </div>
   </header>
+
+  <RoadmapBacklinks locale={locale} courseSlug={course.slug} />
 
   <nav class="lx-tools" aria-label={t.courseTools}>
     {

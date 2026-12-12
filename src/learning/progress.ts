@@ -45,6 +45,8 @@ export interface LxStore {
   /** Chapter exam history per `course/chapter`, newest last (P5-02). */
   exams: Record<string, ExamResult[]>
   game: GameState
+  /** Roadmap steps marked "I know this" (ROADMAP-V1): roadmap -> node -> time (ms). */
+  known?: Record<string, Record<string, number>>
 }
 
 const KEY = 'lx:v2'
@@ -88,6 +90,7 @@ export function empty(): LxStore {
     cards: {},
     exams: {},
     game: emptyGame(),
+    known: {},
   }
 }
 
@@ -112,6 +115,15 @@ export function normalize(raw: unknown): LxStore | null {
     }
   }
   if (isObj(raw.cards)) out.cards = raw.cards as LxStore['cards']
+  if (isObj(raw.known)) {
+    for (const [slug, nodes] of Object.entries(raw.known)) {
+      if (!isObj(nodes)) continue
+      const kept: Record<string, number> = {}
+      for (const [id, at] of Object.entries(nodes))
+        if (typeof at === 'number' && Number.isFinite(at)) kept[id] = at
+      if (Object.keys(kept).length) out.known![slug] = kept
+    }
+  }
   if (isObj(raw.exams)) {
     for (const [k, e] of Object.entries(raw.exams)) {
       const list = Array.isArray(e) ? e : [e]
@@ -212,6 +224,11 @@ export function merge(a: LxStore, b: LxStore): LxStore {
     ]
       .sort((x, y) => x.at - y.at)
       .slice(-20)
+  }
+  for (const [slug, nodes] of Object.entries(b.known ?? {})) {
+    const mine = (out.known![slug] ??= {})
+    for (const [id, at] of Object.entries(nodes))
+      mine[id] = Math.min(mine[id] ?? at, at)
   }
   const g = out.game
   const h = b.game

@@ -1,0 +1,82 @@
+---
+/**
+ * "This lesson / course is on these roadmaps" (ROADMAP-V1 §3.6), plus steps of
+ * another course that a roadmap puts before this lesson. Renders nothing when
+ * no published roadmap links here.
+ */
+import { getRoadmapIndex } from '../../lib/roadmaps-content'
+import { roadmapCopy } from '../../lib/learning/roadmap-copy'
+import type { Locale } from '../../lib/navigation'
+import { localNumber } from '../../lib/learning/strings'
+import '../../styles/roadmaps.css'
+
+interface Props {
+  locale: Locale
+  /** `course/lesson` for a lesson page, or the course slug for a course page. */
+  lessonKey?: string
+  courseSlug?: string
+}
+
+const { locale, lessonKey, courseSlug } = Astro.props
+const t = roadmapCopy(locale)
+const index = await getRoadmapIndex(locale)
+const links = lessonKey
+  ? (index.lessons.get(lessonKey) ?? [])
+  : courseSlug
+    ? (index.courses.get(courseSlug) ?? [])
+    : []
+// A course page names each roadmap once, with how many of its steps use the course.
+const rows = lessonKey
+  ? links.map((b) => ({
+      href: b.href,
+      title: b.roadmapTitle,
+      note: `${b.stageTitle} · ${b.nodeLabel}`,
+    }))
+  : [...new Map(links.map((b) => [b.roadmapSlug, b])).values()].map((b) => ({
+      href: `/${locale}/roadmaps/${b.roadmapSlug}/`,
+      title: b.roadmapTitle,
+      note: `${localNumber(locale, links.filter((o) => o.roadmapSlug === b.roadmapSlug).length)} ${t.steps}`,
+    }))
+const before = lessonKey ? (index.prerequisites.get(lessonKey) ?? []) : []
+---
+
+{
+  links.length ? (
+    <nav
+      class="rm-backlinks"
+      aria-label={lessonKey ? t.backlinksLesson : t.backlinksCourse}
+    >
+      <h2>{lessonKey ? t.backlinksLesson : t.backlinksCourse}</h2>
+      <ul>
+        {rows.map((r) => (
+          <li>
+            <a href={r.href}>{r.title}</a>
+            <span class="lx-label"> · {r.note}</span>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  ) : null
+}
+{
+  before.length ? (
+    <nav class="rm-backlinks" aria-label={t.prerequisites}>
+      <h2>{t.prerequisites}</h2>
+      <ul>
+        {before.map((p) => (
+          <li>
+            {p.target ? (
+              <a href={p.target.href}>{p.target.title}</a>
+            ) : (
+              <span>{p.nodeLabel}</span>
+            )}
+            <span class="lx-label">
+              {' '}
+              · <a href={p.href}>{p.roadmapTitle}</a>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  ) : null
+}
