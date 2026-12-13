@@ -119,6 +119,9 @@ import {
   trials as erpTrials,
 } from '../../learning/widgets/erp-model'
 import { normalizeChart, renderChartSvg } from './chart'
+import { parseLab } from '../../learning/gradient-lab'
+import { introLab } from '../../learning/intro-lab'
+import { spectralConfig } from '../../learning/spectral'
 import {
   ExprError,
   evalExpr,
@@ -741,16 +744,38 @@ class Compiler {
     if (lang === 'quiz')
       return this.slot(this.quiz(node, data as Record<string, unknown>))
     if (lang === 'cards') return this.slot(this.cardList(node, data))
-    if (lang === 'diagram')
-      return this.slot(this.diagram(node, data as Record<string, unknown>))
-    if (lang === 'chart')
-      return this.slot(this.chart(node, data as Record<string, unknown>))
+    const raw = data as Record<string, unknown>
+    const enhance = (html: string) => {
+      const kind = raw?.lab
+      if (!html || kind === undefined) return this.slot(html)
+      const config =
+        typeof kind === 'object'
+          ? (introLab(kind) ?? parseLab(kind) ?? spectralConfig(kind))
+          : null
+      if (config)
+        return this.slot(
+          `<lx-math-lab lang="${this.ctx.locale}" data-kind="${config.kind}" data-config="${esc(JSON.stringify(config))}">${html}</lx-math-lab>`,
+        )
+      if (kind !== 'attention' && kind !== 'dot' && kind !== 'softmax') {
+        this.issue(
+          node,
+          'invalid-math-lab',
+          'Invalid lab name, parameters or slider range',
+        )
+        return this.slot(html)
+      }
+      return this.slot(
+        `<lx-math-lab lang="${this.ctx.locale}" data-kind="${kind}">${html}</lx-math-lab>`,
+      )
+    }
+    if (lang === 'diagram') return enhance(this.diagram(node, raw))
+    if (lang === 'chart') return enhance(this.chart(node, raw))
     if (lang === 'derive')
       return this.slot(this.derive(node, data as Record<string, unknown>))
     if (lang === 'pylab')
       return this.slot(this.pylab(node, data as Record<string, unknown>))
     if (lang === 'widget')
-      return this.slot(
+      return enhance(
         this.widget(
           node,
           (node.meta ?? '').trim().split(/\s+/)[0],
@@ -1142,11 +1167,11 @@ class Compiler {
       return ''
     }
     const caption = typeof raw.caption === 'string' ? raw.caption : ''
-    return (
+    const figure =
       `<figure class="lx-chart"${spec.id ? ` id="lx-${esc(spec.id)}"` : ''}>${renderChartSvg(spec)}` +
       (caption ? `<figcaption>${this.inline(caption)}</figcaption>` : '') +
       `</figure>`
-    )
+    return figure
   }
 
   /** Learning v2 P3-08: a derivation shown one line at a time. */

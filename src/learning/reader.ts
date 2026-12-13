@@ -8,6 +8,7 @@ import { lesson as lessonProgress, load, save } from './progress'
 import { fmt, strings, type Strings } from './reader-strings'
 
 const loaders: Record<string, () => Promise<unknown>> = {
+  'lx-math-lab': () => import('./widgets/math-lab'),
   'lx-quiz': () => import('./widgets/quiz'),
   'lx-vectors': () => import('./widgets/vectors'),
   'lx-lines': () => import('./widgets/lines'),
@@ -118,6 +119,25 @@ function init(root: HTMLElement): void {
   let mode: 'step' | 'full' = store.prefs.mode ?? 'step'
   let core = store.prefs.core ?? false
   let current = 0
+  const labIndices = stageOf.flatMap((s, i) =>
+    s?.querySelector('lx-math-lab') ? [i] : [],
+  )
+  const narrow = matchMedia('(max-width: 900px)')
+  function placeLab(): void {
+    if (!stageCol) return
+    const inline = narrow.matches && mode === 'full'
+    const anchors = visible()
+    const tails = new Map<HTMLElement, HTMLElement>()
+    for (const i of labIndices) {
+      const stage = stageOf[i]!
+      const step = steps[anchors.find((n) => n >= i) ?? anchors.at(-1) ?? i]
+      const anchor = tails.get(step) ?? step
+      if (inline && anchor.nextElementSibling !== stage) anchor.after(stage)
+      if (!inline && stage.parentElement !== stageCol) stageCol.append(stage)
+      tails.set(step, stage)
+    }
+  }
+  if (labIndices.length) narrow.addEventListener('change', placeLab)
 
   const visible = () =>
     steps
@@ -128,6 +148,7 @@ function init(root: HTMLElement): void {
     const vis = visible()
     if (!vis.includes(i)) i = vis.find((k) => k > i) ?? vis[vis.length - 1] ?? 0
     current = i
+    if (labIndices.length) placeLab()
     steps.forEach((s, k) => s.classList.toggle('is-current', k === i))
     if (!progress.seen.includes(i)) {
       progress.seen.push(i)
@@ -179,6 +200,7 @@ function init(root: HTMLElement): void {
 
   function setMode(next: 'step' | 'full'): void {
     mode = next
+    if (labIndices.length) placeLab()
     store.prefs.mode = next
     save()
     html.dataset.lxMode = next

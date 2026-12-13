@@ -1,0 +1,120 @@
+lx-math-lab {
+  display: block;
+}
+lx-math-lab .spectral-panel svg {
+  fill: currentColor;
+  font: 13px system-ui;
+}
+lx-math-lab .spectral-panel button {
+  min-height: 44px;
+}
+lx-math-lab .spectral-panel [data-legend] {
+  font-size: 0.87em;
+  line-height: 1.55;
+  margin-bottom: 8px;
+}
+lx-math-lab .spectral-panel [data-values] {
+  overflow-wrap: anywhere;
+}
+lx-math-lab .gradient-panel [data-lines] {
+  white-space: pre-line;
+}
+lx-math-lab .gradient-panel [dir='ltr'] {
+  overflow-wrap: anywhere;
+}
+lx-math-lab .gradient-panel svg {
+  font: 14px system-ui;
+}
+lx-math-lab .gradient-panel .lab-controls button {
+  min-height: 44px;
+}
+lx-math-lab > div {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid currentColor;
+  border-color: color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: 16px;
+  padding: 14px;
+  font-size: 0.94rem;
+  line-height: 1.75;
+  font-variant-numeric: tabular-nums;
+}
+lx-math-lab [dir='ltr'] {
+  text-align: center;
+  unicode-bidi: isolate;
+}
+lx-math-lab input {
+  display: block;
+  width: 100%;
+  height: 28px;
+  accent-color: var(--accent);
+}
+lx-math-lab .lab-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  margin: 4px 0;
+}
+lx-math-lab button {
+  color: inherit;
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  padding: 4px 9px;
+  font: inherit;
+  cursor: pointer;
+  min-height: 36px;
+}
+lx-math-lab .lab-weights label {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 64px;
+  align-items: center;
+  gap: 6px;
+}
+lx-math-lab progress {
+  width: 100%;
+  accent-color: var(--accent);
+  height: 18px;
+}
+lx-math-lab .lab-result {
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  border-radius: 8px;
+  margin: 6px 0;
+  padding: 4px;
+}
+lx-math-lab output {
+  font-size: 1.2em;
+  font-weight: 700;
+}
+lx-math-lab a {
+  text-decoration: underline;
+}
+@media (max-width: 900px) {
+  html.js .lx-lesson.has-stage .lx-stagecol:has(lx-math-lab) {
+    position: static;
+    margin-inline: 0;
+  }
+}
+lx-math-lab .lab-panel svg {
+  display: block;
+  width: 100%;
+  height: 174px;
+  direction: ltr;
+}
+lx-math-lab summary {
+  cursor: pointer;
+  padding-block: 4px;
+}
+lx-math-lab progress::-webkit-progress-bar {
+  background: color-mix(in srgb, currentColor 15%, transparent);
+  border-radius: 8px;
+}
+lx-math-lab progress::-webkit-progress-value {
+  background: var(--accent);
+  border-radius: 8px;
+}
+lx-math-lab progress {
+  appearance: none;
+  height: 10px;
+}
