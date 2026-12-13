@@ -4,6 +4,7 @@ import EditorialIndexTemplate from '../templates/EditorialIndexTemplate.astro'
 import PageFamilyIndexHero from '../page-family/PageFamilyIndexHero.astro'
 import ContentState from '../state/ContentState.astro'
 import {
+  getCourseDetail,
   formatCourseCardMeta,
   formatTalkCardMeta,
   getTeachingRouteTitle,
@@ -12,9 +13,14 @@ import {
 } from '../../lib/teaching-content'
 import { localePath, type Locale } from '../../lib/navigation'
 import CourseCard from '../learning/CourseCard.astro'
-import { groupCourses, subjectFilters } from '../../lib/learning/course-groups'
+import {
+  studyOrder,
+  studyMinutes,
+  groupCourses,
+  subjectFilters,
+} from '../../lib/learning/course-groups'
 import { localNumber } from '../../lib/learning/strings'
-import { courseEmblem } from '../../lib/learning/emblem'
+import { getRoadmapIndex } from '../../lib/roadmaps-content'
 import '../../styles/learning.css'
 
 interface Props {
@@ -25,13 +31,27 @@ interface Props {
 const { locale, model } = Astro.props
 const emptyCopy = getTeachingUnavailableCopy(locale)
 const t = await learningCopy(locale)
-const heroEmblem = courseEmblem('education', '', '')
+
 const courses = model.status === 'ready' ? model.courses : []
+const study = courses.filter((c) => c.course_kind === 'study')
+const [roadmaps, durations] = await Promise.all([
+  study.length ? getRoadmapIndex(locale).catch(() => null) : null,
+  Promise.all(
+    study.map(async (c) => {
+      const detail = await getCourseDetail(locale, c.slug).catch(() => null)
+      return [
+        c.slug,
+        studyMinutes(detail?.chapters ?? [], c.lesson_count ?? 0),
+      ] as const
+    }),
+  ),
+])
+const minutes = new Map(durations)
 const courseGroups = [
   {
     kind: 'study',
     title: t.studyCourses,
-    courses: courses.filter((c) => c.course_kind === 'study'),
+    courses: study,
   },
   {
     kind: 'teaching',
@@ -69,10 +89,12 @@ const courseCount = courseGroups.reduce((n, g) => n + g.courses.length, 0)
           title={getTeachingRouteTitle(locale)}
           summary={t.learningLead}
         />
-        <div
+        <img
           class="lx-edu-hero__media"
-          aria-hidden="true"
-          set:html={heroEmblem}
+          src="/course-art/education.webp"
+          alt=""
+          width="720"
+          height="480"
         />
       </div>
 
@@ -118,29 +140,72 @@ const courseCount = courseGroups.reduce((n, g) => n + g.courses.length, 0)
             >
               {group.title}
             </h2>
-            {group.subjects.map((subject) => (
-              <div
-                class="lx-subject"
-                id={`${group.kind}-${subject.id}`}
-                data-subject={subject.id}
-              >
-                <h3 class="lx-subject__title">{subject.title}</h3>
-                <div class="lx-ccards">
-                  {subject.courses.map((course) => (
+            {group.kind === 'study' && (
+              <details class="study-guide">
+                <summary>
+                  {locale === 'fa'
+                    ? 'مسیر پیشنهادی مطالعه و پیش‌نیازها'
+                    : 'Suggested study path and prerequisites'}
+                </summary>
+                <p>
+                  {locale === 'fa'
+                    ? 'ترتیب پیشنهادی مطالعه از مبانی شروع می‌شود. ریاضیات گسسته را می‌توانید موازی بخوانید. زبان و علوم اعصاب مسیرهای مستقلی دارند.'
+                    : 'Start with the foundations. Discrete mathematics can be studied in parallel. English and neuroscience are independent paths.'}
+                </p>
+                <ol>
+                  {studyOrder(group.subjects).map(({ course, requires }) => (
+                    <li>
+                      <a href={localePath(locale, 'education/' + course.slug)}>
+                        {course.title}
+                      </a>
+                      {requires.length > 0 && (
+                        <span>
+                          {' '}
+                          — {locale === 'fa' ? 'پس از ' : 'After '}
+                          {requires
+                            .flatMap((slug) =>
+                              courses
+                                .filter((c) => c.slug === slug)
+                                .map((c) => c.title),
+                            )
+                            .join(locale === 'fa' ? ' و ' : ' and ')}
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              </details>
+            )}
+            <div class="lx-ccards">
+              {studyOrder(group.subjects).map(
+                ({ course, id, title, requires }) => {
+                  const links = roadmaps?.courses.get(course.slug) ?? []
+                  return (
                     <CourseCard
                       locale={locale}
                       course={course}
-                      heading="h4"
+                      heading="h3"
+                      subject={{ id, title }}
+                      minutes={minutes.get(course.slug)}
+                      prerequisites={requires.flatMap((slug) =>
+                        courses.filter((c) => c.slug === slug),
+                      )}
+                      roadmaps={links.filter(
+                        (l, i) =>
+                          links.findIndex(
+                            (r) => r.roadmapSlug === l.roadmapSlug,
+                          ) === i,
+                      )}
                       meta={
                         course.course_kind === 'study'
                           ? undefined
                           : formatCourseCardMeta(course, locale)
                       }
                     />
-                  ))}
-                </div>
-              </div>
-            ))}
+                  )
+                },
+              )}
+            </div>
           </section>
         ))}
 
@@ -232,11 +297,47 @@ const courseCount = courseGroups.reduce((n, g) => n + g.courses.length, 0)
   }
   .lx-edu-hero__media {
     max-width: 22rem;
+    height: auto;
+    aspect-ratio: 3/2;
+    border: 0;
+    background: transparent;
     width: 100%;
     justify-self: center;
   }
   .lx-ccards {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+  }
+  .study-guide summary,
+  .study-guide a {
+    color: var(--accent);
+    cursor: pointer;
+    padding-block: 0.5rem;
+  }
+  .study-guide a {
+    display: inline-block;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .study-guide summary:focus-visible,
+  .study-guide a:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 3px;
+  }
+  .study-guide ol {
+    padding-inline-start: 1.75rem;
+    list-style: decimal;
+    line-height: 1.65;
+  }
+  .study-guide p {
+    text-align: start;
+  }
+  .study-guide {
+    color: var(--muted);
+    margin: 0 0 var(--s4);
+    text-align: start;
+  }
+  .lx-ccards :global(.lx-ccard[hidden]) {
+    display: none;
   }
   .lx-ccards :global(.lx-ccard) {
     min-width: 0;

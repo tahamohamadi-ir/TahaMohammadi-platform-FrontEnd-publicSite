@@ -152,3 +152,50 @@ export function chapterParts<T extends { slug?: string | null }>(
   }
   return parts
 }
+
+// Editorial reading order mirrors the authored catalog. Only explicit edges
+// are requirements. Other foundations can be studied in parallel.
+const core = ['elementary-linear-algebra', 'calculus']
+const path = new Map<string, string[]>([
+  ['mathematical-prerequisites', []],
+  ['elementary-linear-algebra', []],
+  ['calculus', []],
+  ['discrete-mathematics', []],
+  ['statistics-and-probability', []],
+  ['mathematical-optimization', core],
+  ['numerical-methods', core],
+  ['information-theory', ['statistics-and-probability']],
+  ['cognitive-neuroscience', []],
+  ['english-language', []],
+])
+
+export function studyOrder<T extends { slug: string }>(
+  groups: { id: string; title: string; courses: T[] }[],
+) {
+  const rows = groups.flatMap(({ id, title, courses }) =>
+    courses.map((course) => ({
+      id,
+      title,
+      course,
+      requires: path.get(course.slug) ?? [],
+    })),
+  )
+  const rank = [...path.keys()]
+  const position = (slug: string) =>
+    path.has(slug) ? rank.indexOf(slug) : rank.length
+  return rows.sort((a, b) => position(a.course.slug) - position(b.course.slug))
+}
+
+export function studyMinutes(
+  chapters: { lessons?: { minutes?: number | null }[] }[],
+  count: number,
+) {
+  const times = chapters
+    .flatMap((ch) => ch.lessons ?? [])
+    .map((l) => l.minutes ?? 0)
+  return count > 0 &&
+    times.length === count &&
+    times.every((t) => Number.isFinite(t) && t > 0)
+    ? times.reduce((a, b) => a + b, 0)
+    : null
+}

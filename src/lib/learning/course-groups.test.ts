@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { chapterParts, groupCourses, subjectFilters } from './course-groups'
+import {
+  studyOrder,
+  studyMinutes,
+  chapterParts,
+  groupCourses,
+  subjectFilters,
+} from './course-groups'
 
 const slugs = (items: { slug?: string | null }[]) => items.map((i) => i.slug)
 
@@ -92,4 +98,31 @@ describe('chapterParts', () => {
     expect(parts[0].title).toBe('')
     expect(parts[0].chapters).toHaveLength(5)
   })
+})
+
+it('presents the catalog in prerequisite order and preserves unknown records', () => {
+  const slugs = [
+    'mathematical-prerequisites',
+    'elementary-linear-algebra',
+    'calculus',
+    'discrete-mathematics',
+    'statistics-and-probability',
+    'mathematical-optimization',
+    'numerical-methods',
+    'information-theory',
+    'cognitive-neuroscience',
+    'english-language',
+    'future',
+  ]
+  const courses = slugs.map((slug) => ({ slug })).reverse()
+  expect(
+    studyOrder(groupCourses(courses, 'fa')).map((item) => item.course.slug),
+  ).toEqual(slugs)
+})
+it('only totals complete published minute data', () => {
+  expect(
+    studyMinutes([{ lessons: [{ minutes: 25 }, { minutes: 35 }] }], 2),
+  ).toBe(60)
+  expect(studyMinutes([{ lessons: [{ minutes: null }] }], 1)).toBeNull()
+  expect(studyMinutes([{ lessons: [{ minutes: 25 }] }], 2)).toBeNull()
 })

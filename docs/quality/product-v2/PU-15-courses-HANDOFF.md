@@ -58,3 +58,7 @@ Seven new failing cases before implementation. Vitest passed 858 tests, then 23 
 ## 2026-12-13 — Course artwork
 
 Ten paired 756 × 378 WebP covers from original generated glass-model illustrations, with decorative SVG fallback for other slugs. Chromium requested ten active-theme covers per load in FA 1440 and EN 1280 light, FA 320 and EN 390 dark. No axe violations in those runs. 18 focused tests passed. Owner review of implemented cards remains open.
+
+## 2026-12-13 — Prerequisite-aware catalog
+
+Use one grid per existing course kind and a subject filter. Show published catalog fields, reference details and the sum of listed minutes only when every published lesson has a duration. Keep rolling Information Theory distinct. Course links come from available records, roadmap links from the published reverse index, progress from authenticated progress-detail only. No account data enters the build. Both public roadmap lists returned empty. Draft maps remain owner-controlled.
