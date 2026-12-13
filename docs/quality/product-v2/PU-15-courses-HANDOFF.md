@@ -48,3 +48,13 @@ Owner: PUBLIC (`Front-End/public-site`)
 - `src/styles/product-teaching.css`
 - `src/components/teaching/product-family.test.ts`
 - `docs/quality/product-v2/PU-15-courses-HANDOFF.md`
+
+## 2026-12-12 — Education index follow-up
+
+PUBLIC only. Match the authored catalog by slug, preserve unknowns, give every known course stable art, and keep filters independent of SVG metadata. Keep all courses readable without JS. No API or publication changes.
+
+Seven new failing cases before implementation. Vitest passed 858 tests, then 23 targeted checks after final styling. Chromium against the local dev server with the public API showed 10 courses and keyboard filter counts 10/7/1/1/1. No axe violations on FA 1440 and EN 1280 light, FA 320 and EN 390 dark. No horizontal overflow at these widths. FA 375 without JS showed ten cards and no inert filters. Manual screen reader and owner visual review remain open. No production build or deployment claimed.
+
+## 2026-12-13 — Course artwork
+
+Ten paired 756 × 378 WebP covers from original generated glass-model illustrations, with decorative SVG fallback for other slugs. Chromium requested ten active-theme covers per load in FA 1440 and EN 1280 light, FA 320 and EN 390 dark. No axe violations in those runs. 18 focused tests passed. Owner review of implemented cards remains open.

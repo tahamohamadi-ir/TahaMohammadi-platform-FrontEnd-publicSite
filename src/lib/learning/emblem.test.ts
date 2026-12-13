@@ -1,8 +1,35 @@
 import { describe, expect, it } from 'vitest'
-import { courseEmblem } from './emblem'
+import { existsSync } from 'node:fs'
+import { courseCover, courseEmblem } from './emblem'
 
 describe('education artwork', () => {
+  it('ships both themed covers for each authored slug and preserves the fallback', () => {
+    expect(courseCover('new-topic')).toBeUndefined()
+    expect(courseCover('education')).toBeUndefined()
+    for (const slug of [
+      'mathematical-prerequisites',
+      'elementary-linear-algebra',
+      'calculus',
+      'discrete-mathematics',
+      'mathematical-optimization',
+      'statistics-and-probability',
+      'information-theory',
+      'numerical-methods',
+      'cognitive-neuroscience',
+      'english-language',
+    ]) {
+      const base = courseCover(slug)
+      expect(base).toBe('/course-art/' + slug)
+      for (const theme of ['light', 'dark'])
+        expect(existsSync('public' + base + '-' + theme + '.webp')).toBe(true)
+    }
+  })
   it.each([
+    ['mathematical-prerequisites', 'foundations'],
+    ['numerical-methods', 'numerical'],
+    ['mathematical-optimization', 'optimization'],
+    ['information-theory', 'coding'],
+    ['discrete-mathematics', 'network'],
     ['education', 'education'],
     ['calculus', 'calculus'],
     ['statistics-and-probability', 'statistics'],

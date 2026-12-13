@@ -158,7 +158,15 @@ html[data-theme='dark'] {
 
 @media (max-width: 640px) {
   .site-header__inner {
-    gap: var(--s3);
+    flex-wrap: wrap;
+    gap: var(--s1) var(--s3);
+    padding-block: var(--s2);
+  }
+
+  .site-header__utilities {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    max-inline-size: 100%;
   }
 
   .site-header__search-link {
@@ -343,6 +351,10 @@ html[data-theme='dark'] {
   padding-block: var(--s7);
   color: var(--muted);
   font-size: var(--text-sm);
+}
+
+.site-footer .ui-link {
+  --color-brand: var(--accent-hover);
 }
 
 .site-footer__promo {

@@ -2,7 +2,7 @@
 import { learningCopy } from '../../lib/learning/learning-copy'
 /** A course on the education index: emblem, title, summary; the whole card is the link. */
 import { localePath, type Locale } from '../../lib/navigation'
-import { courseEmblem } from '../../lib/learning/emblem'
+import { courseCover, courseEmblem } from '../../lib/learning/emblem'
 import { fmt, localNumber } from '../../lib/learning/strings'
 import type { CourseListOut } from '../../lib/teaching-content'
 import '../../styles/learning.css'
@@ -17,11 +17,14 @@ interface Props {
 const { locale, course, meta, heading: Heading = 'h3' } = Astro.props
 const t = await learningCopy(locale)
 const href = localePath(locale, `education/${course.slug}`)
-const emblem = courseEmblem(
-  course.slug,
-  `${course.title} ${course.source_title ?? ''}`,
-  '',
-)
+const cover = courseCover(course.slug)
+const emblem = cover
+  ? undefined
+  : courseEmblem(
+      course.slug,
+      `${course.title} ${course.source_title ?? ''}`,
+      '',
+    )
 const counts = [
   course.chapter_count
     ? fmt(t.chaptersCount, { n: localNumber(locale, course.chapter_count) })
@@ -35,7 +38,21 @@ const counts = [
 ---
 
 <article class="lx-ccard">
-  <div class="lx-ccard__media" set:html={emblem} />
+  <div class="lx-ccard__media" aria-hidden="true">
+    {
+      cover ? (
+        <span
+          class="course-art"
+          style={{
+            '--cover-light': 'url(' + cover + '-light.webp)',
+            '--cover-dark': 'url(' + cover + '-dark.webp)',
+          }}
+        />
+      ) : (
+        <Fragment set:html={emblem} />
+      )
+    }
+  </div>
   <div class="lx-ccard__body">
     {counts ? <p class="lx-label">{counts}</p> : null}
     <Heading class="lx-ccard__title">
@@ -54,8 +71,25 @@ const counts = [
       ) : null
     }
     <span class="lx-ccard__cta" aria-hidden="true">
-      {t.startCourse}
+      {locale === 'fa' ? 'مشاهدهٔ دوره' : 'View course'}
       <span class="lx-arrow">→</span>
     </span>
   </div>
 </article>
+
+<style>
+  .course-art {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: center / cover no-repeat var(--cover-dark);
+  }
+  :global(html[data-theme='light']) .course-art {
+    background-image: var(--cover-light);
+  }
+  @media (prefers-color-scheme: light) {
+    :global(html:not([data-theme])) .course-art {
+      background-image: var(--cover-light);
+    }
+  }
+</style>
