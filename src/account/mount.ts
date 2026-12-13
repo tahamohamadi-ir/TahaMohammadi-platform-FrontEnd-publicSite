@@ -751,7 +751,7 @@ async function settingsPage(
       if (offer) {
         offer.textContent =
           locale === 'fa'
-            ? `با دعوت هر دوست، پس از تأیید ایمیل او، ${fmtNum(r.config.referrerCredits, locale)} کردیت و ${fmtNum(r.config.referrerPoints, locale)} امتیاز دریافت می‌کنید.`
+            ? `با دعوت هر دوست، پس از تأیید ایمیل او، ${fmtNum(r.config.referrerCredits, locale)} اعتبار و ${fmtNum(r.config.referrerPoints, locale)} امتیاز دریافت می‌کنید.`
             : `Earn ${r.config.referrerCredits} credits and ${r.config.referrerPoints} points when a friend joins with your link and verifies their email.`
       }
       const setRef = (sel: string, n: number) => {
