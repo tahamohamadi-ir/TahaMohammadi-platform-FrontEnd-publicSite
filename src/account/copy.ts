@@ -101,21 +101,21 @@ const FA = {
   // Header & Hub tabs
   navProfileProgress: 'پروفایل و پیشرفت',
   navAccess: 'دسترسی‌ها و کد هدیه',
-  navCredits: 'کیف پول کردیت',
+  navCredits: 'کیف پول اعتبار',
   navRewards: 'امتیاز، جوایز و دعوت',
   navSecurity: 'امنیت و داده‌ها',
   navSettings: 'تنظیمات پروفایل',
   kpiLessons: 'درس تکمیل‌شده',
   kpiStreakXp: 'استریک و XP',
   kpiPoints: 'امتیاز قابل خرج',
-  kpiCredits: 'کردیت موجود',
+  kpiCredits: 'اعتبار موجود',
   daysStreak: 'روز',
 
   // Access & promos
   redeemTitle: 'ثبت کد دعوت، هدیه یا ووچر',
   redeemPlaceholder: 'مثال: TM-XXXX',
   redeemBtn: 'اعمال کد',
-  redeemDoneCredits: 'کردیت به کیف پول شما اضافه شد.',
+  redeemDoneCredits: 'اعتبار به کیف پول شما اضافه شد.',
   redeemDoneAccess: 'دسترسی جدید برای حساب شما فعال شد.',
   activeGroupsTitle: 'گروه‌ها و کلاس‌های عضو',
   activeEntitlementsTitle: 'دسترسی‌ها و پلن‌های فعال',
@@ -127,13 +127,13 @@ const FA = {
   // Credits
   availableBalance: 'موجودی قابل دسترس',
   reservedBalance: 'رزروشده',
-  promoBucket: 'کردیت هدیه',
-  monthlyBucket: 'کردیت ماهانه',
-  purchasedBucket: 'کردیت خریداری‌شده',
+  promoBucket: 'اعتبار هدیه',
+  monthlyBucket: 'اعتبار ماهانه',
+  purchasedBucket: 'اعتبار خریداری‌شده',
   bucketDrainNote:
-    'کردیت‌های هدیه و ماهانه به‌صورت خودکار زودتر از کردیت خریداری‌شده مصرف می‌شوند.',
-  ledgerTitle: 'تاریخچهٔ تراکنش‌های کردیت',
-  noLedger: 'هنوز تراکنش کردیتی ثبت نشده است.',
+    'اعتبارهای هدیه و ماهانه به‌صورت خودکار زودتر از اعتبار خریداری‌شده مصرف می‌شوند.',
+  ledgerTitle: 'تاریخچهٔ تراکنش‌های اعتبار',
+  noLedger: 'هنوز تراکنش اعتباری ثبت نشده است.',
   approxValue: 'معادل تقریبی:',
 
   // Rewards & referrals
@@ -151,7 +151,7 @@ const FA = {
   copyInviteLink: 'کپی لینک دعوت',
   referralSignedUp: 'ثبت‌نام‌شده',
   referralRewarded: 'پاداش گرفته‌شده',
-  referralCreditsEarned: 'کردیت هدیه',
+  referralCreditsEarned: 'اعتبار هدیه',
   noReferralsYet: 'هنوز دوستی با کد شما عضو نشده است.',
 
   // Public profile
