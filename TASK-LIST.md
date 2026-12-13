@@ -28,7 +28,7 @@ Parent groups and retired CA IDs are not assignments. Dependencies and exact fil
 | PU-14-publications   | NOT_STARTED            | `../../Docs/05-delivery/concept-alignment-v2/product-packets/PU-14-publications.md`   |
 | PU-14-projects       | NOT_STARTED            | `../../Docs/05-delivery/concept-alignment-v2/product-packets/PU-14-projects.md`       |
 | PU-15-articles       | NOT_STARTED            | `../../Docs/05-delivery/concept-alignment-v2/product-packets/PU-15-articles.md`       |
-| PU-15-courses        | IMPLEMENTED_UNREVIEWED | [Themed artwork QA](docs/quality/product-v2/PU-15-courses-HANDOFF.md) · `../../Docs/05-delivery/concept-alignment-v2/product-packets/PU-15-courses.md`        |
+| PU-15-courses        | IMPLEMENTED_UNREVIEWED | `../../Docs/05-delivery/concept-alignment-v2/product-packets/PU-15-courses.md`        |
 | PU-15-creative       | NOT_STARTED            | `../../Docs/05-delivery/concept-alignment-v2/product-packets/PU-15-creative.md`       |
 | PU-14-statements     | NOT_STARTED            | `../../Docs/05-delivery/concept-alignment-v2/product-packets/PU-14-statements.md`     |
 | PU-15-lessons        | NOT_STARTED            | `../../Docs/05-delivery/concept-alignment-v2/product-packets/PU-15-lessons.md`        |
