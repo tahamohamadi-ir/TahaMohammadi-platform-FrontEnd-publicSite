@@ -2,6 +2,12 @@
 
 # Public Site Task List
 
+2026-12-13 · PCA, rank-limited SVD and truncated solve implemented locally in three bilingual lessons. Owner visual review pending. [Authoring guide](docs/math-labs.md).
+
+2026-12-13 · Dot, stable softmax and attention now accept validated LMD mappings. Original aliases retained. Local bilingual QA with default and alternate inputs complete. Owner visual review pending. [Authoring guide](docs/math-labs.md).
+
+2026-12-13 · Configurable gradient labs implemented locally in four bilingual lessons. Owner visual review pending. [LMD parameters and validation](docs/math-labs.md).
+
 2026-09-08 owner-requested scene refinement: CA-04/05/06/07 renderer, integration and motion changes are implemented and locally verified. The owner rejected the first gateway appearance; the current revision replaces it with a grounded, illuminated architectural threshold and depth-aware orbital arrival, pending owner visual review. The existing contact GSAP effect was bounded under the same explicit all-GSAP request. A 2026-09-09 deployed-state check confirmed both public hosts still serve the earlier gateway assets and reach an unpublished Home composition; the local Home now renders the approved operational unavailable copy instead of an empty main region. [Scope and verification](docs/quality/concept-alignment-v2/SCENE-POLISH-2026-09-08.md). No central acceptance or release status is promoted by this entry.
 
 <!-- PRODUCT-V2.1 -->
@@ -133,3 +139,7 @@ Status: `[x]` done, `[ ]` open, `[~]` in progress.
 - [x] Repository connected; greenfield policy documented.
 - [x] Design authority + PF contracts read.
 - [x] Static-first Astro architecture accepted (ADR-0002).
+
+<!-- Local owner-requested trial, independent of production packet statuses. -->
+
+**2026-12-13 · Reusable LMD math labs · local review pending.** Supersedes the 13.5 trial. [Authoring and test scope](docs/math-labs.md). No deployment.

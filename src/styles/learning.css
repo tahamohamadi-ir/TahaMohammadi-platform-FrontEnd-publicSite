@@ -295,6 +295,9 @@ html.js .lx-lesson.has-stage {
 html.js .lx-lesson.has-stage .lx-stagecol {
   display: block;
 }
+html.js .lx-lesson.has-stage .lx-steps > .lx-step__stage:has(lx-math-lab) {
+  display: block;
+}
 .lx-stagecol > .lx-step__stage {
   display: none;
 }
