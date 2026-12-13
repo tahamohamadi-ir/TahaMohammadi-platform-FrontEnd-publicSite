@@ -1,4 +1,6 @@
 ---
+import { formatCourseLevel } from '../../lib/catalog-labels'
+import type { RoadmapBacklink } from '../../lib/roadmaps-content'
 import { learningCopy } from '../../lib/learning/learning-copy'
 /** A course on the education index: emblem, title, summary; the whole card is the link. */
 import { localePath, type Locale } from '../../lib/navigation'
@@ -11,11 +13,53 @@ interface Props {
   locale: Locale
   course: CourseListOut
   meta?: string
+  subject: { id: string; title: string }
+  minutes?: number | null
+  prerequisites: CourseListOut[]
+  roadmaps: RoadmapBacklink[]
   heading?: 'h3' | 'h4'
 }
 
-const { locale, course, meta, heading: Heading = 'h3' } = Astro.props
+const {
+  locale,
+  course,
+  meta,
+  subject,
+  minutes,
+  prerequisites,
+  roadmaps,
+  heading: Heading = 'h3',
+} = Astro.props
 const t = await learningCopy(locale)
+const fa = locale === 'fa'
+const study = course.course_kind === 'study'
+const rolling = course.slug === 'information-theory'
+const duration = minutes
+  ? [
+      Math.floor(minutes / 60)
+        ? localNumber(locale, Math.floor(minutes / 60)) + (fa ? ' ساعت' : ' h')
+        : '',
+      minutes % 60
+        ? localNumber(locale, minutes % 60) + (fa ? ' دقیقه' : ' min')
+        : '',
+    ]
+      .filter(Boolean)
+      .join(fa ? ' و ' : ' ')
+  : ''
+const source = [
+  course.source_title,
+  course.source_authors,
+  course.source_edition &&
+  !course.source_title?.includes(course.source_edition + 'e')
+    ? (course.source_edition.length < 4 ? 'Ed. ' : '') + course.source_edition
+    : '',
+]
+  .filter(Boolean)
+  .join(' · ')
+const intro = course.description?.split(/(?<=\.)\s+/)[0]
+const long =
+  (course.description?.length ?? 0) > 240 && intro !== course.description
+
 const href = localePath(locale, `education/${course.slug}`)
 const cover = courseCover(course.slug)
 const emblem = cover
@@ -37,7 +81,7 @@ const counts = [
   .join(' · ')
 ---
 
-<article class="lx-ccard">
+<article class="lx-ccard" data-subject={subject.id}>
   <div class="lx-ccard__media" aria-hidden="true">
     {
       cover ? (
@@ -54,21 +98,107 @@ const counts = [
     }
   </div>
   <div class="lx-ccard__body">
-    {counts ? <p class="lx-label">{counts}</p> : null}
+    <div class="course-tags">
+      <strong>{subject.title}</strong>{
+        study && <span>{formatCourseLevel(course.level, locale)}</span>
+      }{
+        study && (
+          <span>
+            {rolling
+              ? fa
+                ? 'انتشار مرحله‌ای'
+                : 'Rolling release'
+              : fa
+                ? 'منتشرشده'
+                : 'Published'}
+          </span>
+        )
+      }
+    </div>
+    {
+      counts ? (
+        <p class="lx-label">
+          {counts}
+          {duration && (
+            <span>
+              {' '}
+              · {fa ? 'حدود ' : 'Approx. '}
+              {duration}
+            </span>
+          )}
+        </p>
+      ) : null
+    }
     <Heading class="lx-ccard__title">
       <a href={href} class="lx-ccard__link">{course.title}</a>
     </Heading>
     {
-      course.description ? (
-        <p class="lx-ccard__desc">{course.description}</p>
-      ) : null
+      course.description &&
+        (long ? (
+          <Fragment>
+            {intro && <p class="lx-ccard__desc">{intro}</p>}
+            <details>
+              <>
+                <summary>{fa ? 'معرفی دوره' : 'Course overview'}</summary>
+                <p class="lx-ccard__desc">
+                  {course.description.slice(intro?.length ?? 0).trim()}
+                </p>
+              </>
+            </details>
+          </Fragment>
+        ) : (
+          <p class="lx-ccard__desc">{course.description}</p>
+        ))
+    }
+    {meta && <p class="lx-ccard__meta">{meta}</p>}
+    {
+      prerequisites.length > 0 && (
+        <div class="study-links">
+          <strong>{fa ? 'پیش‌نیازها' : 'Prerequisites'}</strong>
+          {prerequisites.map((c) => (
+            <a href={localePath(locale, 'education/' + c.slug)}>{c.title}</a>
+          ))}
+        </div>
+      )
     }
     {
-      meta || course.source_title ? (
-        <p class="lx-ccard__meta" dir="auto">
-          {meta || course.source_title}
-        </p>
-      ) : null
+      source && (
+        <div class="references">
+          <>
+            <strong>{fa ? 'منابع اصلی' : 'Main sources'}</strong>
+            <p
+              class="lx-ccard__meta"
+              dir="auto"
+              lang={/[آ-ی]/.test(source) ? 'fa' : 'en'}
+            >
+              {source}
+            </p>
+          </>
+        </div>
+      )
+    }
+    {
+      roadmaps.length > 0 && (
+        <div class="study-links">
+          <strong>{fa ? 'نقشهٔ راه' : 'Roadmaps'}</strong>
+          {roadmaps.map((r) => (
+            <a href={r.href}>{r.roadmapTitle}</a>
+          ))}
+        </div>
+      )
+    }
+    {
+      study && (
+        <div hidden data-course-progress={course.slug}>
+          <label>
+            {fa ? 'پیشرفت شما' : 'Your progress'}{' '}
+            <>
+              <span />
+              <progress max="100" value="0" />
+            </>
+          </label>
+        </div>
+      )
     }
     <span class="lx-ccard__cta" aria-hidden="true">
       {locale === 'fa' ? 'مشاهدهٔ دوره' : 'View course'}
@@ -78,6 +208,55 @@ const counts = [
 </article>
 
 <style>
+  .course-tags,
+  .study-links {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem 0.7rem;
+    flex-wrap: wrap;
+    font-size: var(--text-sm);
+  }
+  .course-tags {
+    color: var(--muted);
+  }
+  .course-tags strong {
+    color: var(--accent);
+  }
+  .references {
+    font-size: var(--text-sm);
+    border-block-start: 1px solid var(--line);
+    padding-block-start: var(--s2);
+  }
+  .references p {
+    margin-block-start: 0.3rem;
+  }
+  .study-links a,
+  details {
+    position: relative;
+    z-index: 2;
+  }
+  .study-links a,
+  summary {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+    min-height: 2rem;
+    padding-block: 0.3rem;
+  }
+  .study-links a:focus-visible,
+  summary:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 3px;
+  }
+  progress {
+    width: 100%;
+    accent-color: var(--accent);
+  }
+  [data-course-progress] {
+    font-size: var(--text-sm);
+  }
+
   .course-art {
     display: block;
     width: 100%;

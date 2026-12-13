@@ -7,7 +7,7 @@ if (group) {
     ...group.querySelectorAll<HTMLButtonElement>('[data-subject-filter]'),
   ]
   const subjects = [
-    ...document.querySelectorAll<HTMLElement>('.lx-subject[data-subject]'),
+    ...document.querySelectorAll<HTMLElement>('.lx-ccard[data-subject]'),
   ]
   const sections = [
     ...document.querySelectorAll<HTMLElement>('[data-subject-section]'),
@@ -24,7 +24,7 @@ if (group) {
     }
     for (const section of sections) {
       section.hidden = !section.querySelector(
-        '.lx-subject[data-subject]:not([hidden])',
+        '.lx-ccard[data-subject]:not([hidden])',
       )
     }
   }
@@ -51,3 +51,35 @@ if (group) {
   const asked = new URLSearchParams(location.search).get('subject')
   show(asked && known.has(asked) ? asked : 'all')
 }
+
+// Account data is fetched after hydration and never written to static HTML.
+async function showProgress() {
+  const cards = document.querySelectorAll<HTMLElement>('[data-course-progress]')
+  if (!cards.length) return
+  const { me, progressDetail } = await import('../account/api')
+  if (!(await me())?.account) return
+  const result = await progressDetail()
+  if (!result.ok) return
+  const locale = document.documentElement.lang.split('-')[0]
+  for (const card of cards) {
+    const entry = result.body.courses.find(
+      (c) =>
+        c.courseSlug === card.dataset.courseProgress &&
+        c.locale === locale &&
+        c.state !== 'archived',
+    )
+    if (!entry || !Number.isFinite(entry.percentComplete)) continue
+    const percent = Math.max(0, Math.min(100, entry.percentComplete))
+    const bar = card.querySelector('progress')
+    const text = card.querySelector('span')
+    if (!bar || !text) continue
+    bar.value = percent
+    text.textContent = new Intl.NumberFormat(locale, {
+      style: 'percent',
+    }).format(percent / 100)
+    card.hidden = false
+  }
+}
+void showProgress().catch(() => {
+  /* The public catalog remains usable offline. */
+})
