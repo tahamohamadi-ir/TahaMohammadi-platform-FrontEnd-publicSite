@@ -243,8 +243,9 @@ const courseCount = courseGroups.reduce((n, g) => n + g.courses.length, 0)
     overflow-wrap: anywhere;
   }
   .lx-ccards :global(.lx-ccard__media) {
-    aspect-ratio: auto;
-    height: clamp(9rem, 13vw, 12rem);
+    aspect-ratio: 2 / 1;
+    width: 100%;
+    min-width: 0;
     background: linear-gradient(
       125deg,
       var(--bg),
