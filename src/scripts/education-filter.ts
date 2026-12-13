@@ -6,12 +6,15 @@ if (group) {
   const buttons = [
     ...group.querySelectorAll<HTMLButtonElement>('[data-subject-filter]'),
   ]
-  const subjects = [...document.querySelectorAll<HTMLElement>('[data-subject]')]
+  const subjects = [
+    ...document.querySelectorAll<HTMLElement>('.lx-subject[data-subject]'),
+  ]
   const sections = [
     ...document.querySelectorAll<HTMLElement>('[data-subject-section]'),
   ]
   const known = new Set(buttons.map((b) => b.dataset.subjectFilter))
 
+  const status = group.querySelector('[role="status"]')
   const show = (id: string) => {
     for (const b of buttons) {
       b.setAttribute('aria-pressed', String(b.dataset.subjectFilter === id))
@@ -20,7 +23,9 @@ if (group) {
       s.hidden = id !== 'all' && s.dataset.subject !== id
     }
     for (const section of sections) {
-      section.hidden = !section.querySelector('[data-subject]:not([hidden])')
+      section.hidden = !section.querySelector(
+        '.lx-subject[data-subject]:not([hidden])',
+      )
     }
   }
 
@@ -28,6 +33,12 @@ if (group) {
     b.addEventListener('click', () => {
       const id = b.dataset.subjectFilter ?? 'all'
       show(id)
+      if (status) {
+        const label = b.textContent?.trim().replace(/\s+/g, ' ')
+        status.textContent = document.documentElement.lang.startsWith('fa')
+          ? `دوره‌های نمایش‌داده‌شده، ${label}`
+          : `Courses shown, ${label}`
+      }
       const url = new URL(location.href)
       if (id === 'all') url.searchParams.delete('subject')
       else url.searchParams.set('subject', id)
@@ -36,6 +47,7 @@ if (group) {
     })
   }
 
+  group.hidden = false
   const asked = new URLSearchParams(location.search).get('subject')
   show(asked && known.has(asked) ? asked : 'all')
 }

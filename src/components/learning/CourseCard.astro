@@ -35,7 +35,7 @@ const counts = [
 ---
 
 <article class="lx-ccard">
-  <div class="lx-ccard__media" set:html={emblem} />
+  <div class="lx-ccard__media" aria-hidden="true" set:html={emblem} />
   <div class="lx-ccard__body">
     {counts ? <p class="lx-label">{counts}</p> : null}
     <Heading class="lx-ccard__title">
@@ -54,7 +54,7 @@ const counts = [
       ) : null
     }
     <span class="lx-ccard__cta" aria-hidden="true">
-      {t.startCourse}
+      {locale === 'fa' ? 'مشاهدهٔ دوره' : 'View course'}
       <span class="lx-arrow">→</span>
     </span>
   </div>

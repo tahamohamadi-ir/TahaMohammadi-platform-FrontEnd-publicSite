@@ -3,6 +3,11 @@ import { courseEmblem } from './emblem'
 
 describe('education artwork', () => {
   it.each([
+    ['mathematical-prerequisites', 'foundations'],
+    ['numerical-methods', 'numerical'],
+    ['mathematical-optimization', 'optimization'],
+    ['information-theory', 'coding'],
+    ['discrete-mathematics', 'network'],
     ['education', 'education'],
     ['calculus', 'calculus'],
     ['statistics-and-probability', 'statistics'],

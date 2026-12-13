@@ -13,9 +13,18 @@ type Subject =
   | 'language'
   | 'education'
   | 'general'
+  | 'coding'
+  | 'numerical'
+  | 'optimization'
+  | 'foundations'
 
 const publishedSubjects: Record<string, Subject> = {
   education: 'education',
+  'mathematical-prerequisites': 'foundations',
+  'discrete-mathematics': 'network',
+  'mathematical-optimization': 'optimization',
+  'numerical-methods': 'numerical',
+  'information-theory': 'coding',
   calculus: 'calculus',
   'elementary-linear-algebra': 'algebra',
   'statistics-and-probability': 'statistics',
@@ -195,6 +204,64 @@ function language(): string {
   )
 }
 
+function points(coords: number[][]): string {
+  return coords
+    .map(([x, y]) => `<circle class="em-acc-head" cx="${x}" cy="${y}" r="6"/>`)
+    .join('')
+}
+
+function foundations(): string {
+  return `<circle class="em-grid" fill="none" cx="230" cy="150" r="115"/>
+  <path class="em-base" fill="none" d="M65 150H405M230 22V278"/>
+  <path class="em-area" d="M230 150H322V81Z"/>
+  <path class="em-acc" fill="none" d="M230 150L322 81V150M275 150A45 45 0 0 0 266 123"/>
+  <path class="em-base" fill="none" d="M310 150V138H322"/>${points([
+    [322, 81],
+    [230, 150],
+  ])}`
+}
+
+function coding(): string {
+  return `<path class="em-base" fill="none" d="M75 143L185 55M185 185L295 125M295 225L405 185"/>
+  <path class="em-acc" fill="none" d="M75 143L185 185L295 225L405 262"/>
+  ${points([
+    [75, 143],
+    [185, 55],
+    [185, 185],
+    [295, 125],
+    [295, 225],
+    [405, 185],
+    [405, 262],
+  ])}`
+}
+
+function numerical(): string {
+  return (
+    frame() +
+    `<path class="em-base" fill="none" d="M75 198C170 -42 280 350 415 72"/>
+  <path class="em-acc" stroke-dasharray="6 6" fill="none" d="M75 198L149 116L229 149L318 183L415 72"/>
+  ${points([
+    [75, 198],
+    [149, 116],
+    [229, 149],
+    [318, 183],
+    [415, 72],
+  ])}`
+  )
+}
+
+function optimization(): string {
+  return `<g transform="rotate(-18 250 150)" fill="none">${[1, 2, 3, 4, 5].map((i) => `<ellipse class="${i === 5 ? 'em-base' : 'em-strong'}" cx="250" cy="150" rx="${34 * i}" ry="${19 * i}"/>`).join('')}</g>
+  <path class="em-acc" fill="none" d="M80 89L156 192L188 129L224 166L237 145L250 150"/>
+  ${points([
+    [80, 89],
+    [156, 192],
+    [188, 129],
+    [224, 166],
+    [250, 150],
+  ])}`
+}
+
 function book(): string {
   return (
     '<path class="em-base" fill="none" d="M240 98Q171 56 94 79V210Q171 185 240 227Q309 185 386 210V79Q309 56 240 98V227"/>' +
@@ -230,6 +297,10 @@ export function courseEmblem(
     statistics,
     language,
     education,
+    coding,
+    numerical,
+    optimization,
+    foundations,
     general: book,
   }
   const esc = label

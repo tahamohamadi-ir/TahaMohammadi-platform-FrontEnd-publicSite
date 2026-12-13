@@ -4,6 +4,38 @@ import { chapterParts, groupCourses, subjectFilters } from './course-groups'
 const slugs = (items: { slug?: string | null }[]) => items.map((i) => i.slug)
 
 describe('groupCourses', () => {
+  it.each(['fa', 'en'] as const)(
+    'maps the authored catalog in %s',
+    (locale) => {
+      const math = [
+        'mathematical-prerequisites',
+        'elementary-linear-algebra',
+        'calculus',
+        'discrete-mathematics',
+        'mathematical-optimization',
+        'numerical-methods',
+        'information-theory',
+      ]
+      const groups = groupCourses(
+        [
+          ...math,
+          'statistics-and-probability',
+          'english-language',
+          'cognitive-neuroscience',
+        ]
+          .reverse()
+          .map((slug) => ({ slug })),
+        locale,
+      )
+      expect(groups.map((g) => g.id)).toEqual([
+        'math',
+        'statistics',
+        'cognition',
+        'language',
+      ])
+      expect(slugs(groups[0].courses)).toEqual(math)
+    },
+  )
   it('groups by subject in reading order and keeps unknown courses', () => {
     const groups = groupCourses(
       [

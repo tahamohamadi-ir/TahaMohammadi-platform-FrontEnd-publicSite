@@ -11,14 +11,22 @@ type Label = Record<Locale, string>
 const CATEGORIES: { id: string; title: Label; slugs: string[] }[] = [
   {
     id: 'math',
-    title: { fa: 'ریاضیات و آمار', en: 'Mathematics and statistics' },
+    title: { fa: 'ریاضیات', en: 'Mathematics' },
     // Order is the suggested reading order.
     slugs: [
+      'mathematical-prerequisites',
       'elementary-linear-algebra',
       'calculus',
       'discrete-mathematics',
-      'statistics-and-probability',
+      'mathematical-optimization',
+      'numerical-methods',
+      'information-theory',
     ],
+  },
+  {
+    id: 'statistics',
+    title: { fa: 'آمار و احتمال', en: 'Statistics and probability' },
+    slugs: ['statistics-and-probability'],
   },
   {
     id: 'cognition',

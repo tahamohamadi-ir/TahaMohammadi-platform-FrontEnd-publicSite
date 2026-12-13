@@ -82,8 +82,10 @@ const courseCount = courseGroups.reduce((n, g) => n + g.courses.length, 0)
             class="lx-subjects"
             role="group"
             aria-label={locale === 'en' ? 'Filter by subject' : 'فیلتر موضوع'}
+            hidden
             data-subject-filters
           >
+            <span class="lx-filter-status" role="status" aria-atomic="true" />
             {[
               {
                 id: 'all',
@@ -179,3 +181,109 @@ const courseCount = courseGroups.reduce((n, g) => n + g.courses.length, 0)
 <script>
   import '../../scripts/education-filter'
 </script>
+
+<style>
+  .lx-edu-hero :global(.ui-section-lead__eyebrow) {
+    color: var(--accent-hover);
+  }
+  .lx-edu-hero :global(p),
+  .lx-ccards :global(p) {
+    text-align: start;
+    hyphens: manual;
+  }
+  .lx-edu-hero,
+  .teaching-page__sections {
+    --accent: var(--accent-hover);
+    min-inline-size: 0;
+  }
+  .lx-subjects,
+  .lx-ccards :global(.lx-ccard__link) {
+    scroll-margin-block-start: 10rem;
+  }
+
+  .lx-subjects[hidden] {
+    display: none;
+  }
+  .lx-filter-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .lx-subjects button {
+    min-block-size: 44px;
+    white-space: normal;
+    text-align: start;
+    max-inline-size: 100%;
+  }
+  .lx-subjects button:focus-visible {
+    outline: 3px solid var(--text);
+    outline-offset: 3px;
+  }
+  .lx-subjects button[aria-pressed='true']::before {
+    content: '';
+    width: 0.55em;
+    height: 0.85em;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+    margin-block-end: 0.2em;
+  }
+  .lx-edu-hero__media {
+    max-width: 22rem;
+    width: 100%;
+    justify-self: center;
+  }
+  .lx-ccards {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+  }
+  .lx-ccards :global(.lx-ccard) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .lx-ccards :global(.lx-ccard__media) {
+    aspect-ratio: auto;
+    height: clamp(9rem, 13vw, 12rem);
+    background: linear-gradient(
+      125deg,
+      var(--bg),
+      color-mix(in srgb, var(--accent) 7%, var(--surface))
+    );
+  }
+  .lx-ccards :global(.lx-ccard__media svg) {
+    width: auto;
+    max-width: 100%;
+    margin-inline: auto;
+  }
+  .lx-ccards :global(.lx-ccard__body) {
+    display: flex;
+    flex-direction: column;
+    padding: clamp(1rem, 2vw, 1.5rem);
+  }
+  .lx-ccards :global(.lx-ccard__cta) {
+    margin-block-start: auto;
+    padding-block-start: var(--s3);
+  }
+  .lx-ccards :global(.lx-ccard__meta) {
+    font-size: var(--text-sm);
+    line-height: 1.55;
+  }
+  .lx-ccards :global(.lx-ccard:focus-within) {
+    outline: 3px solid var(--text);
+    outline-offset: 3px;
+  }
+  @media (max-width: 46rem) {
+    .lx-edu-hero {
+      grid-template-columns: 1fr;
+    }
+    .lx-edu-hero__media {
+      display: none;
+    }
+    .lx-subjects button {
+      flex: 1 1 8rem;
+      padding-inline: var(--s2);
+      justify-content: space-between;
+    }
+  }
+</style>
