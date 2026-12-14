@@ -2,6 +2,8 @@
 
 # Public Site Task List
 
+2026-12-13 � Journey tabs retain ordered-list fallback without JavaScript. Light accent contrast and panel names covered by three Playwright checks in light, system and dark modes. Owner visual review pending.
+
 2026-12-13 · PCA, rank-limited SVD and truncated solve implemented locally in three bilingual lessons. Owner visual review pending. [Authoring guide](docs/math-labs.md).
 
 2026-12-13 · Dot, stable softmax and attention now accept validated LMD mappings. Original aliases retained. Local bilingual QA with default and alternate inputs complete. Owner visual review pending. [Authoring guide](docs/math-labs.md).
