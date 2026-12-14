@@ -1407,6 +1407,8 @@ html.js .lx-lesson.has-stage {
   }
 }
 .lx-ccard__media {
+  /* The fixed aspect ratio reserves space while distant artwork waits. */
+  content-visibility: auto;
   aspect-ratio: 16 / 9;
   border-bottom: 1px solid var(--line);
   background: var(--bg);

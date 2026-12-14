@@ -93,7 +93,7 @@ export function withRoadmapsLink<
 }
 
 export function localePath(locale: Locale, pathSegment = ''): string {
-  if (!pathSegment) return `/${locale}/`
+  if (!pathSegment || pathSegment === 'home') return `/${locale}/`
   return `/${locale}/${pathSegment}/`
 }
 

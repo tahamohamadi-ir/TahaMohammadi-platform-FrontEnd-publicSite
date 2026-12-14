@@ -7,6 +7,7 @@
  * the drawn relations. Never invents canonical content: labels fall back to
  * the public key (payload data), absent data omits the section.
  */
+import { atlasHref } from './canonical-href'
 import type { AtlasLocale, AtlasPayload } from './model'
 import { neighborhoodOf } from './neighborhood'
 
@@ -88,7 +89,7 @@ export function nodeInspectorModel(
           key: k,
           label: displayLabel(peer?.label, k),
           type: peer?.type ?? 'unknown',
-          href: peer?.canonical?.href,
+          href: atlasHref(peer?.canonical?.href),
           relationLabel: edge
             ? (typeLabel.get(edge.type) ?? edge.type)
             : undefined,
@@ -157,7 +158,7 @@ export function nodeInspectorModel(
           key: node.canonical.slug,
           label: node.canonical.title,
           type: node.canonical.family,
-          href: node.canonical.href,
+          href: atlasHref(node.canonical.href),
         },
       ],
     })
@@ -188,13 +189,13 @@ export function relationInspectorModel(
         key: relation.source,
         label: displayLabel(source?.label, relation.source),
         type: source?.type ?? 'unknown',
-        href: source?.canonical?.href,
+        href: atlasHref(source?.canonical?.href),
       },
       {
         key: relation.target,
         label: displayLabel(target?.label, relation.target),
         type: target?.type ?? 'unknown',
-        href: target?.canonical?.href,
+        href: atlasHref(target?.canonical?.href),
       },
     ],
   }

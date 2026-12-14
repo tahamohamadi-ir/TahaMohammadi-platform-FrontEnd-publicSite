@@ -2,6 +2,8 @@
 
 # Public Site Task List
 
+2026-12-14 · Mobile and link audit. Defer distant course artwork, enlarge account actions, fix home and Atlas destinations, and keep terms with no matching glossary entry as text. Missing definitions remain a course-authoring issue.
+
 2026-12-13 � Journey tabs retain ordered-list fallback without JavaScript. Light accent contrast and panel names covered by three Playwright checks in light, system and dark modes. Owner visual review pending.
 
 2026-12-13 · PCA, rank-limited SVD and truncated solve implemented locally in three bilingual lessons. Owner visual review pending. [Authoring guide](docs/math-labs.md).
