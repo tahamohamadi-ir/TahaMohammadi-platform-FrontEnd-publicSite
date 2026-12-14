@@ -9,6 +9,8 @@ export function initJourney(root: HTMLElement): void {
   if (!list || stages.length < 2) return
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 
+  // The static list becomes a group of tab panels only after enhancement.
+  list.setAttribute('role', 'presentation')
   const steps = document.createElement('div')
   steps.className = 'jp__steps'
   steps.setAttribute('role', 'tablist')
@@ -26,6 +28,8 @@ export function initJourney(root: HTMLElement): void {
     button.append(label, period)
     stage.setAttribute('role', 'tabpanel')
     stage.id = stage.id || `jp-stage-${i}`
+    button.id = `${stage.id}-tab`
+    stage.setAttribute('aria-labelledby', button.id)
     button.setAttribute('aria-controls', stage.id)
     steps.append(button)
     return button
