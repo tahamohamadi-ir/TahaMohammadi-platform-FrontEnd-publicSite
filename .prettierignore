@@ -1,5 +1,7 @@
 dist
 .e2e-serve-dist
+.evidence
+.lx-snap
 .astro
 coverage
 node_modules
@@ -11,6 +13,7 @@ tests/fixtures/contracts
 tests/fixtures/atlas
 src/generated
 content-snapshot/
+docs/quality/hero-v2-stage4_2/
 src/styles/vendor/
 public/katex/
 public/models/
