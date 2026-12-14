@@ -28,7 +28,8 @@ describe('PUBLIC-201 publications pages', () => {
     expect(html).toMatch(/data-state-variant="unavailable"/)
     expect(html).toMatch(/<h1[\s>]/)
     expect(html).toContain('Research Outputs')
-    expect(html).toMatch(/href="\/en\/home\/"/)
+    expect(html).toContain('href="/en/"')
+    expect(html).not.toContain('href="/en/home/"')
     expect(html).not.toMatch(/data-visual-id="PageFamilyIndexHero"/)
     expect(html).not.toMatch(
       /data-visual-id="PageFamilyBibliographyRowPlaceholder"/,
