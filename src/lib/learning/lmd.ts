@@ -672,7 +672,16 @@ class Compiler {
       const id =
         node.attributes?.id ||
         plainText(node.children).toLowerCase().replace(/\s+/g, '-')
-      const entry = this.ctx.glossary?.[id]
+      const glossary = this.ctx.glossary
+      const entry =
+        glossary && Object.hasOwn(glossary, id) ? glossary[id] : undefined
+      if (glossary && !entry) {
+        node.data = {
+          hName: 'span',
+          hProperties: { className: ['lx-term-missing'] },
+        }
+        return node
+      }
       node.data = {
         hName: 'a',
         hProperties: {

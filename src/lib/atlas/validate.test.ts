@@ -191,3 +191,21 @@ describe('validateAtlasPayload', () => {
     )
   })
 })
+
+it.each(['fa', 'en'] as const)(
+  'canonicalizes duplicated %s About links in both Atlas views',
+  async (locale) => {
+    const { buildAtlasIndexModel } = await import('./snapshot')
+    const { nodeInspectorModel } = await import('./inspector')
+    const payload = makeFixture()
+    const node = payload.nodes[1]
+    node.canonical!.href = '/' + locale + '/about/about/'
+    const expected = '/' + locale + '/about/'
+    expect(buildAtlasIndexModel(payload).nodes[1].href).toBe(expected)
+    expect(
+      nodeInspectorModel(payload, node.key, locale).sections.find(
+        (s) => s.id === 'canonical',
+      )?.items[0].href,
+    ).toBe(expected)
+  },
+)

@@ -8,6 +8,7 @@
  *   index model.
  */
 
+import { atlasHref } from './canonical-href'
 import { buildPublicApiUrl, canFetchPublicApi } from '../api/resolve-url'
 import type { AtlasPayload } from './model'
 import { validateAtlasPayload, type AtlasRejection } from './validate'
@@ -67,7 +68,7 @@ export function buildAtlasIndexModel(payload: AtlasPayload): AtlasIndexModel {
       // key as the display name: the key is payload data, never invented copy,
       // and every index entry needs an accessible name.
       label: node.label ?? node.key,
-      href: node.canonical?.href ?? null,
+      href: atlasHref(node.canonical?.href) ?? null,
     })),
     relations: payload.relations.map((relation) => ({
       key: relation.key,

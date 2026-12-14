@@ -201,6 +201,9 @@
 }
 
 .ac__links a {
+  display: inline-flex;
+  min-block-size: 2rem;
+  align-items: center;
   color: var(--accent);
   font-weight: 600;
 }
