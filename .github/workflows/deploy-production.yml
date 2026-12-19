@@ -232,5 +232,39 @@ jobs:
           if [ -n "$content_stamp" ]; then
             printf '%s\n' "$content_stamp" > /home/deploy/.public-site-content-stamp
           fi
+
+          # 7. Retain running images plus the 2 newest distinct image IDs per
+          #    app repo, then prune dangling images and excess build cache so
+          #    the 38 GB host disk never fills up from historical tags.
+          running_ids=$(docker ps -q | xargs -r docker inspect --format '{{.Image}}' | sort -u)
+          for repo in taha-web-prod taha-cms-prod taha-admin-prod; do
+            keep_ids="$running_ids"
+            seen_full=""
+            kept_distinct=0
+            mapfile -t repo_lines < <(docker images --format '{{.CreatedAt}}|{{.Repository}}:{{.Tag}}' "$repo" | sort -r)
+            for line in "${repo_lines[@]}"; do
+              ref="${line##*|}"
+              full_id=$(docker image inspect --format '{{.Id}}' "$ref" 2>/dev/null || true)
+              [ -n "$full_id" ] || continue
+              if ! printf '%s\n' "$seen_full" | grep -qxF "$full_id"; then
+                seen_full="${seen_full}"$'\n'"${full_id}"
+                if [ "$kept_distinct" -lt 2 ]; then
+                  keep_ids="${keep_ids}"$'\n'"${full_id}"
+                  kept_distinct=$((kept_distinct + 1))
+                fi
+              fi
+            done
+            for line in "${repo_lines[@]}"; do
+              ref="${line##*|}"
+              full_id=$(docker image inspect --format '{{.Id}}' "$ref" 2>/dev/null || true)
+              [ -n "$full_id" ] || continue
+              if ! printf '%s\n' "$keep_ids" | grep -qxF "$full_id"; then
+                docker rmi "$ref" >/dev/null 2>&1 || true
+              fi
+            done
+          done
+          docker image prune -f >/dev/null 2>&1 || true
+          docker builder prune -f --keep-storage=1GB >/dev/null 2>&1 || true
+
           echo "Deployed taha-web-prod:${release_id}"
           REMOTE
