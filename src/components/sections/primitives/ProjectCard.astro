@@ -1,0 +1,91 @@
+---
+import StatusPill from './StatusPill.astro'
+import ProjectDiagramCover from './ProjectDiagramCover.astro'
+import type { CardRecord } from '../../../lib/pages-content'
+import type { Locale } from '../../../lib/navigation'
+
+interface Props {
+  record: CardRecord
+  href: string
+  locale: Locale
+  variant?: 'featured' | 'grid' | 'row'
+  areaLabels?: string[]
+  areaIndexes?: number[]
+}
+
+const {
+  record,
+  href,
+  locale,
+  variant = 'grid',
+  areaLabels = [],
+  areaIndexes = [],
+} = Astro.props
+
+const readLabel = locale === 'fa' ? 'مطالعه جزئیات' : 'Read case study'
+const statusLabel = record.status === 'published' ? '' : (record.status ?? '')
+---
+
+{
+  variant === 'row' ? (
+    <li class="pg-row" data-areas={areaIndexes.join(' ')}>
+      <div>
+        <h3 class="pg-row__title">
+          <a href={href}>{record.title}</a>
+        </h3>
+        {areaLabels.length > 0 && (
+          <p class="pg-row__meta pg-label">{areaLabels.join(' · ')}</p>
+        )}
+      </div>
+      <p class="pg-row__summary">{record.summary}</p>
+      <span class="pg-row__go pg-arrow" aria-hidden="true">
+        →
+      </span>
+    </li>
+  ) : (
+    <li
+      class:list={['pg-card', variant === 'featured' && 'pg-card--featured']}
+      data-areas={areaIndexes.join(' ')}
+    >
+      <a class="pg-card__link" href={href}>
+        <div class="pg-card__media">
+          {record.coverUrl ? (
+            <img
+              src={record.coverUrl}
+              alt={record.title}
+              loading="lazy"
+              decoding="async"
+              width="640"
+              height="400"
+            />
+          ) : (
+            <ProjectDiagramCover
+              slug={record.slug}
+              family={record.family}
+              title={record.title}
+            />
+          )}
+        </div>
+        <div class="pg-card__body">
+          <div class="pg-card__meta">
+            {areaLabels.length > 0 && (
+              <span class="pg-label">{areaLabels.join(' · ')}</span>
+            )}
+            {statusLabel && <StatusPill label={statusLabel} tone="amber" />}
+            {!statusLabel && record.year && (
+              <span class="pg-label">{record.year}</span>
+            )}
+          </div>
+          <h3 class="pg-card__title">{record.title}</h3>
+          {record.summary && <p class="pg-card__summary">{record.summary}</p>}
+          <span class="pg-card__cta">
+            <span>{readLabel}</span>
+            <span class="pg-arrow" aria-hidden="true">
+              →
+            </span>
+          </span>
+        </div>
+      </a>
+    </li>
+  )
+}

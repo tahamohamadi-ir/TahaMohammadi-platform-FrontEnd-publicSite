@@ -1,0 +1,41 @@
+---
+import { safeHref } from '../../../lib/pages-content'
+
+interface Props {
+  href: string
+  label: string
+  variant?: 'primary' | 'secondary' | 'quiet' | 'link'
+  arrow?: boolean
+  external?: boolean
+  class?: string
+}
+
+const {
+  href,
+  label,
+  variant = 'primary',
+  arrow = false,
+  external = false,
+  class: className = '',
+} = Astro.props
+const url = safeHref(href)
+const isExternal = external || /^https?:\/\//i.test(url)
+---
+
+{
+  url && label && (
+    <a
+      class:list={['pg-btn', `pg-btn--${variant}`, className]}
+      href={url}
+      target={isExternal ? '_blank' : undefined}
+      rel={isExternal ? 'noopener noreferrer' : undefined}
+    >
+      <span>{label}</span>
+      {arrow && (
+        <span class="pg-arrow" aria-hidden="true">
+          →
+        </span>
+      )}
+    </a>
+  )
+}

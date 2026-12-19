@@ -1,0 +1,247 @@
+/* Data-driven CV screen layout and clean A4 print-to-PDF stylesheet. */
+
+.cv-live {
+  max-width: 920px;
+  margin-inline: auto;
+  padding: clamp(1.5rem, 3vw, 3rem) var(--gutter);
+  display: grid;
+  gap: var(--s5);
+}
+
+.cv-live__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s3);
+}
+
+.cv-live__tabs,
+.cv-live__exports {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+.cv-tab,
+.cv-export-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease);
+}
+
+.cv-tab[aria-selected='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.cv-export-btn--primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.cv-export-btn--primary:hover,
+.cv-export-btn--primary:focus-visible {
+  background: var(--accent-hover);
+}
+
+.cv-sheet {
+  padding: clamp(1.5rem, 4vw, 3rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  display: grid;
+  gap: var(--s5);
+}
+
+.cv-sheet[hidden] {
+  display: none;
+}
+
+.cv-sheet__header {
+  border-bottom: 2px solid var(--accent);
+  padding-bottom: var(--s4);
+}
+
+.cv-sheet__name {
+  margin: 0;
+  font-size: var(--text-2xl);
+  color: var(--text);
+}
+
+.cv-sheet__headline {
+  margin: var(--s1) 0 var(--s3);
+  color: var(--accent);
+  font-weight: 600;
+  font-size: var(--text-base);
+}
+
+.cv-sheet__contacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.cv-sheet__contacts a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.cv-sheet__contacts a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.cv-sheet__section h2 {
+  margin: 0 0 var(--s3);
+  padding-bottom: var(--s1);
+  border-bottom: 1px solid var(--line);
+  font-size: var(--text-sm);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+html[lang='fa'] .cv-sheet__section h2 {
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: var(--text-base);
+}
+
+.cv-sheet__summary {
+  margin: 0;
+  color: var(--text);
+  line-height: var(--leading-body);
+}
+
+.cv-sheet__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cv-sheet__chips li {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-size: var(--text-xs);
+}
+
+.cv-item {
+  display: grid;
+  gap: 4px;
+  margin-bottom: var(--s4);
+}
+
+.cv-item:last-child {
+  margin-bottom: 0;
+}
+
+.cv-item__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s2);
+  align-items: baseline;
+}
+
+.cv-item__org {
+  font-size: var(--text-sm);
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.cv-item__meta {
+  font-size: var(--text-xs);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.cv-item__list {
+  margin: var(--s1) 0 0;
+  padding-inline-start: 1.25rem;
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+}
+
+.cv-item__caveat {
+  margin: 2px 0 0;
+  font-size: var(--text-xs);
+  color: var(--muted);
+  font-style: italic;
+}
+
+.cv-skills {
+  display: grid;
+  gap: var(--s2);
+  font-size: var(--text-sm);
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 13mm 14mm;
+  }
+
+  header,
+  footer,
+  .site-header,
+  .site-footer,
+  .skip-link,
+  .cv-live__toolbar,
+  .cv-page__sections {
+    display: none !important;
+  }
+
+  body,
+  .site-main,
+  .cv-live {
+    background: #fff !important;
+    color: #111827 !important;
+    padding: 0 !important;
+    max-width: none !important;
+  }
+
+  .cv-sheet {
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+
+  .cv-sheet__header {
+    border-bottom-color: #097b69 !important;
+  }
+
+  .cv-sheet__section h2,
+  .cv-sheet__headline {
+    color: #097b69 !important;
+  }
+
+  .cv-item {
+    break-inside: avoid;
+  }
+}

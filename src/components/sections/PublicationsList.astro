@@ -1,11 +1,104 @@
 ---
-import FeaturedWork from './FeaturedWork.astro'
+import SectionBand from './primitives/SectionBand.astro'
+import SectionHead from './SectionHead.astro'
+import StatusPill from './primitives/StatusPill.astro'
+import ProjectDiagramCover from './primitives/ProjectDiagramCover.astro'
+import { cardRecords, recordHref, str } from '../../lib/pages-content'
 import type { Locale } from '../../lib/navigation'
+
 interface Props {
   settings: Record<string, unknown>
   locale: Locale
 }
 const { settings, locale } = Astro.props
+const records = cardRecords(settings.records)
+const spotlightItems = cardRecords(settings.spotlightBook)
+const spotlight = spotlightItems[0]
+const spotlightBadge =
+  str(settings.spotlightBadge) ||
+  (locale === 'fa' ? 'کتاب / دست‌نوشته' : 'Book manuscript')
 ---
 
-<FeaturedWork settings={{ ...settings, filterAreas: [] }} locale={locale} />
+{
+  (records.length > 0 || spotlight) && (
+    <SectionBand id="publications" tone="tinted">
+      <SectionHead
+        heading={str(settings.heading)}
+        lead={str(settings.lead)}
+        moreLabel={str(settings.moreLabel)}
+        moreUrl={str(settings.moreUrl)}
+      />
+
+      <div class:list={['pg-pubs', spotlight && 'pg-pubs--split']}>
+        {spotlight && (
+          <article class="pg-book-spotlight">
+            <a
+              class="pg-book-spotlight__link"
+              href={recordHref(locale, spotlight)}
+            >
+              <div class="pg-book-spotlight__media">
+                {spotlight.coverUrl ? (
+                  <img
+                    src={spotlight.coverUrl}
+                    alt={spotlight.title}
+                    loading="lazy"
+                    decoding="async"
+                    width="640"
+                    height="400"
+                  />
+                ) : (
+                  <ProjectDiagramCover
+                    slug={spotlight.slug}
+                    family="book"
+                    title={spotlight.title}
+                  />
+                )}
+              </div>
+              <div class="pg-book-spotlight__body">
+                <StatusPill label={spotlightBadge} tone="amber" />
+                <h3 class="pg-book-spotlight__title">{spotlight.title}</h3>
+                {spotlight.summary && (
+                  <p class="pg-book-spotlight__summary">{spotlight.summary}</p>
+                )}
+                <span class="pg-card__cta">
+                  <span>
+                    {locale === 'fa' ? 'مشاهده معرفی اثر' : 'Read overview'}
+                  </span>
+                  <span class="pg-arrow" aria-hidden="true">
+                    →
+                  </span>
+                </span>
+              </div>
+            </a>
+          </article>
+        )}
+
+        {records.length > 0 && (
+          <ul class="pg-pubs__list">
+            {records.map((record) => (
+              <li class="pg-pub-item">
+                <a class="pg-pub-item__link" href={recordHref(locale, record)}>
+                  <div class="pg-pub-item__text">
+                    <div class="pg-pub-item__meta">
+                      <span class="pg-label">{record.family}</span>
+                      {record.year && (
+                        <span class="pg-label">· {record.year}</span>
+                      )}
+                    </div>
+                    <h3 class="pg-pub-item__title">{record.title}</h3>
+                    {record.summary && (
+                      <p class="pg-pub-item__summary">{record.summary}</p>
+                    )}
+                  </div>
+                  <span class="pg-row__go pg-arrow" aria-hidden="true">
+                    →
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </SectionBand>
+  )
+}

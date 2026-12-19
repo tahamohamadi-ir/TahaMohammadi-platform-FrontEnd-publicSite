@@ -22,6 +22,9 @@ export interface QuestionView {
   /** Question is written in Arabic script (detected from the text). */
   rtl?: boolean
   unit?: string
+  /** Optional direct link to the matching published project case study. */
+  url?: string
+  urlLabel?: string
 }
 
 /** Every word the panel prints, so all of it can be edited in the CMS. */
@@ -323,6 +326,14 @@ export function marksMarkup(kind: ViewKind): string {
   )
 }
 
+function safeLinkUrl(raw: unknown): string {
+  if (typeof raw !== 'string') return ''
+  const trimmed = raw.trim()
+  if (!trimmed) return ''
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return trimmed
+  return /^https?:\/\//i.test(trimmed) ? trimmed : ''
+}
+
 /** Finished markup of the panel with view `index` showing. Printed at build time. */
 export function panelMarkup(
   views: QuestionView[],
@@ -337,11 +348,17 @@ export function panelMarkup(
         `<button class="q2v__tab" role="tab" type="button" aria-selected="${i === index}">${escapeHtml(x.tab)}</button>`,
     )
     .join('')
+  const linkHref = safeLinkUrl(v.url)
+  const linkText =
+    v.urlLabel?.trim() || (v.rtl ? 'مشاهده پروژه' : 'Inspect project')
+  const projectLink = linkHref
+    ? `<a class="q2v__project-link" href="${escapeHtml(linkHref)}">${escapeHtml(linkText)} <span class="pg-arrow" aria-hidden="true">→</span></a>`
+    : `<a class="q2v__project-link" hidden></a>`
   return (
     `<div class="q2v__tabs" role="tablist">${tabs}</div>` +
     `<div class="q2v__ask"><p class="q2v__question" dir="${v.rtl ? 'rtl' : 'ltr'}">${escapeHtml(v.question)}</p><p class="q2v__sql">${paintSql(v.sql)}</p></div>` +
     `<div class="q2v__chart"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${escapeHtml(v.question)}">${axesMarkup(v.kind)}${marksMarkup(v.kind)}</svg></div>` +
-    `<div class="q2v__foot"><span><span class="q2v__check">✓</span> ${escapeHtml(labels.checked)}</span><span class="q2v__readout"></span><span>${escapeHtml(labels.note)}</span></div>`
+    `<div class="q2v__foot"><span><span class="q2v__check">✓</span> ${escapeHtml(labels.checked)}</span><span class="q2v__readout"></span>${projectLink}<span>${escapeHtml(labels.note)}</span></div>`
   )
 }
 
@@ -360,6 +377,8 @@ export function cleanViews(raw: unknown): QuestionView[] {
       typeof row.sql !== 'string'
     )
       continue
+    const url = safeLinkUrl(row.url)
+    const urlLabel = typeof row.urlLabel === 'string' ? row.urlLabel.trim() : ''
     views.push({
       tab: row.tab,
       question: row.question,
@@ -367,6 +386,8 @@ export function cleanViews(raw: unknown): QuestionView[] {
       kind,
       rtl: /[\u0600-\u06FF]/.test(row.question),
       unit: kind === 'bars' ? ' h' : '',
+      ...(url ? { url } : {}),
+      ...(urlLabel ? { urlLabel } : {}),
     })
   }
   return views

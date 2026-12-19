@@ -102,17 +102,28 @@ export interface CardRecord {
   slug: string
   title: string
   summary: string
+  coverUrl?: string
+  status?: string
+  year?: string
 }
 
 /** Records the pages API returned, keeping only those with a title and slug. */
 export function cardRecords(value: unknown): CardRecord[] {
   return list<Record<string, unknown>>(value)
-    .map((item) => ({
-      family: str(item.family),
-      slug: str(item.slug),
-      title: str(item.title),
-      summary: str(item.summary),
-    }))
+    .map((item) => {
+      const coverUrl = safeHref(item.coverUrl) || undefined
+      const status = str(item.status) || undefined
+      const year = str(item.year) || undefined
+      return {
+        family: str(item.family),
+        slug: str(item.slug),
+        title: str(item.title),
+        summary: str(item.summary),
+        ...(coverUrl ? { coverUrl } : {}),
+        ...(status ? { status } : {}),
+        ...(year ? { year } : {}),
+      }
+    })
     .filter((item) => item.title && item.slug && item.family in FAMILY_SEGMENT)
 }
 

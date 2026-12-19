@@ -1,0 +1,476 @@
+---
+/** Lightweight theme-aware inline SVG architectural cover (<= 3 KB) for
+ * projects without a photographic cover image. Colors come purely from CSS
+ * custom properties so light and dark themes stay harmonized with zero extra requests. */
+interface Props {
+  slug: string
+  family?: string
+  title?: string
+}
+const { slug, family = 'project', title = '' } = Astro.props
+
+const s = slug.toLowerCase()
+const kind = /pars-sql|vtd/.test(s)
+  ? 'pipeline'
+  : /dataset|lora/.test(s)
+    ? 'matrix'
+    : /hc20dt|robot|pipe/.test(s)
+      ? 'arm'
+      : /wearlab|watch|sensor/.test(s)
+        ? 'wave'
+        : /eeg|bci|neuro/.test(s)
+          ? 'eeg'
+          : /dashboard|book|story/.test(s)
+            ? 'dashboard'
+            : /platform/.test(s)
+              ? 'architecture'
+              : family === 'book'
+                ? 'dashboard'
+                : 'grid'
+---
+
+<div
+  class="pg-diagram"
+  aria-hidden="true"
+  data-diagram={kind}
+  title={title || undefined}
+>
+  <svg
+    viewBox="0 0 400 250"
+    width="400"
+    height="250"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <defs>
+      <pattern
+        id={`dg-dots-${kind}`}
+        width="20"
+        height="20"
+        patternUnits="userSpaceOnUse"
+      >
+        <circle cx="2" cy="2" r="1" fill="var(--line-strong)" opacity="0.45"
+        ></circle>
+      </pattern>
+    </defs>
+    <rect width="400" height="250" fill="var(--surface-2)"></rect>
+    <rect width="400" height="250" fill={`url(#dg-dots-${kind})`}></rect>
+
+    {
+      kind === 'pipeline' && (
+        <g>
+          <rect
+            x="34"
+            y="96"
+            width="76"
+            height="58"
+            rx="8"
+            fill="var(--surface)"
+            stroke="var(--line-strong)"
+            stroke-width="1.5"
+          />
+          <line
+            x1="48"
+            y1="118"
+            x2="96"
+            y2="118"
+            stroke="var(--muted)"
+            stroke-width="2"
+            stroke-linecap="round"
+          />
+          <line
+            x1="48"
+            y1="132"
+            x2="82"
+            y2="132"
+            stroke="var(--accent)"
+            stroke-width="2"
+            stroke-linecap="round"
+          />
+          <path d="M110 125H158" stroke="var(--accent)" stroke-width="2" />
+          <rect
+            x="158"
+            y="84"
+            width="84"
+            height="82"
+            rx="10"
+            fill="var(--accent-soft)"
+            stroke="var(--accent)"
+            stroke-width="1.8"
+          />
+          <circle
+            cx="200"
+            cy="116"
+            r="14"
+            stroke="var(--accent)"
+            stroke-width="2"
+          />
+          <path
+            d="M194 116l4 4 8-8"
+            stroke="var(--accent)"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+          <line
+            x1="176"
+            y1="146"
+            x2="224"
+            y2="146"
+            stroke="var(--accent)"
+            stroke-width="2"
+            stroke-linecap="round"
+            opacity="0.6"
+          />
+          <path d="M242 125H290" stroke="var(--accent)" stroke-width="2" />
+          <rect
+            x="290"
+            y="90"
+            width="76"
+            height="70"
+            rx="8"
+            fill="var(--surface)"
+            stroke="var(--line-strong)"
+            stroke-width="1.5"
+          />
+          <rect
+            x="304"
+            y="130"
+            width="10"
+            height="18"
+            rx="2"
+            fill="var(--accent)"
+            opacity="0.7"
+          />
+          <rect
+            x="321"
+            y="114"
+            width="10"
+            height="34"
+            rx="2"
+            fill="var(--accent)"
+          />
+          <rect
+            x="338"
+            y="122"
+            width="10"
+            height="26"
+            rx="2"
+            fill="var(--flag)"
+          />
+        </g>
+      )
+    }
+
+    {
+      kind === 'matrix' && (
+        <g>
+          {Array.from({ length: 5 }).map((_, r) =>
+            Array.from({ length: 8 }).map((__, c) => {
+              const hot = (r + c) % 5 === 0
+              const flag = r === 2 && c === 5
+              return (
+                <rect
+                  x={62 + c * 35}
+                  y={52 + r * 30}
+                  width="26"
+                  height="20"
+                  rx="4"
+                  fill={
+                    flag
+                      ? 'var(--flag-soft)'
+                      : hot
+                        ? 'var(--accent-soft)'
+                        : 'var(--surface)'
+                  }
+                  stroke={
+                    flag
+                      ? 'var(--flag)'
+                      : hot
+                        ? 'var(--accent)'
+                        : 'var(--line-strong)'
+                  }
+                  stroke-width="1.2"
+                />
+              )
+            }),
+          )}
+        </g>
+      )
+    }
+
+    {
+      kind === 'arm' && (
+        <g>
+          <path d="M60 198H340" stroke="var(--line-strong)" stroke-width="2" />
+          <circle
+            cx="248"
+            cy="118"
+            r="24"
+            fill="var(--flag-soft)"
+            stroke="var(--flag)"
+            stroke-width="1.6"
+            stroke-dasharray="4 4"
+          />
+          <path
+            d="M110 198L165 118L296 76"
+            stroke="var(--accent)"
+            stroke-width="4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+          <circle
+            cx="110"
+            cy="198"
+            r="8"
+            fill="var(--surface)"
+            stroke="var(--accent)"
+            stroke-width="2.5"
+          />
+          <circle
+            cx="165"
+            cy="118"
+            r="7"
+            fill="var(--surface)"
+            stroke="var(--accent)"
+            stroke-width="2.5"
+          />
+          <circle
+            cx="296"
+            cy="76"
+            r="10"
+            fill="var(--accent-soft)"
+            stroke="var(--accent)"
+            stroke-width="2"
+          />
+          <circle cx="296" cy="76" r="3" fill="var(--accent)" />
+        </g>
+      )
+    }
+
+    {
+      kind === 'wave' && (
+        <g>
+          <rect
+            x="192"
+            y="42"
+            width="44"
+            height="166"
+            rx="4"
+            fill="var(--flag-soft)"
+            stroke="var(--flag)"
+            stroke-width="1"
+            stroke-dasharray="3 3"
+          />
+          <path
+            d="M24 132 C54 132 62 72 86 72 C108 72 114 166 136 166 C158 166 166 122 190 122"
+            stroke="var(--accent)"
+            stroke-width="2.5"
+            stroke-linecap="round"
+          />
+          <path
+            d="M238 122 C258 122 266 78 290 78 C312 78 320 162 344 162 C362 162 368 128 380 128"
+            stroke="var(--accent)"
+            stroke-width="2.5"
+            stroke-linecap="round"
+          />
+        </g>
+      )
+    }
+
+    {
+      kind === 'eeg' && (
+        <g stroke-width="1.8" stroke-linecap="round">
+          <path
+            d="M26 70 Q58 46 90 70 T154 70 T218 70 T282 70 T374 70"
+            stroke="var(--accent)"
+            opacity="0.95"
+          />
+          <path
+            d="M26 112 Q62 132 98 112 T170 112 T242 112 T314 112 T374 112"
+            stroke="var(--muted)"
+            opacity="0.7"
+          />
+          <path
+            d="M26 152 Q52 134 78 152 T130 152 T182 152 T234 152 T286 152 T374 152"
+            stroke="var(--accent)"
+            opacity="0.65"
+          />
+          <path
+            d="M26 190 Q70 176 114 190 T202 190 T290 190 T374 190"
+            stroke="var(--flag)"
+            opacity="0.8"
+          />
+        </g>
+      )
+    }
+
+    {
+      kind === 'dashboard' && (
+        <g>
+          <rect
+            x="44"
+            y="42"
+            width="312"
+            height="166"
+            rx="10"
+            fill="var(--surface)"
+            stroke="var(--line-strong)"
+            stroke-width="1.5"
+          />
+          <line
+            x1="44"
+            y1="74"
+            x2="356"
+            y2="74"
+            stroke="var(--line)"
+            stroke-width="1.5"
+          />
+          <circle cx="62" cy="58" r="3.5" fill="var(--line-strong)" />
+          <circle cx="76" cy="58" r="3.5" fill="var(--line-strong)" />
+          <rect
+            x="64"
+            y="92"
+            width="128"
+            height="96"
+            rx="6"
+            fill="var(--surface-2)"
+            stroke="var(--line)"
+          />
+          <path
+            d="M78 164 L106 142 L134 150 L162 114 L178 122"
+            stroke="var(--accent)"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+          <rect
+            x="208"
+            y="92"
+            width="128"
+            height="42"
+            rx="6"
+            fill="var(--accent-soft)"
+            stroke="var(--accent-border)"
+          />
+          <rect
+            x="208"
+            y="146"
+            width="60"
+            height="42"
+            rx="6"
+            fill="var(--surface-2)"
+            stroke="var(--line)"
+          />
+          <rect
+            x="276"
+            y="146"
+            width="60"
+            height="42"
+            rx="6"
+            fill="var(--flag-soft)"
+            stroke="var(--flag)"
+            stroke-opacity="0.5"
+          />
+        </g>
+      )
+    }
+
+    {
+      kind === 'architecture' && (
+        <g>
+          <rect
+            x="46"
+            y="54"
+            width="90"
+            height="48"
+            rx="8"
+            fill="var(--accent-soft)"
+            stroke="var(--accent)"
+            stroke-width="1.6"
+          />
+          <rect
+            x="155"
+            y="54"
+            width="90"
+            height="48"
+            rx="8"
+            fill="var(--surface)"
+            stroke="var(--line-strong)"
+            stroke-width="1.6"
+          />
+          <rect
+            x="264"
+            y="54"
+            width="90"
+            height="48"
+            rx="8"
+            fill="var(--surface)"
+            stroke="var(--line-strong)"
+            stroke-width="1.6"
+          />
+          <rect
+            x="100"
+            y="148"
+            width="200"
+            height="48"
+            rx="8"
+            fill="var(--surface)"
+            stroke="var(--accent-border)"
+            stroke-width="1.6"
+          />
+          <path
+            d="M91 102V125H200V148M200 102V148M309 102V125H200"
+            stroke="var(--accent)"
+            stroke-width="1.5"
+            opacity="0.8"
+          />
+        </g>
+      )
+    }
+
+    {
+      kind === 'grid' && (
+        <g>
+          <rect
+            x="52"
+            y="52"
+            width="140"
+            height="146"
+            rx="10"
+            fill="var(--surface)"
+            stroke="var(--line-strong)"
+            stroke-width="1.5"
+          />
+          <rect
+            x="208"
+            y="52"
+            width="140"
+            height="66"
+            rx="10"
+            fill="var(--accent-soft)"
+            stroke="var(--accent-border)"
+            stroke-width="1.5"
+          />
+          <rect
+            x="208"
+            y="132"
+            width="140"
+            height="66"
+            rx="10"
+            fill="var(--surface)"
+            stroke="var(--line-strong)"
+            stroke-width="1.5"
+          />
+          <path
+            d="M76 160 L108 130 L138 140 L168 100"
+            stroke="var(--accent)"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </g>
+      )
+    }
+  </svg>
+</div>

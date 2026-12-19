@@ -1,0 +1,28 @@
+---
+interface Props {
+  id?: string
+  tone?: 'canvas' | 'tinted'
+  compact?: boolean
+  class?: string
+}
+const {
+  id,
+  tone = 'canvas',
+  compact = false,
+  class: className = '',
+} = Astro.props
+---
+
+<section
+  id={id || undefined}
+  class:list={[
+    'pg-section',
+    tone === 'tinted' && 'pg-band--tinted',
+    compact && 'pg-section--compact',
+    className,
+  ]}
+>
+  <div class="pg-container">
+    <slot />
+  </div>
+</section>

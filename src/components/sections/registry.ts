@@ -6,6 +6,7 @@ import Journey from './Journey.astro'
 import JourneyPath from './JourneyPath.astro'
 import PublicationsList from './PublicationsList.astro'
 import WritingList from './WritingList.astro'
+import EducationShowcase from './EducationShowcase.astro'
 import RichText from './RichText.astro'
 import PullQuote from './PullQuote.astro'
 import MediaSplit from './MediaSplit.astro'
@@ -22,6 +23,7 @@ export const sectionRegistry = {
   journey_path: JourneyPath,
   publications_list: PublicationsList,
   writing_list: WritingList,
+  education_showcase: EducationShowcase,
   rich_text: RichText,
   pull_quote: PullQuote,
   media_split: MediaSplit,

@@ -1,5 +1,7 @@
 ---
+import SectionBand from './primitives/SectionBand.astro'
 import SectionHead from './SectionHead.astro'
+import ProjectCard from './primitives/ProjectCard.astro'
 import {
   cardRecords,
   lines,
@@ -15,6 +17,10 @@ interface Props {
 }
 const { settings, locale } = Astro.props
 const records = cardRecords(settings.records)
+const rawLayout = str(settings.layout)
+const layout: 'feature' | 'grid' | 'list' =
+  rawLayout === 'grid' || rawLayout === 'list' ? rawLayout : 'feature'
+const sectionId = str(settings.sectionId) || 'work'
 const areas = list<Record<string, unknown>>(settings.filterAreas)
   .map((area) => ({ label: str(area.label), slugs: lines(area.slugs) }))
   .filter((area) => area.label)
@@ -25,8 +31,8 @@ const countTemplate = str(settings.filterCountTemplate)
 
 {
   records.length > 0 && (
-    <section class="pg-section" id="work">
-      <div class="pg-container" data-work-filter>
+    <SectionBand id={sectionId} tone="tinted">
+      <div data-work-filter>
         <SectionHead
           heading={str(settings.heading)}
           lead={str(settings.lead)}
@@ -49,28 +55,46 @@ const countTemplate = str(settings.filterCountTemplate)
               ))}
           </div>
         )}
-        <ul class="pg-rows">
-          {records.map((record) => (
-            <li class="pg-row" data-areas={areaIndexes(record.slug).join(' ')}>
-              <div>
-                <h3 class="pg-row__title">
-                  <a href={recordHref(locale, record)}>{record.title}</a>
-                </h3>
-                {areaIndexes(record.slug).length > 0 && (
-                  <p class="pg-row__meta pg-label">
-                    {areaIndexes(record.slug)
-                      .map((index) => areas[index].label)
-                      .join(' · ')}
-                  </p>
-                )}
-              </div>
-              <p class="pg-row__summary">{record.summary}</p>
-              <span class="pg-row__go pg-arrow" aria-hidden="true">
-                →
-              </span>
-            </li>
-          ))}
-        </ul>
+        {layout === 'list' ? (
+          <ul class="pg-rows">
+            {records.map((record) => {
+              const idxs = areaIndexes(record.slug)
+              return (
+                <ProjectCard
+                  record={record}
+                  href={recordHref(locale, record)}
+                  locale={locale}
+                  variant="row"
+                  areaIndexes={idxs}
+                  areaLabels={idxs.map((i) => areas[i].label)}
+                />
+              )
+            })}
+          </ul>
+        ) : (
+          <ul
+            class:list={[
+              'pg-work-grid',
+              layout === 'feature' && 'pg-work-grid--feature',
+            ]}
+          >
+            {records.map((record, idx) => {
+              const idxs = areaIndexes(record.slug)
+              return (
+                <ProjectCard
+                  record={record}
+                  href={recordHref(locale, record)}
+                  locale={locale}
+                  variant={
+                    layout === 'feature' && idx === 0 ? 'featured' : 'grid'
+                  }
+                  areaIndexes={idxs}
+                  areaLabels={idxs.map((i) => areas[i].label)}
+                />
+              )
+            })}
+          </ul>
+        )}
         {countTemplate && areas.length > 0 && (
           <p
             class="pg-rows__count pg-label"
@@ -80,43 +104,13 @@ const countTemplate = str(settings.filterCountTemplate)
           />
         )}
       </div>
-    </section>
+    </SectionBand>
   )
 }
 
 <script>
+  import { initWorkFilter } from '../../scripts/work-filter'
   document
     .querySelectorAll<HTMLElement>('[data-work-filter]')
-    .forEach((root) => {
-      const filters = root.querySelector<HTMLElement>('[data-filters]')
-      const rows = Array.from(root.querySelectorAll<HTMLElement>('.pg-row'))
-      const count = root.querySelector<HTMLElement>('[data-count]')
-      if (!filters) return
-      const apply = (area: number): void => {
-        let shown = 0
-        for (const row of rows) {
-          const on =
-            area < 0 ||
-            (row.dataset.areas ?? '').split(' ').includes(String(area))
-          row.hidden = !on
-          if (on) shown += 1
-        }
-        filters.querySelectorAll<HTMLElement>('.pg-chip').forEach((chip) => {
-          chip.setAttribute(
-            'aria-pressed',
-            String(Number(chip.dataset.area) === area),
-          )
-        })
-        if (count) {
-          count.textContent = (count.dataset.template ?? '')
-            .replace('{n}', String(shown))
-            .replace('{total}', String(rows.length))
-        }
-      }
-      filters.addEventListener('click', (event) => {
-        const chip = (event.target as Element).closest<HTMLElement>('.pg-chip')
-        if (chip) apply(Number(chip.dataset.area))
-      })
-      apply(-1)
-    })
+    .forEach((root) => initWorkFilter(root))
 </script>

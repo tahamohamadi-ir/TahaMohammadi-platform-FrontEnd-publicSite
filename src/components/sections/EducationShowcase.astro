@@ -1,0 +1,143 @@
+---
+import SectionBand from './primitives/SectionBand.astro'
+import SectionHead from './SectionHead.astro'
+import ActionButton from './primitives/ActionButton.astro'
+import StatusPill from './primitives/StatusPill.astro'
+import { fetchTeachingIndex } from '../../lib/teaching-content'
+import { getRoadmaps } from '../../lib/roadmaps-content'
+import { courseCover } from '../../lib/learning/emblem'
+import { localePath, type Locale } from '../../lib/navigation'
+import { safeHref, str } from '../../lib/pages-content'
+
+interface Props {
+  settings: Record<string, unknown>
+  locale: Locale
+}
+
+const { settings, locale } = Astro.props
+const rawMax = Number(settings.maxCourses)
+const maxCourses =
+  Number.isFinite(rawMax) && rawMax >= 1 && rawMax <= 12
+    ? Math.floor(rawMax)
+    : 6
+
+const [teaching, roadmaps] = await Promise.all([
+  fetchTeachingIndex(locale),
+  getRoadmaps(locale),
+])
+
+const allCourses = teaching.status === 'ready' ? teaching.courses : []
+const featuredCourses = allCourses.slice(0, maxCourses)
+
+const heading =
+  str(settings.heading) ||
+  (locale === 'fa'
+    ? 'آموزش باز و آزمایشگاه‌های تعاملی'
+    : 'Open courses & interactive labs')
+const lead = str(settings.lead)
+const labHighlight = str(settings.labHighlight)
+const coursesUrl =
+  safeHref(settings.coursesUrl) || localePath(locale, 'education')
+const coursesLabel =
+  str(settings.coursesLabel) ||
+  (locale === 'fa' ? 'مرور همهٔ دوره‌ها' : 'Explore all courses')
+const roadmapsUrl =
+  safeHref(settings.roadmapsUrl) || localePath(locale, 'roadmaps')
+const roadmapsLabel =
+  str(settings.roadmapsLabel) ||
+  (locale === 'fa' ? 'نقشه‌های راه یادگیری' : 'Learning roadmaps')
+const countBadge =
+  allCourses.length > 0
+    ? locale === 'fa'
+      ? `${allCourses.length} دورهٔ منتشرشده`
+      : `${allCourses.length} published courses`
+    : ''
+const roadmapsBadge =
+  roadmaps.length > 0
+    ? locale === 'fa'
+      ? `${roadmaps.length} نقشهٔ راه`
+      : `${roadmaps.length} roadmaps`
+    : ''
+---
+
+<SectionBand id="education" tone="canvas">
+  <SectionHead
+    heading={heading}
+    lead={lead}
+    moreLabel={coursesLabel}
+    moreUrl={coursesUrl}
+  />
+
+  {
+    (countBadge || roadmapsBadge || labHighlight) && (
+      <div class="pg-edu__summary">
+        <div class="pg-edu__pills">
+          {countBadge && <StatusPill label={countBadge} tone="accent" dot />}
+          {roadmapsBadge && <StatusPill label={roadmapsBadge} tone="neutral" />}
+        </div>
+        {labHighlight && <p class="pg-edu__highlight">{labHighlight}</p>}
+      </div>
+    )
+  }
+
+  {
+    featuredCourses.length > 0 ? (
+      <ul class="pg-edu__grid">
+        {featuredCourses.map((course) => {
+          const coverBase = courseCover(course.slug)
+          const href = localePath(locale, `education/${course.slug}`)
+          return (
+            <li class="pg-edu-card">
+              <a class="pg-edu-card__link" href={href}>
+                {coverBase && (
+                  <div class="pg-edu-card__media">
+                    <img
+                      class="pg-edu-card__img pg-edu-card__img--dark"
+                      src={`${coverBase}-dark.webp`}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      width="480"
+                      height="300"
+                    />
+                    <img
+                      class="pg-edu-card__img pg-edu-card__img--light"
+                      src={`${coverBase}-light.webp`}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      width="480"
+                      height="300"
+                    />
+                  </div>
+                )}
+                <div class="pg-edu-card__body">
+                  <h3 class="pg-edu-card__title">{course.title}</h3>
+                  {course.summary && (
+                    <p class="pg-edu-card__summary">{course.summary}</p>
+                  )}
+                </div>
+              </a>
+            </li>
+          )
+        })}
+      </ul>
+    ) : (
+      <p class="pg-edu__empty">
+        {locale === 'fa'
+          ? 'فهرست دوره‌ها پس از اتصال به API منتشرشده در همین بخش نمایش داده می‌شود.'
+          : 'Published courses appear here automatically when connected to the live API.'}
+      </p>
+    )
+  }
+
+  <div class="pg-edu__actions">
+    <ActionButton
+      href={coursesUrl}
+      label={coursesLabel}
+      variant="primary"
+      arrow
+    />
+    <ActionButton href={roadmapsUrl} label={roadmapsLabel} variant="quiet" />
+  </div>
+</SectionBand>
