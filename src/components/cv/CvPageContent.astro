@@ -6,9 +6,11 @@ import Link from '../ui/Link.astro'
 import {
   formatDownloadMeta,
   getCvUnavailableCopy,
+  resumeExportHref,
   type CvPageModel,
 } from '../../lib/cv-content'
 import { localePath, type Locale } from '../../lib/navigation'
+import '../../styles/cv-print.css'
 
 interface Props {
   locale: Locale
@@ -16,7 +18,18 @@ interface Props {
 }
 
 const { locale, model } = Astro.props
+const isFa = locale === 'fa'
 const emptyCopy = getCvUnavailableCopy(locale)
+const resumes = model.status === 'ready' ? model.resumes : []
+const downloads = model.status === 'ready' ? model.downloads : []
+const variantLabel = (v: string) =>
+  v === 'academic'
+    ? isFa
+      ? 'رزومه آکادمیک'
+      : 'Academic CV'
+    : isFa
+      ? 'رزومه حرفه‌ای'
+      : 'Industry Resume'
 ---
 
 {
@@ -28,26 +41,256 @@ const emptyCopy = getCvUnavailableCopy(locale)
         headingLevel="h1"
         title={emptyCopy.title}
         message={emptyCopy.message}
-        actionLabel={locale === 'en' ? 'Back to home' : 'بازگشت به خانه'}
-        actionHref={localePath(locale, 'home')}
+        actionLabel={isFa ? 'بازگشت به خانه' : 'Back to home'}
+        actionHref={localePath(locale, '')}
       />
     </div>
-  ) : (
-    <AboutContactUtilityTemplate class="cv-page">
-      <PageFamilyProfileHeroShell
-        slot="lead"
-        locale={locale}
-        family="cv"
-        eyebrow={locale === 'en' ? 'Documents' : 'اسناد'}
-      />
+  ) : resumes.length > 0 ? (
+    <div class="cv-live" data-cv-root>
+      <div class="cv-live__toolbar">
+        {resumes.length > 1 && (
+          <div
+            class="cv-live__tabs"
+            role="tablist"
+            aria-label={isFa ? 'انتخاب نوع رزومه' : 'CV variant'}
+          >
+            {resumes.map((doc, idx) => (
+              <button
+                type="button"
+                class="cv-tab"
+                role="tab"
+                data-cv-tab={doc.variant}
+                aria-selected={idx === 0 ? 'true' : 'false'}
+              >
+                {variantLabel(doc.variant)}
+              </button>
+            ))}
+          </div>
+        )}
 
-      <div slot="records" class="cv-page__sections">
-        <section class="cv-page__section" aria-labelledby="cv-downloads-title">
+        <div class="cv-live__exports">
+          <a
+            class="cv-export-btn cv-export-btn--primary"
+            href={resumeExportHref(locale, resumes[0].variant, 'html', true)}
+            data-cv-pdf
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {isFa ? 'دانلود PDF (A4)' : 'Download PDF (A4)'}
+          </a>
+          <a
+            class="cv-export-btn"
+            href={resumeExportHref(locale, resumes[0].variant, 'md')}
+            data-cv-md
+          >
+            Markdown
+          </a>
+          <a
+            class="cv-export-btn"
+            href={resumeExportHref(locale, resumes[0].variant, 'json')}
+            data-cv-json
+          >
+            JSON
+          </a>
+        </div>
+      </div>
+
+      {resumes.map((doc, idx) => {
+        const d = doc.data
+        const h = d.header ?? {}
+        return (
+          <article
+            class="cv-sheet"
+            data-cv-panel={doc.variant}
+            data-pdf-href={resumeExportHref(locale, doc.variant, 'html', true)}
+            data-md-href={resumeExportHref(locale, doc.variant, 'md')}
+            data-json-href={resumeExportHref(locale, doc.variant, 'json')}
+            hidden={idx !== 0}
+          >
+            <header class="cv-sheet__header">
+              <h1 class="cv-sheet__name">{h.fullName || doc.title}</h1>
+              {h.headline && <p class="cv-sheet__headline">{h.headline}</p>}
+              <div class="cv-sheet__contacts">
+                {h.location && <span>{h.location}</span>}
+                {h.email && <a href={`mailto:${h.email}`}>{h.email}</a>}
+                {(h.links ?? []).map((link) =>
+                  link.url ? (
+                    <a
+                      href={link.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {link.label || link.url}
+                    </a>
+                  ) : null,
+                )}
+              </div>
+            </header>
+
+            {d.summary && (
+              <section class="cv-sheet__section">
+                <h2>{isFa ? 'خلاصه' : 'Summary'}</h2>
+                <p class="cv-sheet__summary">{d.summary}</p>
+              </section>
+            )}
+
+            {(d.researchInterests ?? []).length > 0 && (
+              <section class="cv-sheet__section">
+                <h2>{isFa ? 'علایق پژوهشی' : 'Research Interests'}</h2>
+                <ul class="cv-sheet__chips">
+                  {(d.researchInterests ?? []).map((i) => (
+                    <li>{i}</li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {(d.education ?? []).length > 0 && (
+              <section class="cv-sheet__section">
+                <h2>{isFa ? 'تحصیلات' : 'Education'}</h2>
+                {(d.education ?? []).map((e) => (
+                  <div class="cv-item">
+                    <div class="cv-item__head">
+                      <strong>{e.degree}</strong>
+                      <span class="cv-item__meta">
+                        {[e.period, e.gpa].filter(Boolean).join(' · ')}
+                      </span>
+                    </div>
+                    {e.institution && (
+                      <div class="cv-item__org">{e.institution}</div>
+                    )}
+                    {e.details && <p class="cv-sheet__summary">{e.details}</p>}
+                  </div>
+                ))}
+              </section>
+            )}
+
+            {(d.experience ?? []).length > 0 && (
+              <section class="cv-sheet__section">
+                <h2>{isFa ? 'سوابق حرفه‌ای' : 'Experience'}</h2>
+                {(d.experience ?? []).map((e) => (
+                  <div class="cv-item">
+                    <div class="cv-item__head">
+                      <strong>{e.role}</strong>
+                      <span class="cv-item__meta">{e.period}</span>
+                    </div>
+                    {e.organization && (
+                      <div class="cv-item__org">{e.organization}</div>
+                    )}
+                    {(e.highlights ?? []).length > 0 && (
+                      <ul class="cv-item__list">
+                        {(e.highlights ?? []).map((b) => (
+                          <li>{b}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                ))}
+              </section>
+            )}
+
+            {(d.projects ?? []).length > 0 && (
+              <section class="cv-sheet__section">
+                <h2>
+                  {isFa ? 'پروژه‌های پژوهشی و مهندسی' : 'Selected Projects'}
+                </h2>
+                {(d.projects ?? []).map((p) => (
+                  <div class="cv-item">
+                    <div class="cv-item__head">
+                      <strong>{p.title}</strong>
+                      <span class="cv-item__meta">{p.period}</span>
+                    </div>
+                    {p.summary && (
+                      <p class="cv-sheet__summary">
+                        {p.summary}{' '}
+                        {p.url && (
+                          <a
+                            href={p.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            {p.url}
+                          </a>
+                        )}
+                      </p>
+                    )}
+                    {p.caveat && <p class="cv-item__caveat">{p.caveat}</p>}
+                  </div>
+                ))}
+              </section>
+            )}
+
+            {(d.publications ?? []).length > 0 && (
+              <section class="cv-sheet__section">
+                <h2>
+                  {isFa ? 'آثار و دست‌نوشته‌ها' : 'Publications & Manuscripts'}
+                </h2>
+                <ul class="cv-item__list">
+                  {(d.publications ?? []).map((p) =>
+                    typeof p === 'string' ? (
+                      <li>{p}</li>
+                    ) : (
+                      <li>
+                        <strong>{p.title}</strong>
+                        {p.status ? ` (${p.status})` : ''}
+                      </li>
+                    ),
+                  )}
+                </ul>
+              </section>
+            )}
+
+            {(d.skills ?? []).length > 0 && (
+              <section class="cv-sheet__section">
+                <h2>{isFa ? 'مهارت‌ها و روش‌ها' : 'Skills & Methods'}</h2>
+                <div class="cv-skills">
+                  {(d.skills ?? []).map((s) => (
+                    <div>
+                      <strong>{s.category}:</strong> {s.items}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {(d.certificates ?? []).length > 0 && (
+              <section class="cv-sheet__section">
+                <h2>
+                  {isFa ? 'گواهی‌ها و دوره‌ها' : 'Certificates & Courses'}
+                </h2>
+                <ul class="cv-item__list">
+                  {(d.certificates ?? []).map((c) => (
+                    <li>
+                      {[c.title, c.issuer, c.hours].filter(Boolean).join(' · ')}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {(d.languages ?? []).length > 0 && (
+              <section class="cv-sheet__section">
+                <h2>{isFa ? 'زبان‌ها' : 'Languages'}</h2>
+                <p class="cv-sheet__summary">
+                  {(d.languages ?? [])
+                    .map((l) =>
+                      typeof l === 'string' ? l : `${l.name}: ${l.level}`,
+                    )
+                    .join(' · ')}
+                </p>
+              </section>
+            )}
+          </article>
+        )
+      })}
+
+      {downloads.length > 0 && (
+        <section class="cv-page__sections" aria-labelledby="cv-downloads-title">
           <h2 id="cv-downloads-title" class="cv-page__section-title">
-            {locale === 'en' ? 'Downloads' : 'دانلودها'}
+            {isFa ? 'فایل‌های آرشیوی' : 'Archived PDF files'}
           </h2>
           <ul class="cv-page__list">
-            {model.downloads.map((download) => (
+            {downloads.map((download) => (
               <li>
                 <article class="cv-page__card">
                   <h3 class="cv-page__card-title">{download.title}</h3>
@@ -60,7 +303,47 @@ const emptyCopy = getCvUnavailableCopy(locale)
                   <p class="cv-page__card-action">
                     <Link
                       href={download.href}
-                      label={locale === 'en' ? 'Download file' : 'دانلود فایل'}
+                      label={isFa ? 'دانلود فایل' : 'Download file'}
+                      variant="standalone"
+                      showIcon
+                    />
+                  </p>
+                </article>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  ) : (
+    <AboutContactUtilityTemplate class="cv-page">
+      <PageFamilyProfileHeroShell
+        slot="lead"
+        locale={locale}
+        family="cv"
+        eyebrow={isFa ? 'اسناد' : 'Documents'}
+      />
+
+      <div slot="records" class="cv-page__sections">
+        <section class="cv-page__section" aria-labelledby="cv-downloads-title">
+          <h2 id="cv-downloads-title" class="cv-page__section-title">
+            {isFa ? 'دانلودها' : 'Downloads'}
+          </h2>
+          <ul class="cv-page__list">
+            {downloads.map((download) => (
+              <li>
+                <article class="cv-page__card">
+                  <h3 class="cv-page__card-title">{download.title}</h3>
+                  {download.note ? (
+                    <p class="cv-page__card-note">{download.note}</p>
+                  ) : null}
+                  <p class="cv-page__card-meta">
+                    {formatDownloadMeta(download)}
+                  </p>
+                  <p class="cv-page__card-action">
+                    <Link
+                      href={download.href}
+                      label={isFa ? 'دانلود فایل' : 'Download file'}
                       variant="standalone"
                       showIcon
                     />
@@ -74,3 +357,43 @@ const emptyCopy = getCvUnavailableCopy(locale)
     </AboutContactUtilityTemplate>
   )
 }
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-cv-root]').forEach((root) => {
+    const tabs = Array.from(root.querySelectorAll<HTMLElement>('[data-cv-tab]'))
+    const panels = Array.from(
+      root.querySelectorAll<HTMLElement>('[data-cv-panel]'),
+    )
+    const pdfBtn = root.querySelector<HTMLAnchorElement>('[data-cv-pdf]')
+    const mdBtn = root.querySelector<HTMLAnchorElement>('[data-cv-md]')
+    const jsonBtn = root.querySelector<HTMLAnchorElement>('[data-cv-json]')
+
+    const select = (variant: string) => {
+      tabs.forEach((t) =>
+        t.setAttribute('aria-selected', String(t.dataset.cvTab === variant)),
+      )
+      panels.forEach((p) => {
+        const active = p.dataset.cvPanel === variant
+        p.hidden = !active
+        if (active) {
+          if (pdfBtn && p.dataset.pdfHref) pdfBtn.href = p.dataset.pdfHref
+          if (mdBtn && p.dataset.mdHref) mdBtn.href = p.dataset.mdHref
+          if (jsonBtn && p.dataset.jsonHref) jsonBtn.href = p.dataset.jsonHref
+        }
+      })
+    }
+
+    tabs.forEach((t) =>
+      t.addEventListener('click', () => {
+        if (t.dataset.cvTab) select(t.dataset.cvTab)
+      }),
+    )
+
+    if (pdfBtn) {
+      pdfBtn.addEventListener('click', (event) => {
+        event.preventDefault()
+        window.print()
+      })
+    }
+  })
+</script>

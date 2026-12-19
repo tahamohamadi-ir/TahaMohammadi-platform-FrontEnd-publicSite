@@ -1,0 +1,29 @@
+---
+interface Props {
+  label: string
+  tone?: 'accent' | 'neutral' | 'amber' | 'subtle'
+  dot?: boolean
+  class?: string
+}
+const {
+  label,
+  tone = 'neutral',
+  dot = false,
+  class: className = '',
+} = Astro.props
+---
+
+{
+  label && (
+    <span
+      class:list={[
+        'pg-pill',
+        `pg-pill--${tone}`,
+        dot && 'pg-pill--dot',
+        className,
+      ]}
+    >
+      {label}
+    </span>
+  )
+}

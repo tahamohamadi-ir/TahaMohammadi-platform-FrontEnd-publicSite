@@ -1,38 +1,74 @@
 ---
-import { safeHref, str } from '../../lib/pages-content'
+import SectionBand from './primitives/SectionBand.astro'
+import ActionButton from './primitives/ActionButton.astro'
+import { list, safeHref, str } from '../../lib/pages-content'
+
 interface Props {
   settings: Record<string, unknown>
 }
 const { settings } = Astro.props
 const primary = safeHref(settings.primaryUrl)
 const secondary = safeHref(settings.secondaryUrl)
+const paths = list<Record<string, unknown>>(settings.paths)
+  .map((item) => ({
+    title: str(item.title),
+    body: str(item.body),
+    label: str(item.label),
+    url: safeHref(item.url),
+  }))
+  .filter((item) => item.title && item.label && item.url)
+  .slice(0, 3)
 ---
 
 {
   str(settings.title) && (
-    <section class="pg-section">
-      <div class="pg-container">
-        <div class="pg-contact">
+    <SectionBand tone="tinted" compact>
+      <div class="pg-contact">
+        <div class="pg-contact__head">
           <h2 class="pg-contact__title">{str(settings.title)}</h2>
+          {str(settings.body) && (
+            <p class="pg-contact__body">{str(settings.body)}</p>
+          )}
           {(primary || secondary) && (
             <div class="pg-hero__actions">
               {primary && str(settings.primaryLabel) && (
-                <a class="pg-btn pg-btn--primary" href={primary}>
-                  {str(settings.primaryLabel)}
-                  <span class="pg-arrow" aria-hidden="true">
-                    →
-                  </span>
-                </a>
+                <ActionButton
+                  href={primary}
+                  label={str(settings.primaryLabel)}
+                  variant="primary"
+                  arrow
+                />
               )}
               {secondary && str(settings.secondaryLabel) && (
-                <a class="pg-btn pg-btn--quiet" href={secondary}>
-                  {str(settings.secondaryLabel)}
-                </a>
+                <ActionButton
+                  href={secondary}
+                  label={str(settings.secondaryLabel)}
+                  variant="quiet"
+                />
               )}
             </div>
           )}
         </div>
+
+        {paths.length > 0 && (
+          <ul class="pg-paths">
+            {paths.map((item) => (
+              <li class="pg-path">
+                <a class="pg-path__link" href={item.url}>
+                  <h3 class="pg-path__title">{item.title}</h3>
+                  {item.body && <p class="pg-path__body">{item.body}</p>}
+                  <span class="pg-card__cta">
+                    <span>{item.label}</span>
+                    <span class="pg-arrow" aria-hidden="true">
+                      →
+                    </span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
-    </section>
+    </SectionBand>
   )
 }

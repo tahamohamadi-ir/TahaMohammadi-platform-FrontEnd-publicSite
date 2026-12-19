@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest'
+import { cardRecords } from '../../lib/pages-content'
+import { cleanViews, panelMarkup } from '../../lib/visual/q2v'
+
+const LABELS = {
+  checked: 'Validated read-only',
+  note: 'Illustrative data',
+  reachable: 'reachable',
+  blocked: 'blocked',
+  outOfReach: 'out of reach',
+  live: 'live',
+  noData: 'no data',
+  flagged: 'flagged',
+}
+
+describe('Landing V4.1 helpers', () => {
+  it('cardRecords preserves optional coverUrl, status, and year safely', () => {
+    const out = cardRecords([
+      {
+        family: 'project',
+        slug: 'pars-sql-vtd-edge',
+        title: 'PARS-SQL',
+        summary: 'Local Persian Text-to-SQL.',
+        coverUrl: '/media/pars.webp',
+        status: 'draft',
+        year: '2026',
+      },
+      {
+        family: 'project',
+        slug: 'bad-url',
+        title: 'Bad URL',
+        summary: 'Unsafe cover rejected.',
+        coverUrl: 'javascript:alert(1)',
+      },
+    ])
+    expect(out).toHaveLength(2)
+    expect(out[0].coverUrl).toBe('/media/pars.webp')
+    expect(out[0].status).toBe('draft')
+    expect(out[0].year).toBe('2026')
+    expect(out[1].coverUrl).toBeUndefined()
+  })
+
+  it('q2v cleanViews keeps safe project links and drops unsafe URLs', () => {
+    const views = cleanViews([
+      {
+        tab: 'SQL',
+        question: 'Average sleep?',
+        sql: 'SELECT 1',
+        kind: 'bars',
+        url: '/en/projects/pars-sql-vtd-edge/',
+        urlLabel: 'Inspect PARS-SQL',
+      },
+      {
+        tab: 'Unsafe',
+        question: 'Bad?',
+        sql: 'SELECT 2',
+        kind: 'band',
+        url: 'javascript:void(0)',
+      },
+    ])
+    expect(views).toHaveLength(2)
+    expect(views[0].url).toBe('/en/projects/pars-sql-vtd-edge/')
+    expect(views[0].urlLabel).toBe('Inspect PARS-SQL')
+    expect(views[1].url).toBeUndefined()
+
+    const html = panelMarkup(views, LABELS, 0)
+    expect(html).toContain('class="q2v__project-link"')
+    expect(html).toContain('href="/en/projects/pars-sql-vtd-edge/"')
+    expect(html).toContain('Inspect PARS-SQL')
+
+    const htmlHidden = panelMarkup(views, LABELS, 1)
+    expect(htmlHidden).toContain('<a class="q2v__project-link" hidden></a>')
+  })
+})

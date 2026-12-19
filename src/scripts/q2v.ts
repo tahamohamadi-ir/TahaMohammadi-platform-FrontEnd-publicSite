@@ -36,6 +36,8 @@ export function initQuestionPanel(root: HTMLElement): void {
   const sql = root.querySelector<HTMLElement>('.q2v__sql')
   const svg = root.querySelector<SVGSVGElement>('svg')
   const readout = root.querySelector<HTMLElement>('.q2v__readout')
+  const projectLink =
+    root.querySelector<HTMLAnchorElement>('.q2v__project-link')
   if (!tabs || !question || !sql || !svg || !readout || views.length < 2) return
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -43,9 +45,43 @@ export function initQuestionPanel(root: HTMLElement): void {
   let raf = 0
   let current = 0
   let touched = false
+  let inView = true
   let target: { x: number; y: number } | null = null
 
+  function canAnimate(): boolean {
+    return (
+      !reduced &&
+      inView &&
+      document.visibilityState === 'visible' &&
+      root.isConnected
+    )
+  }
+
+  function updateProjectLink(view: QuestionView): void {
+    if (!projectLink) return
+    if (!view.url) {
+      projectLink.hidden = true
+      projectLink.removeAttribute('href')
+      return
+    }
+    projectLink.hidden = false
+    projectLink.href = view.url
+    const label =
+      view.urlLabel || (view.rtl ? 'مشاهده پروژه' : 'Inspect project')
+    projectLink.innerHTML = ''
+    projectLink.append(label, ' ')
+    const arrow = document.createElement('span')
+    arrow.className = 'pg-arrow'
+    arrow.setAttribute('aria-hidden', 'true')
+    arrow.textContent = '→'
+    projectLink.append(arrow)
+  }
+
   function live(time: number): void {
+    if (!canAnimate()) {
+      raf = 0
+      return
+    }
     const view = views[current]
     const t = time / 1000
     if (view.kind === 'eeg') {
@@ -74,9 +110,38 @@ export function initQuestionPanel(root: HTMLElement): void {
         readout!.textContent = `θ1 ${k.t1}° · θ2 ${k.t2}° · ${k.far ? labels.outOfReach : k.blocked ? labels.blocked : labels.reachable}`
       }
     }
-    if (view.kind === 'eeg' || view.kind === 'arm')
+    if (canAnimate() && (view.kind === 'eeg' || view.kind === 'arm'))
       raf = requestAnimationFrame(live)
+    else raf = 0
   }
+
+  function scheduleLive(): void {
+    const view = views[current]
+    if (
+      canAnimate() &&
+      raf === 0 &&
+      (view.kind === 'eeg' || view.kind === 'arm')
+    ) {
+      raf = requestAnimationFrame(live)
+    } else if (!canAnimate() && raf !== 0) {
+      cancelAnimationFrame(raf)
+      raf = 0
+    }
+  }
+
+  if (typeof IntersectionObserver !== 'undefined') {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          inView = entry.isIntersecting
+          scheduleLive()
+        }
+      },
+      { threshold: 0.05 },
+    )
+    observer.observe(root)
+  }
+  document.addEventListener('visibilitychange', scheduleLive)
 
   function show(index: number): void {
     current = index
@@ -92,14 +157,14 @@ export function initQuestionPanel(root: HTMLElement): void {
     )
     question!.dir = view.rtl ? 'rtl' : 'ltr'
     svg!.setAttribute('aria-label', view.question)
+    updateProjectLink(view)
     const finish = (): void => {
       question!.textContent = view.question
       sql!.innerHTML = paintSql(view.sql)
       svg!.classList.toggle('is-live', !reduced)
       svg!.innerHTML = axesMarkup(view.kind) + marksMarkup(view.kind)
       if (view.kind === 'eeg') readout!.textContent = labels.live
-      if (!reduced && (view.kind === 'eeg' || view.kind === 'arm'))
-        raf = requestAnimationFrame(live)
+      scheduleLive()
     }
     if (reduced) {
       finish()

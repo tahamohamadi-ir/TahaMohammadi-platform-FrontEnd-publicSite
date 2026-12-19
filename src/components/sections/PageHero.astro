@@ -1,7 +1,9 @@
 ---
 import QuestionPanel from './QuestionPanel.astro'
+import ActionButton from './primitives/ActionButton.astro'
+import StatusPill from './primitives/StatusPill.astro'
 import { cleanViews } from '../../lib/visual/q2v'
-import { safeHref, splitAccent, str } from '../../lib/pages-content'
+import { list, safeHref, splitAccent, str } from '../../lib/pages-content'
 import type { Locale } from '../../lib/navigation'
 
 interface Props {
@@ -14,9 +16,17 @@ const accent = splitAccent(title, str(settings.titleAccent))
 const variant = str(settings.variant) || 'statement'
 const media = settings.media as { url?: string; alt?: string } | undefined
 const hasPanel = variant !== 'compact' && cleanViews(settings.views).length > 0
-const hasMedia = variant !== 'compact' && !hasPanel && !!media?.url
+const hasMedia = variant !== 'compact' && !!media?.url
+const hasIdentityBar =
+  variant !== 'compact' &&
+  (Boolean(str(settings.identityName)) || (hasPanel && hasMedia))
 const primary = safeHref(settings.primaryUrl)
 const secondary = safeHref(settings.secondaryUrl)
+const tertiary = safeHref(settings.tertiaryUrl)
+const credentials = list<Record<string, unknown>>(settings.credentials)
+  .map((item) => ({ label: str(item.label), url: safeHref(item.url) }))
+  .filter((item) => item.label)
+  .slice(0, 4)
 ---
 
 {
@@ -29,10 +39,46 @@ const secondary = safeHref(settings.secondaryUrl)
       ]}
     >
       <div class="pg-container pg-hero__grid">
-        <div>
-          {str(settings.statusLine) && (
-            <p class="pg-status">{str(settings.statusLine)}</p>
+        <div class="pg-hero__copy">
+          {hasIdentityBar ? (
+            <div class="pg-hero__identity">
+              {hasMedia && (
+                <img
+                  class="pg-hero__avatar"
+                  src={media?.url}
+                  alt={media?.alt ?? str(settings.identityName)}
+                  loading="eager"
+                  fetchpriority="high"
+                  width="64"
+                  height="64"
+                />
+              )}
+              <div class="pg-hero__identity-text">
+                {str(settings.identityName) && (
+                  <p class="pg-hero__identity-name">
+                    {str(settings.identityName)}
+                  </p>
+                )}
+                {str(settings.identityRole) && (
+                  <p class="pg-hero__identity-role">
+                    {str(settings.identityRole)}
+                  </p>
+                )}
+              </div>
+              {str(settings.statusLine) && (
+                <StatusPill
+                  label={str(settings.statusLine)}
+                  tone="accent"
+                  dot
+                />
+              )}
+            </div>
+          ) : (
+            str(settings.statusLine) && (
+              <StatusPill label={str(settings.statusLine)} tone="accent" dot />
+            )
           )}
+
           <h1 class="pg-hero__title">
             {accent ? (
               <>
@@ -44,29 +90,58 @@ const secondary = safeHref(settings.secondaryUrl)
               title
             )}
           </h1>
+
           {str(settings.lead) && (
             <p class="pg-hero__lead">{str(settings.lead)}</p>
           )}
-          {(primary || secondary) && (
+
+          {credentials.length > 0 && (
+            <ul class="pg-hero__credentials" aria-label="Highlights">
+              {credentials.map((cred) => (
+                <li>
+                  {cred.url ? (
+                    <a class="pg-cred" href={cred.url}>
+                      {cred.label}
+                    </a>
+                  ) : (
+                    <span class="pg-cred">{cred.label}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {(primary || secondary || tertiary) && (
             <div class="pg-hero__actions">
               {primary && str(settings.primaryLabel) && (
-                <a class="pg-btn pg-btn--primary" href={primary}>
-                  {str(settings.primaryLabel)}
-                  <span class="pg-arrow" aria-hidden="true">
-                    →
-                  </span>
-                </a>
+                <ActionButton
+                  href={primary}
+                  label={str(settings.primaryLabel)}
+                  variant="primary"
+                  arrow
+                />
               )}
               {secondary && str(settings.secondaryLabel) && (
-                <a class="pg-btn pg-btn--quiet" href={secondary}>
-                  {str(settings.secondaryLabel)}
-                </a>
+                <ActionButton
+                  href={secondary}
+                  label={str(settings.secondaryLabel)}
+                  variant="quiet"
+                />
+              )}
+              {tertiary && str(settings.tertiaryLabel) && (
+                <ActionButton
+                  href={tertiary}
+                  label={str(settings.tertiaryLabel)}
+                  variant="link"
+                  arrow
+                />
               )}
             </div>
           )}
         </div>
+
         {hasPanel && <QuestionPanel settings={settings} />}
-        {hasMedia && (
+        {!hasPanel && hasMedia && (
           <img
             class="pg-hero__media"
             src={media?.url}
