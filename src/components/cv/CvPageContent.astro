@@ -20,7 +20,7 @@ interface Props {
 const { locale, model } = Astro.props
 const isFa = locale === 'fa'
 const emptyCopy = getCvUnavailableCopy(locale)
-const resumes = model.status === 'ready' ? model.resumes : []
+const resumes = model.status === 'ready' ? (model.resumes ?? []) : []
 const downloads = model.status === 'ready' ? model.downloads : []
 const variantLabel = (v: string) =>
   v === 'academic'

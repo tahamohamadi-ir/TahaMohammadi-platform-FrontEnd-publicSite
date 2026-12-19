@@ -68,7 +68,7 @@ export type CvPageModel =
   | {
       status: 'ready'
       downloads: PublicDownloadOut[]
-      resumes: PublicResumeDocument[]
+      resumes?: PublicResumeDocument[]
     }
 
 /** Approved seed.empty.cv.* unavailable copy — not a fabricated download. */
@@ -80,7 +80,7 @@ export function getCvUnavailableCopy(locale: Locale): {
     ? {
         title: getCvRouteTitle('en'),
         message:
-          'The current public CV is not yet available. A reviewed, owner-approved version will appear here when published.',
+          'The current public CV is not yet available for download. A reviewed, owner-approved version will be linked here when ready.',
       }
     : {
         title: getCvRouteTitle('fa'),
