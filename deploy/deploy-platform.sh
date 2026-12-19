@@ -47,6 +47,38 @@ checkout() { # checkout <repo> <ref> <dir>
   git -C "$3" checkout -q --detach FETCH_HEAD
   git -C "$3" rev-parse HEAD
 }
+prune_repo_images() { # prune_repo_images <repo> [keep_distinct=2]
+  local repo="$1"
+  local keep="${2:-2}"
+  local running_ids keep_ids seen_full kept_distinct line ref full_id
+  running_ids=$(docker ps -q | xargs -r docker inspect --format '{{.Image}}' | sort -u)
+  keep_ids="$running_ids"
+  seen_full=""
+  kept_distinct=0
+  mapfile -t lines < <(docker images --format '{{.CreatedAt}}|{{.Repository}}:{{.Tag}}' "$repo" | sort -r)
+  for line in "${lines[@]}"; do
+    ref="${line##*|}"
+    full_id=$(docker image inspect --format '{{.Id}}' "$ref" 2>/dev/null || true)
+    [ -n "$full_id" ] || continue
+    if ! printf '%s\n' "$seen_full" | grep -qxF "$full_id"; then
+      seen_full="${seen_full}"$'\n'"${full_id}"
+      if [ "$kept_distinct" -lt "$keep" ]; then
+        keep_ids="${keep_ids}"$'\n'"${full_id}"
+        kept_distinct=$((kept_distinct + 1))
+      fi
+    fi
+  done
+  for line in "${lines[@]}"; do
+    ref="${line##*|}"
+    full_id=$(docker image inspect --format '{{.Id}}' "$ref" 2>/dev/null || true)
+    [ -n "$full_id" ] || continue
+    if ! printf '%s\n' "$keep_ids" | grep -qxF "$full_id"; then
+      docker rmi "$ref" >/dev/null 2>&1 || true
+    fi
+  done
+  docker image prune -f >/dev/null 2>&1 || true
+  docker builder prune -f --keep-storage=1GB >/dev/null 2>&1 || true
+}
 
 mkdir -p "$WORK" "$BACKUPS"
 cd "$WORK"
@@ -74,6 +106,7 @@ if [[ " $COMPONENTS " == *" cms "* ]]; then
   docker exec taha-cms-prod-db-1 sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' | gzip > "$backup"
   test -s "$backup"
   echo "database backup: $backup ($(du -h "$backup" | cut -f1))"
+  ls -1t "$BACKUPS"/taha_prod-*.sql.gz 2>/dev/null | tail -n +15 | xargs -r rm -f || true
 
   # 3. Migrate with the new image, then switch the running service.
   previous=$(getenv CMS_RELEASE_ID)
@@ -92,6 +125,7 @@ if [[ " $COMPONENTS " == *" cms "* ]]; then
     exit 1
   fi
   echo "cms: taha-cms-prod:$tag (previous $previous)"
+  prune_repo_images taha-cms-prod 2
 fi
 
 if [[ " $COMPONENTS " == *" admin "* ]]; then
@@ -137,6 +171,7 @@ DOCKER
     exit 1
   fi
   echo "admin: taha-admin-prod:$tag (previous $previous)"
+  prune_repo_images taha-admin-prod 2
 fi
 
 dc ps
