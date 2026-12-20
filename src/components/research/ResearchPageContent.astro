@@ -50,6 +50,10 @@ const { locale, model } = Astro.props
 const routeTitle = getResearchRouteTitle(locale)
 const emptyCopy = getResearchUnavailableCopy(locale)
 const roleLine = getGatewayRoleLine(locale)
+const topicSlugs = new Set(model.topics.map((t) => t.slug.toLowerCase()))
+const distinctSystems = model.projects.filter(
+  (p) => !topicSlugs.has(p.slug.toLowerCase()),
+)
 ---
 
 {
@@ -149,7 +153,7 @@ const roleLine = getGatewayRoleLine(locale)
           />
         )}
 
-        {model.projects.length ? (
+        {distinctSystems.length ? (
           <section
             class="research-page__systems research-page__band"
             aria-labelledby="research-systems-title"
@@ -161,7 +165,7 @@ const roleLine = getGatewayRoleLine(locale)
               {locale === 'en' ? 'Research systems' : 'سامانه‌های پژوهشی'}
             </h2>
             <ul class="research-page__list">
-              {model.projects.map((project) => {
+              {distinctSystems.map((project) => {
                 const Icon = projectTypeIcon(project.project_type)
                 return (
                   <li>

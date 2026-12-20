@@ -124,4 +124,20 @@ describe('Landing V4.1 helpers', () => {
     )
     expect(pfCss).toMatch(/\.writing-page__search\s*\{[^}]*border:/)
   })
+
+  it('Wave C deduplicates research systems and balances education grid', () => {
+    const research = readFileSync(
+      new URL('../research/ResearchPageContent.astro', import.meta.url),
+      'utf8',
+    )
+    expect(research).toContain('distinctSystems')
+    expect(research).toContain('topicSlugs')
+
+    const teaching = readFileSync(
+      new URL('../teaching/TeachingPageContent.astro', import.meta.url),
+      'utf8',
+    )
+    expect(teaching).toContain('lx-roadmap-companion')
+    expect(teaching).toContain('teaching-page__talks-grid')
+  })
 })
