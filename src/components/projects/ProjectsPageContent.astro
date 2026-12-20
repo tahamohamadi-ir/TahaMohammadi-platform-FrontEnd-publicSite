@@ -46,8 +46,9 @@ function projectTypeIcon(value: string | null | undefined) {
   )
 }
 
+const projects = model.status === 'unavailable' ? [] : (model.projects ?? [])
 const typeCounts = new Map<string, number>()
-for (const project of model.projects) {
+for (const project of projects) {
   const key = (project.project_type ?? '').trim().toLowerCase()
   if (key) typeCounts.set(key, (typeCounts.get(key) ?? 0) + 1)
 }
