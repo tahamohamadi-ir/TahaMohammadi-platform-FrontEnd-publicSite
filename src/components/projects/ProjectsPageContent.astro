@@ -11,6 +11,7 @@ import {
 import CollectionIndexTemplate from '../templates/CollectionIndexTemplate.astro'
 import PageFamilyIndexHero from '../page-family/PageFamilyIndexHero.astro'
 import ContentState from '../state/ContentState.astro'
+import ProjectDiagramCover from '../sections/primitives/ProjectDiagramCover.astro'
 import {
   formatProjectAvailability,
   formatProjectType,
@@ -33,6 +34,7 @@ const PROJECT_TYPE_ICONS = {
   design: Palette,
   research: Microscope,
   software: Code2,
+  engineering: Code2,
   data: Database,
   public: Globe,
 } as const
@@ -43,6 +45,18 @@ function projectTypeIcon(value: string | null | undefined) {
     PROJECT_TYPE_ICONS[token as keyof typeof PROJECT_TYPE_ICONS] ?? FolderGit2
   )
 }
+
+const typeCounts = new Map<string, number>()
+for (const project of model.projects) {
+  const key = (project.project_type ?? '').trim().toLowerCase()
+  if (key) typeCounts.set(key, (typeCounts.get(key) ?? 0) + 1)
+}
+const filterItems = Array.from(typeCounts.entries()).map(([key, count]) => ({
+  key,
+  count,
+  label: formatProjectType(key, locale) || key,
+}))
+const allLabel = locale === 'en' ? 'All' : 'همه'
 ---
 
 {
@@ -68,56 +82,140 @@ function projectTypeIcon(value: string | null | undefined) {
         title={getProjectsRouteTitle(locale)}
       />
 
-      <ul slot="records" class="projects-page__list">
-        {model.projects.map((project, index) => {
-          const Icon = projectTypeIcon(project.project_type)
-          const typeLabel = formatProjectType(project.project_type, locale)
-          const availability = formatProjectAvailability(project, locale)
-          const featured = index === 0
-          return (
-            <li>
-              <article
-                class={[
-                  'projects-page__card',
-                  featured ? 'projects-page__card--featured' : '',
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
-                data-glow-card
+      <div slot="records" class="projects-page__collection" data-projects-root>
+        {filterItems.length > 1 ? (
+          <div
+            class="projects-page__filters"
+            role="group"
+            aria-label={
+              locale === 'en' ? 'Filter by category' : 'فیلتر بر اساس دسته'
+            }
+            data-projects-filter
+          >
+            <button
+              type="button"
+              class="projects-page__filter-btn"
+              data-filter-value=""
+              aria-pressed="true"
+            >
+              <span>{allLabel}</span>
+              <span class="projects-page__filter-count">
+                {model.projects.length}
+              </span>
+            </button>
+            {filterItems.map((item) => (
+              <button
+                type="button"
+                class="projects-page__filter-btn"
+                data-filter-value={item.key}
+                aria-pressed="false"
               >
-                <span class="projects-page__card-icon" aria-hidden="true">
-                  <Icon size={featured ? 28 : 22} strokeWidth={1.75} />
-                </span>
-                <div class="projects-page__card-body">
-                  <h2 class="projects-page__card-title">
-                    <a
-                      href={localePath(locale, `projects/${project.slug}`)}
-                      class="projects-page__card-link card-stretch-link"
-                    >
-                      {project.title}
-                    </a>
-                  </h2>
-                  {project.objective ? (
-                    <p class="projects-page__card-summary">
-                      {project.objective}
-                    </p>
-                  ) : null}
-                  <p class="projects-page__card-tags">
-                    {typeLabel ? (
-                      <span class="projects-page__card-tag">{typeLabel}</span>
-                    ) : null}
-                    {availability ? (
-                      <span class="projects-page__card-tag projects-page__card-tag--muted">
-                        {availability}
+                <span>{item.label}</span>
+                <span class="projects-page__filter-count">{item.count}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
+
+        <ul class="projects-page__list">
+          {model.projects.map((project, index) => {
+            const Icon = projectTypeIcon(project.project_type)
+            const typeKey = (project.project_type ?? '').trim().toLowerCase()
+            const typeLabel = formatProjectType(project.project_type, locale)
+            const availability = formatProjectAvailability(project, locale)
+            const featured = index === 0
+            return (
+              <li
+                class={featured ? 'projects-page__item--featured' : undefined}
+                data-project-type={typeKey}
+              >
+                <article
+                  class={[
+                    'projects-page__card',
+                    featured ? 'projects-page__card--featured' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                  data-glow-card
+                >
+                  <div class="projects-page__card-media">
+                    <ProjectDiagramCover
+                      slug={project.slug}
+                      family="project"
+                      title={project.title}
+                    />
+                  </div>
+                  <div class="projects-page__card-body">
+                    <div class="projects-page__card-head">
+                      <span class="projects-page__card-icon" aria-hidden="true">
+                        <Icon size={featured ? 22 : 18} strokeWidth={1.75} />
                       </span>
+                      <p class="projects-page__card-tags">
+                        {typeLabel ? (
+                          <span class="projects-page__card-tag">
+                            {typeLabel}
+                          </span>
+                        ) : null}
+                        {availability ? (
+                          <span class="projects-page__card-tag projects-page__card-tag--muted">
+                            {availability}
+                          </span>
+                        ) : null}
+                      </p>
+                    </div>
+                    <h2 class="projects-page__card-title">
+                      <a
+                        href={localePath(locale, `projects/${project.slug}`)}
+                        class="projects-page__card-link card-stretch-link"
+                      >
+                        {project.title}
+                      </a>
+                    </h2>
+                    {project.objective ? (
+                      <p class="projects-page__card-summary">
+                        {project.objective}
+                      </p>
                     ) : null}
-                  </p>
-                </div>
-              </article>
-            </li>
-          )
-        })}
-      </ul>
+                    <span class="projects-page__card-cta" aria-hidden="true">
+                      <span>
+                        {locale === 'en' ? 'Read case study' : 'مطالعه جزئیات'}
+                      </span>
+                      <span class="pg-arrow">→</span>
+                    </span>
+                  </div>
+                </article>
+              </li>
+            )
+          })}
+        </ul>
+      </div>
     </CollectionIndexTemplate>
   )
 }
+
+<script>
+  document
+    .querySelectorAll<HTMLElement>('[data-projects-root]')
+    .forEach((root) => {
+      const bar = root.querySelector<HTMLElement>('[data-projects-filter]')
+      if (!bar) return
+      const buttons = Array.from(
+        bar.querySelectorAll<HTMLButtonElement>('[data-filter-value]'),
+      )
+      const items = Array.from(
+        root.querySelectorAll<HTMLElement>('[data-project-type]'),
+      )
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.filterValue ?? ''
+          buttons.forEach((b) =>
+            b.setAttribute('aria-pressed', String(b === btn)),
+          )
+          items.forEach((item) => {
+            const match = !target || item.dataset.projectType === target
+            item.hidden = !match
+          })
+        })
+      })
+    })
+</script>

@@ -102,4 +102,26 @@ describe('Landing V4.1 helpers', () => {
     expect(pubs).toContain('familyLabel(record.family)')
     expect(pubs).toContain('انتشار علمی')
   })
+
+  it('Wave B adds book cover artwork, projects filters, and styled blog search', () => {
+    const cover = readFileSync(
+      new URL('./primitives/ProjectDiagramCover.astro', import.meta.url),
+      'utf8',
+    )
+    expect(cover).toContain("kind === 'book'")
+    expect(cover).toContain('dg-dots-${kind}-${slugKey}')
+
+    const projects = readFileSync(
+      new URL('../projects/ProjectsPageContent.astro', import.meta.url),
+      'utf8',
+    )
+    expect(projects).toContain('data-projects-filter')
+    expect(projects).toContain('ProjectDiagramCover')
+
+    const pfCss = readFileSync(
+      new URL('../../styles/page-families.css', import.meta.url),
+      'utf8',
+    )
+    expect(pfCss).toMatch(/\.writing-page__search\s*\{[^}]*border:/)
+  })
 })
