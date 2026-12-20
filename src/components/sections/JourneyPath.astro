@@ -48,51 +48,73 @@ const stepNum = (index: number) => String(index + 1).padStart(2, '0')
           </ol>
         </nav>
 
-        <ol class="jp-grid" data-count={stages.length}>
-          {stages.map((stage, index) => (
-            <li
-              id={`jp-stage-${index}`}
-              class:list={[
-                'jp-card',
-                index === stages.length - 1 && 'jp-card--current',
-              ]}
-            >
-              <div class="jp-card__head">
-                <div class="jp-card__meta">
-                  <span class="jp-card__num" aria-hidden="true">
-                    {stepNum(index)}
-                  </span>
-                  <div class="jp-card__labels">
-                    <span class="jp-card__label">{stage.label}</span>
-                    {stage.period && (
-                      <span class="jp-card__period">{stage.period}</span>
+        <div class="jp-timeline" data-journey-timeline>
+          <div class="jp-spine" aria-hidden="true">
+            <span class="jp-spine__track" />
+            <span class="jp-spine__fill" />
+          </div>
+
+          <ol class="jp-list">
+            {stages.map((stage, index) => (
+              <li
+                id={`jp-stage-${index}`}
+                class:list={[
+                  'jp-item',
+                  index % 2 === 1 && 'jp-item--alt',
+                  index === stages.length - 1 && 'jp-item--current',
+                ]}
+              >
+                <span class="jp-node" aria-hidden="true">
+                  <span class="jp-node__ring" />
+                  <span class="jp-node__core">{stepNum(index)}</span>
+                </span>
+                <span class="jp-connector" aria-hidden="true" />
+
+                <article
+                  class:list={[
+                    'jp-card',
+                    index === stages.length - 1 && 'jp-card--current',
+                  ]}
+                >
+                  <div
+                    class="jp-art"
+                    aria-hidden="true"
+                    set:html={glyphMarkup(glyphKindFor(index))}
+                  />
+                  <div class="jp-content">
+                    <div class="jp-card__meta">
+                      <span class="jp-card__label">{stage.label}</span>
+                      {stage.period && (
+                        <span class="jp-card__period">{stage.period}</span>
+                      )}
+                    </div>
+                    <h3 class="jp-card__title">{stage.title}</h3>
+                    {stage.org && <p class="jp-card__org">{stage.org}</p>}
+                    {stage.body && <p class="jp-card__body">{stage.body}</p>}
+                    {stage.carries && (
+                      <p class="jp-card__carries">
+                        <span class="pg-arrow" aria-hidden="true">
+                          →
+                        </span>
+                        <span>{stage.carries}</span>
+                      </p>
                     )}
                   </div>
-                </div>
-                <div
-                  class="jp-card__glyph"
-                  aria-hidden="true"
-                  set:html={glyphMarkup(glyphKindFor(index))}
-                />
-              </div>
-
-              <h3 class="jp-card__title">{stage.title}</h3>
-              {stage.org && <p class="jp-card__org">{stage.org}</p>}
-              {stage.body && <p class="jp-card__body">{stage.body}</p>}
-              {stage.carries && (
-                <p class="jp-card__carries">
-                  <span class="pg-arrow" aria-hidden="true">
-                    →
-                  </span>
-                  <span>{stage.carries}</span>
-                </p>
-              )}
-            </li>
-          ))}
-        </ol>
+                </article>
+              </li>
+            ))}
+          </ol>
+        </div>
 
         {closing.length > 0 && <p class="jp__closing">{closing.join(' ')}</p>}
       </div>
     </section>
   )
 }
+
+<script>
+  import { initJourneyTimeline } from '../../scripts/journey-timeline'
+  document
+    .querySelectorAll<HTMLElement>('[data-journey-timeline]')
+    .forEach((root) => initJourneyTimeline(root))
+</script>

@@ -73,15 +73,17 @@ describe('Landing V4.1 helpers', () => {
     expect(htmlHidden).toContain('<a class="q2v__project-link" hidden></a>')
   })
 
-  it('JourneyPath renders all stages in a bento grid without stepper hiding', () => {
+  it('JourneyPath renders an illustrated scroll timeline with no hidden stages', () => {
     const src = readFileSync(
       new URL('./JourneyPath.astro', import.meta.url),
       'utf8',
     )
-    expect(src).toContain('class="jp-arc"')
-    expect(src).toContain('class="jp-grid"')
+    expect(src).toContain('class="jp-timeline"')
+    expect(src).toContain('class="jp-spine"')
+    expect(src).toContain('class="jp-art"')
+    expect(src).toContain('class="jp-node"')
     expect(src).toContain('jp-card--current')
-    expect(src).not.toContain('initJourney')
+    expect(src).toContain('initJourneyTimeline')
     expect(src).not.toContain('.hidden')
     expect(src).not.toMatch(/\b(?<!aria-)hidden\b/)
   })

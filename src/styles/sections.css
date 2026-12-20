@@ -908,24 +908,133 @@ html:not(.js) .pg-filters {
   line-height: 1.25;
 }
 
-.jp-grid {
+/* alternating illustrated scroll timeline */
+.jp-timeline {
+  --jp-progress: 1;
+  position: relative;
+  margin-top: var(--s6);
+  padding-block: var(--s2) var(--s4);
+}
+
+.jp-spine {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 19px;
+  width: 3px;
+  pointer-events: none;
+}
+
+.jp-spine__track,
+.jp-spine__fill {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+}
+
+.jp-spine__track {
+  background: var(--line);
+}
+
+.jp-spine__fill {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--accent) 45%, var(--line)),
+    var(--accent)
+  );
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 36%, transparent);
+  transform: scaleY(var(--jp-progress));
+  transform-origin: top center;
+}
+
+.jp-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: var(--s4);
+  gap: var(--s6);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.jp-item {
+  position: relative;
+  padding-inline-start: 56px;
+  scroll-margin-top: 96px;
+}
+
+.jp-node {
+  position: absolute;
+  top: 28px;
+  inset-inline-start: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+}
+
+.jp-node__ring {
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--bg);
+  transition:
+    border-color var(--dur-slow) var(--ease),
+    box-shadow var(--dur-slow) var(--ease),
+    transform var(--dur-slow) var(--ease);
+}
+
+.jp-node__core {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  transition:
+    background var(--dur-slow) var(--ease),
+    color var(--dur-slow) var(--ease);
+}
+
+.jp-item.is-reached .jp-node__ring,
+.jp-item--current .jp-node__ring {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 5px var(--accent-soft);
+}
+
+.jp-item.is-reached .jp-node__core {
+  background: var(--accent-soft-hover);
+  color: var(--accent);
+}
+
+.jp-item--current .jp-node__core {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.jp-connector {
+  position: absolute;
+  top: 47px;
+  inset-inline-start: 40px;
+  width: 16px;
+  height: 2px;
+  background: var(--accent-border);
+  pointer-events: none;
+}
+
 .jp-card {
-  display: flex;
-  flex-direction: column;
-  padding: var(--s5);
+  position: relative;
+  display: grid;
+  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--surface-elevated);
   box-shadow: var(--shadow-sm);
-  scroll-margin-top: 96px;
   transition:
     border-color var(--dur) var(--ease),
     box-shadow var(--dur) var(--ease),
@@ -934,8 +1043,8 @@ html:not(.js) .pg-filters {
 
 .jp-card:hover {
   border-color: var(--accent-border);
-  box-shadow: var(--shadow-md);
-  transform: translateY(-2px);
+  box-shadow: var(--shadow-panel);
+  transform: translateY(-3px);
 }
 
 .jp-card:hover .pg-arrow {
@@ -949,96 +1058,50 @@ html[dir='rtl'] .jp-card:hover .pg-arrow {
 .jp-card--current {
   border-color: var(--accent-border);
   background: linear-gradient(
-    160deg,
-    color-mix(in srgb, var(--accent) 8%, var(--surface-elevated)),
+    155deg,
+    color-mix(in srgb, var(--accent) 9%, var(--surface-elevated)),
     var(--surface-elevated) 55%
   );
 }
 
-.jp-card__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--s3);
-  margin-block-end: var(--s4);
-}
-
-.jp-card__meta {
-  display: flex;
-  align-items: center;
-  gap: var(--s3);
-  min-width: 0;
-}
-
-.jp-card__num {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--line-strong);
-  border-radius: 50%;
-  background: var(--surface-2);
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  font-weight: 600;
-}
-
-.jp-card--current .jp-card__num {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--accent-ink);
-}
-
-.jp-card__labels {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-.jp-card__label {
-  color: var(--accent);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  line-height: 1.3;
-}
-
-.jp-card__period {
-  color: var(--muted);
-  font-size: var(--text-xs);
-  line-height: 1.3;
-}
-
-.jp-card__glyph {
+.jp-art {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
-  width: 64px;
-  height: 44px;
-  padding: 6px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
+  padding: var(--s3);
+  border-block-end: 1px solid var(--line);
+  background:
+    radial-gradient(
+      circle at 50% 40%,
+      color-mix(in srgb, var(--accent) 12%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      color-mix(in srgb, var(--line-strong) 45%, transparent) 1px,
+      transparent 1px
+    ),
+    var(--surface-2);
+  background-size:
+    100% 100%,
+    16px 16px,
+    100% 100%;
   color: var(--muted);
 }
 
-.jp-card--current .jp-card__glyph {
-  border-color: var(--accent-border);
-  background: var(--accent-soft);
+.jp-card--current .jp-art {
+  border-color: color-mix(in srgb, var(--accent) 26%, var(--line));
 }
 
 .jp-glyph {
   display: block;
   width: 100%;
+  max-width: 280px;
   height: auto;
   overflow: visible;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2;
+  stroke-width: 1.5;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -1049,10 +1112,15 @@ html[dir='rtl'] .jp-card:hover .pg-arrow {
 
 .jp-glyph .jp-accent {
   stroke: var(--accent);
+  stroke-width: 2;
 }
 
 .jp-glyph .jp-dash {
   stroke-dasharray: 0.04 0.05;
+}
+
+.jp-glyph .jp-dash-ring {
+  stroke-dasharray: 5 6;
 }
 
 .jp-glyph .jp-dot {
@@ -1064,13 +1132,144 @@ html[dir='rtl'] .jp-card:hover .pg-arrow {
   fill: var(--accent);
 }
 
+.jp-glyph .jp-accent-halo {
+  fill: var(--accent);
+  fill-opacity: 0.18;
+  stroke: none;
+}
+
 .jp-glyph .jp-ring {
-  fill: var(--bg);
+  fill: var(--surface-elevated);
   stroke: currentColor;
 }
 
 .jp-glyph .jp-ring.jp-accent {
   fill: none;
+}
+
+.jp-glyph .jp-plane {
+  stroke: var(--accent-border);
+  stroke-width: 1.4;
+}
+
+.jp-glyph .jp-plane-soft {
+  fill: color-mix(in srgb, var(--surface-elevated) 55%, transparent);
+  stroke: var(--line-strong);
+  stroke-width: 1.1;
+}
+
+.jp-glyph .jp-plane-edge {
+  fill: color-mix(in srgb, var(--accent) 10%, var(--surface-2));
+  stroke: var(--line-strong);
+  stroke-width: 1.1;
+}
+
+.jp-glyph .jp-plane-edge--dark {
+  fill: color-mix(in srgb, var(--accent) 18%, var(--surface));
+}
+
+.jp-glyph .jp-prism {
+  fill: color-mix(in srgb, var(--accent) 22%, var(--surface-elevated));
+  stroke: var(--accent);
+  stroke-width: 1.4;
+}
+
+.jp-glyph .jp-plate {
+  stroke: var(--line-strong);
+  stroke-width: 1.2;
+}
+
+.jp-glyph .jp-plate--main {
+  stroke: var(--accent-border);
+  stroke-width: 1.4;
+}
+
+.jp-glyph .jp-chip,
+.jp-glyph .jp-toast,
+.jp-glyph .jp-node-card,
+.jp-glyph .jp-ui-block {
+  fill: var(--surface-elevated);
+  stroke: var(--line-strong);
+  stroke-width: 1.2;
+}
+
+.jp-glyph .jp-node-card--accent {
+  fill: color-mix(in srgb, var(--accent) 14%, var(--surface-elevated));
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
+.jp-glyph .jp-node-bg {
+  fill: var(--surface-elevated);
+  stroke: var(--line-strong);
+  stroke-width: 1.3;
+}
+
+.jp-glyph .jp-node-bg--accent {
+  fill: color-mix(in srgb, var(--accent) 16%, var(--surface-elevated));
+  stroke: var(--accent);
+  stroke-width: 1.6;
+}
+
+.jp-glyph .jp-chip-bar {
+  fill: var(--line-strong);
+  stroke: none;
+}
+
+.jp-glyph .jp-chip-bar--accent {
+  fill: var(--accent);
+}
+
+.jp-glyph .jp-cta-pill {
+  fill: var(--accent);
+  fill-opacity: 0.85;
+  stroke: none;
+}
+
+.jp-glyph .jp-cursor-shape {
+  fill: var(--text);
+  stroke: var(--surface-elevated);
+  stroke-width: 1.4;
+}
+
+.jp-content {
+  display: flex;
+  flex-direction: column;
+  padding: var(--s5);
+}
+
+.jp-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  margin-block-end: var(--s3);
+}
+
+.jp-card__label {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border: 1px solid var(--accent-border);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.jp-card__period {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 1.3;
 }
 
 .jp-card__title {
@@ -1093,7 +1292,7 @@ html[dir='rtl'] .jp-card:hover .pg-arrow {
   color: var(--text);
   font-size: var(--text-sm);
   line-height: 1.7;
-  opacity: 0.9;
+  opacity: 0.92;
 }
 
 .jp-card__carries {
@@ -1117,63 +1316,117 @@ html[dir='rtl'] .jp-card:hover .pg-arrow {
 }
 
 .jp__closing {
-  margin: var(--s6) 0 0;
+  position: relative;
+  max-width: 72ch;
+  margin: var(--s6) auto 0;
   padding: var(--s4) var(--s5);
-  border: 1px solid var(--line);
-  border-inline-start: 3px solid var(--accent);
-  border-radius: var(--radius);
-  background: var(--surface);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(
+    140deg,
+    color-mix(in srgb, var(--accent) 8%, var(--surface)),
+    var(--surface)
+  );
   color: var(--text);
   font-size: var(--text-lg);
   font-weight: 500;
-  line-height: 1.5;
+  line-height: 1.55;
+  text-align: center;
 }
 
-@media (min-width: 900px) {
-  .jp-grid[data-count='5'] {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+@media (min-width: 960px) {
+  .jp-spine {
+    inset-inline-start: 50%;
+    transform: translateX(-50%);
   }
 
-  .jp-grid[data-count='5'] > .jp-card:nth-child(-n + 3) {
-    grid-column: span 2;
+  html[dir='rtl'] .jp-spine {
+    transform: translateX(50%);
   }
 
-  .jp-grid[data-count='5'] > .jp-card:nth-child(n + 4) {
-    grid-column: span 3;
+  .jp-list {
+    gap: var(--s7);
+  }
+
+  .jp-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr);
+    align-items: center;
+    padding-inline-start: 0;
+  }
+
+  .jp-node {
+    position: relative;
+    top: auto;
+    inset-inline-start: auto;
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: center;
+    width: 44px;
+    height: 44px;
+  }
+
+  .jp-node__core {
+    width: 32px;
+    height: 32px;
+  }
+
+  .jp-connector {
+    top: 50%;
+    inset-inline-start: calc(50% - 36px);
+    width: 16px;
+    transform: translateY(-50%);
+  }
+
+  .jp-item--alt .jp-connector {
+    inset-inline-start: calc(50% + 20px);
+  }
+
+  .jp-card {
+    grid-column: 1;
+    grid-row: 1;
+    grid-template-columns: minmax(190px, 0.9fr) minmax(0, 1.3fr);
+  }
+
+  .jp-item--alt .jp-card {
+    grid-column: 3;
+  }
+
+  .jp-art {
+    border-block-end: 0;
+    border-inline-end: 1px solid var(--line);
+  }
+
+  .jp-card--current .jp-art {
+    border-inline-end-color: color-mix(in srgb, var(--accent) 26%, var(--line));
   }
 }
 
-@media (min-width: 640px) and (max-width: 899px) {
-  .jp-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .jp-grid[data-count='5'] > .jp-card:last-child {
-    grid-column: 1 / -1;
-  }
-
+@media (max-width: 959px) {
   .jp-arc__step:not(:last-child)::after {
     display: none;
   }
 }
 
 @media (max-width: 639px) {
-  .jp-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .jp-arc__list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     padding: var(--s3);
   }
 
-  .jp-arc__step:not(:last-child)::after {
-    display: none;
+  .jp-item {
+    padding-inline-start: 48px;
+  }
+
+  .jp-connector {
+    width: 8px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .jp-card {
+  .jp-card,
+  .jp-node__ring,
+  .jp-node__core {
     transition: none;
   }
 
@@ -1183,6 +1436,138 @@ html[dir='rtl'] .jp-card:hover .pg-arrow {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .jp-item {
+    opacity: 0.45;
+    transform: translateY(16px);
+    transition:
+      opacity 560ms var(--ease),
+      transform 560ms var(--ease);
+  }
+
+  .jp-item.is-reached,
+  .jp-item--current {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .jp-glyph .jp-flow {
+    stroke-dasharray: 0.14 0.16;
+    animation: jp-flow 3.8s linear infinite;
+  }
+
+  .jp-glyph .jp-flow--delay {
+    animation-delay: -1.6s;
+  }
+
+  .jp-glyph .jp-pulse {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: jp-pulse 2.6s ease-in-out infinite;
+  }
+
+  .jp-glyph .jp-orbit {
+    animation: jp-orbit 14s linear infinite;
+  }
+
+  .jp-glyph .jp-float {
+    animation: jp-float 5.2s ease-in-out infinite;
+  }
+
+  .jp-glyph .jp-float--slow {
+    animation-duration: 7.4s;
+    animation-delay: -2.1s;
+  }
+
+  .jp-glyph .jp-wave {
+    animation: jp-wave 4.6s ease-in-out infinite;
+  }
+
+  .jp-glyph .jp-wave--slow {
+    animation-duration: 6.4s;
+    animation-delay: -1.4s;
+  }
+
+  .jp-glyph .jp-cursor {
+    animation: jp-cursor 4.2s ease-in-out infinite;
+  }
+
+  .jp-item--current .jp-node__ring {
+    animation: jp-ring-pulse 2.8s ease-in-out infinite;
+  }
+
+  @keyframes jp-flow {
+    from {
+      stroke-dashoffset: 0.6;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @keyframes jp-pulse {
+    0%,
+    100% {
+      transform: scale(0.92);
+      opacity: 0.25;
+    }
+    50% {
+      transform: scale(1.38);
+      opacity: 0.05;
+    }
+  }
+
+  @keyframes jp-orbit {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes jp-float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-4px);
+    }
+  }
+
+  @keyframes jp-wave {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(2.5px);
+    }
+  }
+
+  @keyframes jp-cursor {
+    0%,
+    100% {
+      transform: translate(0, 0);
+    }
+    45% {
+      transform: translate(-10px, -6px);
+    }
+    55% {
+      transform: translate(-10px, -6px) scale(0.92);
+    }
+    65% {
+      transform: translate(-10px, -6px);
+    }
+  }
+
+  @keyframes jp-ring-pulse {
+    0%,
+    100% {
+      box-shadow: 0 0 0 4px var(--accent-soft);
+    }
+    50% {
+      box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent) 4%, transparent);
+    }
+  }
+
   html.reveal-on .pg-section:not(.is-in) {
     opacity: 0;
     transform: translateY(18px);
@@ -1193,6 +1578,7 @@ html[dir='rtl'] .jp-card:hover .pg-arrow {
       opacity 600ms var(--ease),
       transform 600ms var(--ease);
   }
+}
 }
 
 /* ============================================================================
