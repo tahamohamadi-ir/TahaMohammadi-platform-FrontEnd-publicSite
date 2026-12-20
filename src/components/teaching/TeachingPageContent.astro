@@ -64,6 +64,12 @@ const courseGroups = [
 // Filters earn their place only when there is more than one subject.
 const filters = subjectFilters(courseGroups)
 const courseCount = courseGroups.reduce((n, g) => n + g.courses.length, 0)
+const uniqueRoadmaps = Array.from(roadmaps?.courses.values() ?? [])
+  .flat()
+  .filter(
+    (item, index, list) =>
+      list.findIndex((r) => r.roadmapSlug === item.roadmapSlug) === index,
+  )
 ---
 
 {
@@ -205,6 +211,57 @@ const courseCount = courseGroups.reduce((n, g) => n + g.courses.length, 0)
                   )
                 },
               )}
+              {group.kind === 'study' &&
+                study.length % 3 === 1 &&
+                uniqueRoadmaps.length > 0 && (
+                  <article class="lx-ccard lx-roadmap-companion">
+                    <div class="lx-roadmap-companion__inner">
+                      <span class="lx-roadmap-companion__eyebrow">
+                        {locale === 'fa' ? 'مسیر مطالعه' : 'Guided paths'}
+                      </span>
+                      <h3 class="lx-roadmap-companion__title">
+                        {locale === 'fa'
+                          ? 'نقشه‌های راه یادگیری'
+                          : 'Learning roadmaps'}
+                      </h3>
+                      <p class="lx-roadmap-companion__body">
+                        {locale === 'fa'
+                          ? 'نمی‌دانید از کجا شروع کنید؟ هر نقشهٔ راه ترتیب دقیق دوره‌ها و پیش‌نیازها را به هم وصل می‌کند.'
+                          : 'Not sure where to begin? Each roadmap links courses and prerequisites in a clear study order.'}
+                      </p>
+                      <ul class="lx-roadmap-companion__links">
+                        {uniqueRoadmaps.map((rm) => (
+                          <li>
+                            <a
+                              href={localePath(
+                                locale,
+                                `roadmaps/${rm.roadmapSlug}`,
+                              )}
+                            >
+                              <span>{rm.roadmapTitle || rm.roadmapSlug}</span>
+                              <span class="pg-arrow" aria-hidden="true">
+                                →
+                              </span>
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                      <a
+                        class="lx-roadmap-companion__cta"
+                        href={localePath(locale, 'roadmaps')}
+                      >
+                        <span>
+                          {locale === 'fa'
+                            ? 'مشاهده همه نقشه‌های راه'
+                            : 'Explore all roadmaps'}
+                        </span>
+                        <span class="pg-arrow" aria-hidden="true">
+                          →
+                        </span>
+                      </a>
+                    </div>
+                  </article>
+                )}
             </div>
           </section>
         ))}
@@ -217,24 +274,36 @@ const courseCount = courseGroups.reduce((n, g) => n + g.courses.length, 0)
             <h2 id="teaching-talks-title" class="teaching-page__section-title">
               {locale === 'en' ? 'Talks' : 'سخنرانی‌ها'}
             </h2>
-            <ul class="teaching-page__list">
-              {model.talks.map((talk) => (
-                <li>
-                  <article class="teaching-page__card">
-                    <h3 class="teaching-page__card-title">
-                      <a
-                        href={localePath(locale, `teaching/${talk.slug}`)}
-                        class="teaching-page__card-link"
-                      >
-                        {talk.title}
-                      </a>
-                    </h3>
-                    <p class="teaching-page__card-meta">
-                      {formatTalkCardMeta(talk, locale)}
-                    </p>
-                  </article>
-                </li>
-              ))}
+            <ul class="teaching-page__list teaching-page__talks-grid">
+              {model.talks.map((talk) => {
+                const rawMeta = formatTalkCardMeta(talk, locale)
+                return (
+                  <li>
+                    <article class="teaching-page__card teaching-page__talk-card">
+                      <span class="teaching-page__talk-badge">
+                        {locale === 'en' ? 'Talk' : 'ارائه'}
+                      </span>
+                      <h3 class="teaching-page__card-title">
+                        <a
+                          href={localePath(locale, `teaching/${talk.slug}`)}
+                          class="teaching-page__card-link card-stretch-link"
+                        >
+                          {talk.title}
+                        </a>
+                      </h3>
+                      {rawMeta ? (
+                        <p class="teaching-page__card-meta">{rawMeta}</p>
+                      ) : null}
+                      <span class="teaching-page__talk-cta" aria-hidden="true">
+                        <span>
+                          {locale === 'en' ? 'View talk' : 'مشاهده ارائه'}
+                        </span>
+                        <span class="pg-arrow">→</span>
+                      </span>
+                    </article>
+                  </li>
+                )
+              })}
             </ul>
           </section>
         ) : null}
@@ -374,6 +443,86 @@ const courseCount = courseGroups.reduce((n, g) => n + g.courses.length, 0)
   .lx-ccards :global(.lx-ccard:focus-within) {
     outline: 3px solid var(--text);
     outline-offset: 3px;
+  }
+  .lx-roadmap-companion {
+    display: flex;
+    border: 1px solid var(--accent-border);
+    border-radius: var(--radius-lg);
+    background: linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--accent) 10%, var(--surface-elevated)),
+      var(--surface-elevated) 60%
+    );
+    box-shadow: var(--shadow-sm);
+  }
+  .lx-roadmap-companion__inner {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--s3);
+    padding: clamp(1.25rem, 2.5vw, 2rem);
+  }
+  .lx-roadmap-companion__eyebrow {
+    color: var(--accent);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .lx-roadmap-companion__title {
+    margin: 0;
+    color: var(--text);
+    font-size: var(--text-2xl);
+    line-height: 1.25;
+  }
+  .lx-roadmap-companion__body {
+    max-width: 54ch;
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--text-base);
+    line-height: 1.65;
+  }
+  .lx-roadmap-companion__links {
+    display: grid;
+    gap: var(--s2);
+    margin: var(--s2) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .lx-roadmap-companion__links a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.65rem 0.95rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    font-weight: 600;
+    text-decoration: none;
+    transition:
+      border-color var(--dur-fast) var(--ease),
+      transform var(--dur-fast) var(--ease);
+  }
+  .lx-roadmap-companion__links a:hover {
+    border-color: var(--accent-border);
+    transform: translateY(-1px);
+  }
+  .lx-roadmap-companion__cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-top: auto;
+    padding-top: var(--s3);
+    color: var(--accent);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    text-decoration: none;
+  }
+  @media (min-width: 68rem) {
+    .lx-roadmap-companion {
+      grid-column: span 2;
+    }
   }
   @media (max-width: 46rem) {
     .lx-edu-hero {
