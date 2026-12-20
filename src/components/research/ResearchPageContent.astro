@@ -50,8 +50,10 @@ const { locale, model } = Astro.props
 const routeTitle = getResearchRouteTitle(locale)
 const emptyCopy = getResearchUnavailableCopy(locale)
 const roleLine = getGatewayRoleLine(locale)
-const topicSlugs = new Set(model.topics.map((t) => t.slug.toLowerCase()))
-const distinctSystems = model.projects.filter(
+const topicList = model.status === 'unavailable' ? [] : (model.topics ?? [])
+const projectList = model.status === 'unavailable' ? [] : (model.projects ?? [])
+const topicSlugs = new Set(topicList.map((t) => t.slug.toLowerCase()))
+const distinctSystems = projectList.filter(
   (p) => !topicSlugs.has(p.slug.toLowerCase()),
 )
 ---
