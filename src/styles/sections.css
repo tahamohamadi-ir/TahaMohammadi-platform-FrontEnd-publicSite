@@ -1385,7 +1385,7 @@ html[dir='rtl'] .jp-card:hover .pg-arrow {
   .jp-card {
     grid-column: 1;
     grid-row: 1;
-    grid-template-columns: minmax(190px, 0.9fr) minmax(0, 1.3fr);
+    grid-template-columns: minmax(175px, 0.78fr) minmax(0, 1.45fr);
   }
 
   .jp-item--alt .jp-card {
@@ -1444,6 +1444,7 @@ html[dir='rtl'] .jp-card:hover .pg-arrow {
       transform 560ms var(--ease);
   }
 
+  .jp-item:first-child,
   .jp-item.is-reached,
   .jp-item--current {
     opacity: 1;
@@ -2139,6 +2140,20 @@ html[data-theme='light'] .pg-edu-card__img--light {
 }
 
 /* Three-path CTA band */
+.pg-contact__head {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s5);
+}
+
+.pg-contact__copy {
+  min-width: 0;
+  max-width: 52ch;
+}
+
 .pg-contact__body {
   max-width: 52ch;
   margin: var(--s3) 0 0;

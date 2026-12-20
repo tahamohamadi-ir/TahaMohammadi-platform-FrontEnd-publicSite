@@ -145,9 +145,17 @@ const seriesFilters =
                     {book.isbn ? (
                       <p class="writing-page__card-isbn">ISBN {book.isbn}</p>
                     ) : null}
-                    <p class="writing-page__card-meta">
-                      {formatBookCardMeta(book, locale)}
-                    </p>
+                    {(() => {
+                      const meta = formatBookCardMeta(
+                        book.access_state === 'metadata_only'
+                          ? { ...book, access_state: '' }
+                          : book,
+                        locale,
+                      )
+                      return meta ? (
+                        <p class="writing-page__card-meta">{meta}</p>
+                      ) : null
+                    })()}
                   </article>
                 </li>
               ))}
