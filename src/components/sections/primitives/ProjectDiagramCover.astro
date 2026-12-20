@@ -10,23 +10,26 @@ interface Props {
 const { slug, family = 'project', title = '' } = Astro.props
 
 const s = slug.toLowerCase()
-const kind = /pars-sql|vtd/.test(s)
-  ? 'pipeline'
-  : /dataset|lora/.test(s)
-    ? 'matrix'
-    : /hc20dt|robot|pipe/.test(s)
-      ? 'arm'
-      : /wearlab|watch|sensor/.test(s)
-        ? 'wave'
-        : /eeg|bci|neuro/.test(s)
-          ? 'eeg'
-          : /dashboard|book|story/.test(s)
-            ? 'dashboard'
-            : /platform/.test(s)
-              ? 'architecture'
-              : family === 'book'
+const kind =
+  family === 'book'
+    ? 'book'
+    : /pars-sql|vtd/.test(s)
+      ? 'pipeline'
+      : /dataset|lora/.test(s)
+        ? 'matrix'
+        : /hc20dt|robot|pipe/.test(s)
+          ? 'arm'
+          : /wearlab|watch|sensor/.test(s)
+            ? 'wave'
+            : /eeg|bci|neuro/.test(s)
+              ? 'eeg'
+              : /dashboard|book|story/.test(s)
                 ? 'dashboard'
-                : 'grid'
+                : /platform/.test(s)
+                  ? 'architecture'
+                  : 'grid'
+const slugKey = s.replace(/[^a-z0-9]/g, '').slice(0, 12) || 'x'
+const patId = `dg-dots-${kind}-${slugKey}`
 ---
 
 <div
@@ -43,18 +46,135 @@ const kind = /pars-sql|vtd/.test(s)
     xmlns="http://www.w3.org/2000/svg"
   >
     <defs>
-      <pattern
-        id={`dg-dots-${kind}`}
-        width="20"
-        height="20"
-        patternUnits="userSpaceOnUse"
-      >
+      <pattern id={patId} width="20" height="20" patternUnits="userSpaceOnUse">
         <circle cx="2" cy="2" r="1" fill="var(--line-strong)" opacity="0.45"
         ></circle>
       </pattern>
     </defs>
     <rect width="400" height="250" fill="var(--surface-2)"></rect>
-    <rect width="400" height="250" fill={`url(#dg-dots-${kind})`}></rect>
+    <rect width="400" height="250" fill={`url(#${patId})`}></rect>
+
+    {
+      kind === 'book' && (
+        <g>
+          <ellipse
+            cx="200"
+            cy="214"
+            rx="94"
+            ry="10"
+            fill="var(--text)"
+            opacity="0.12"
+          />
+          <rect
+            x="118"
+            y="32"
+            width="164"
+            height="178"
+            rx="8"
+            fill="var(--surface)"
+            stroke="var(--line-strong)"
+            stroke-width="1.5"
+          />
+          <rect
+            x="110"
+            y="26"
+            width="164"
+            height="182"
+            rx="8"
+            fill="var(--surface)"
+            stroke="var(--accent-border)"
+            stroke-width="1.8"
+          />
+          <path
+            d="M118 26 H134 V208 H118 A8 8 0 0 1 110 200 V34 A8 8 0 0 1 118 26 Z"
+            fill="var(--accent)"
+            opacity="0.92"
+          />
+          <line
+            x1="138"
+            y1="26"
+            x2="138"
+            y2="208"
+            stroke="var(--accent-border)"
+            stroke-width="1.2"
+            opacity="0.7"
+          />
+          <rect
+            x="150"
+            y="46"
+            width="108"
+            height="46"
+            rx="6"
+            fill="var(--accent-soft)"
+            stroke="var(--accent-border)"
+            stroke-width="1.2"
+          />
+          <path
+            d="M162 80 L182 64 L202 72 L222 54 L244 62"
+            stroke="var(--accent)"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+          <circle cx="222" cy="54" r="3" fill="var(--flag)" />
+          <rect
+            x="150"
+            y="108"
+            width="86"
+            height="7"
+            rx="3.5"
+            fill="var(--text)"
+            opacity="0.75"
+          />
+          <rect
+            x="150"
+            y="122"
+            width="104"
+            height="5"
+            rx="2.5"
+            fill="var(--muted)"
+            opacity="0.55"
+          />
+          <rect
+            x="150"
+            y="133"
+            width="78"
+            height="5"
+            rx="2.5"
+            fill="var(--muted)"
+            opacity="0.45"
+          />
+          <rect
+            x="150"
+            y="156"
+            width="42"
+            height="14"
+            rx="7"
+            fill="var(--flag-soft)"
+            stroke="var(--flag)"
+            stroke-width="1"
+            stroke-opacity="0.65"
+          />
+          <line
+            x1="150"
+            y1="186"
+            x2="258"
+            y2="186"
+            stroke="var(--line-strong)"
+            stroke-width="1.2"
+          />
+          <rect
+            x="150"
+            y="192"
+            width="54"
+            height="4"
+            rx="2"
+            fill="var(--accent)"
+            opacity="0.6"
+          />
+        </g>
+      )
+    }
 
     {
       kind === 'pipeline' && (
