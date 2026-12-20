@@ -13,57 +13,86 @@ interface Props {
 const { settings } = Astro.props
 const stages = cleanStages(settings.stages)
 const closing = paragraphs(settings.closing)
+const heading = str(settings.heading)
+const stepNum = (index: number) => String(index + 1).padStart(2, '0')
 ---
 
 {
   stages.length > 1 && (
     <section class="pg-section jp" id="journey">
       <div class="pg-container">
-        <SectionHead
-          heading={str(settings.heading)}
-          lead={str(settings.lead)}
-        />
-        <div class="jp__body" data-journey>
-          <ol class="jp__stages">
+        <SectionHead heading={heading} lead={str(settings.lead)} />
+
+        <nav class="jp-arc" aria-label={heading || 'Journey'}>
+          <ol class="jp-arc__list">
             {stages.map((stage, index) => (
               <li
-                class="jp-stage"
-                data-label={stage.label}
-                data-period={stage.period}
+                class:list={[
+                  'jp-arc__step',
+                  index === stages.length - 1 && 'jp-arc__step--current',
+                ]}
               >
-                <div
-                  class="jp-stage__glyph"
-                  set:html={glyphMarkup(glyphKindFor(index))}
-                />
-                <div class="jp-stage__text">
-                  <p class="pg-label">
-                    {stage.period} · {stage.label}
-                  </p>
-                  <h3 class="jp-stage__title">{stage.title}</h3>
-                  {stage.org && <p class="jp-stage__org">{stage.org}</p>}
-                  {stage.body && <p class="jp-stage__body">{stage.body}</p>}
-                  {stage.carries && (
-                    <p class="jp-stage__carries">
-                      <span class="pg-arrow" aria-hidden="true">
-                        →
-                      </span>
-                      {stage.carries}
-                    </p>
-                  )}
-                </div>
+                <a class="jp-arc__link" href={`#jp-stage-${index}`}>
+                  <span class="jp-arc__dot" aria-hidden="true">
+                    {stepNum(index)}
+                  </span>
+                  <span class="jp-arc__text">
+                    <span class="jp-arc__label">{stage.label}</span>
+                    {stage.period && (
+                      <span class="jp-arc__period">{stage.period}</span>
+                    )}
+                  </span>
+                </a>
               </li>
             ))}
           </ol>
-        </div>
+        </nav>
+
+        <ol class="jp-grid" data-count={stages.length}>
+          {stages.map((stage, index) => (
+            <li
+              id={`jp-stage-${index}`}
+              class:list={[
+                'jp-card',
+                index === stages.length - 1 && 'jp-card--current',
+              ]}
+            >
+              <div class="jp-card__head">
+                <div class="jp-card__meta">
+                  <span class="jp-card__num" aria-hidden="true">
+                    {stepNum(index)}
+                  </span>
+                  <div class="jp-card__labels">
+                    <span class="jp-card__label">{stage.label}</span>
+                    {stage.period && (
+                      <span class="jp-card__period">{stage.period}</span>
+                    )}
+                  </div>
+                </div>
+                <div
+                  class="jp-card__glyph"
+                  aria-hidden="true"
+                  set:html={glyphMarkup(glyphKindFor(index))}
+                />
+              </div>
+
+              <h3 class="jp-card__title">{stage.title}</h3>
+              {stage.org && <p class="jp-card__org">{stage.org}</p>}
+              {stage.body && <p class="jp-card__body">{stage.body}</p>}
+              {stage.carries && (
+                <p class="jp-card__carries">
+                  <span class="pg-arrow" aria-hidden="true">
+                    →
+                  </span>
+                  <span>{stage.carries}</span>
+                </p>
+              )}
+            </li>
+          ))}
+        </ol>
+
         {closing.length > 0 && <p class="jp__closing">{closing.join(' ')}</p>}
       </div>
     </section>
   )
 }
-
-<script>
-  import { initJourney } from '../../scripts/journey'
-  document
-    .querySelectorAll<HTMLElement>('[data-journey]')
-    .forEach((root) => initJourney(root))
-</script>

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { cardRecords } from '../../lib/pages-content'
 import { cleanViews, panelMarkup } from '../../lib/visual/q2v'
@@ -70,5 +71,18 @@ describe('Landing V4.1 helpers', () => {
 
     const htmlHidden = panelMarkup(views, LABELS, 1)
     expect(htmlHidden).toContain('<a class="q2v__project-link" hidden></a>')
+  })
+
+  it('JourneyPath renders all stages in a bento grid without stepper hiding', () => {
+    const src = readFileSync(
+      new URL('./JourneyPath.astro', import.meta.url),
+      'utf8',
+    )
+    expect(src).toContain('class="jp-arc"')
+    expect(src).toContain('class="jp-grid"')
+    expect(src).toContain('jp-card--current')
+    expect(src).not.toContain('initJourney')
+    expect(src).not.toContain('.hidden')
+    expect(src).not.toMatch(/\b(?<!aria-)hidden\b/)
   })
 })
