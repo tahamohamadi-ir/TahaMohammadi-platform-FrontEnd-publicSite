@@ -87,4 +87,19 @@ describe('Landing V4.1 helpers', () => {
     expect(src).not.toContain('.hidden')
     expect(src).not.toMatch(/\b(?<!aria-)hidden\b/)
   })
+
+  it('base.css avoids justifying list items and PublicationsList localizes labels', () => {
+    const baseCss = readFileSync(
+      new URL('../../styles/base.css', import.meta.url),
+      'utf8',
+    )
+    expect(baseCss).not.toMatch(/main\s+p,\s*main\s+li\s*\{[^}]*justify/)
+
+    const pubs = readFileSync(
+      new URL('./PublicationsList.astro', import.meta.url),
+      'utf8',
+    )
+    expect(pubs).toContain('familyLabel(record.family)')
+    expect(pubs).toContain('انتشار علمی')
+  })
 })

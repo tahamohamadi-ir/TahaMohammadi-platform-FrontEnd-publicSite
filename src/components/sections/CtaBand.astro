@@ -25,10 +25,12 @@ const paths = list<Record<string, unknown>>(settings.paths)
     <SectionBand tone="tinted" compact>
       <div class="pg-contact">
         <div class="pg-contact__head">
-          <h2 class="pg-contact__title">{str(settings.title)}</h2>
-          {str(settings.body) && (
-            <p class="pg-contact__body">{str(settings.body)}</p>
-          )}
+          <div class="pg-contact__copy">
+            <h2 class="pg-contact__title">{str(settings.title)}</h2>
+            {str(settings.body) && (
+              <p class="pg-contact__body">{str(settings.body)}</p>
+            )}
+          </div>
           {(primary || secondary) && (
             <div class="pg-hero__actions">
               {primary && str(settings.primaryLabel) && (

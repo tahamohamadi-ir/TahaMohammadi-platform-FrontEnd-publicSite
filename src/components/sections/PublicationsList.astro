@@ -17,6 +17,16 @@ const spotlight = spotlightItems[0]
 const spotlightBadge =
   str(settings.spotlightBadge) ||
   (locale === 'fa' ? 'کتاب / دست‌نوشته' : 'Book manuscript')
+
+const FAMILY_LABELS: Record<string, { fa: string; en: string }> = {
+  publication: { fa: 'انتشار علمی', en: 'Publication' },
+  talk: { fa: 'ارائه', en: 'Talk' },
+  book: { fa: 'کتاب', en: 'Book' },
+  project: { fa: 'پروژه', en: 'Project' },
+  article: { fa: 'مقاله', en: 'Article' },
+}
+const familyLabel = (family: string): string =>
+  FAMILY_LABELS[family]?.[locale] ?? family
 ---
 
 {
@@ -80,7 +90,7 @@ const spotlightBadge =
                 <a class="pg-pub-item__link" href={recordHref(locale, record)}>
                   <div class="pg-pub-item__text">
                     <div class="pg-pub-item__meta">
-                      <span class="pg-label">{record.family}</span>
+                      <span class="pg-label">{familyLabel(record.family)}</span>
                       {record.year && (
                         <span class="pg-label">· {record.year}</span>
                       )}

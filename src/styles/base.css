@@ -1,11 +1,20 @@
 @layer base {
-  /* Running text is justified in both languages; components that centre or
-   * align text set their own text-align, which wins over this base layer. */
-  main p,
+  /* Running prose keeps gentle alignment; headings, lists, and cards always
+   * use natural start alignment to avoid stretched word spacing in Persian. */
+  main p {
+    text-align: start;
+  }
+
   main li {
-    text-align: justify;
-    text-justify: inter-word;
-    hyphens: auto;
+    text-align: start;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-align: start;
+    hyphens: none;
   }
 
   html {
