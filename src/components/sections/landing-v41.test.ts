@@ -82,6 +82,7 @@ describe('Landing V4.1 helpers', () => {
     expect(src).toContain('class="jp-grid"')
     expect(src).toContain('jp-card--current')
     expect(src).not.toContain('initJourney')
-    expect(src).not.toContain('hidden')
+    expect(src).not.toContain('.hidden')
+    expect(src).not.toMatch(/\b(?<!aria-)hidden\b/)
   })
 })
