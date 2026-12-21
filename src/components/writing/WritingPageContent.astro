@@ -3,6 +3,8 @@ import EditorialIndexTemplate from '../templates/EditorialIndexTemplate.astro'
 import PageFamilyIndexHero from '../page-family/PageFamilyIndexHero.astro'
 import ContentState from '../state/ContentState.astro'
 import ProjectDiagramCover from '../sections/primitives/ProjectDiagramCover.astro'
+import AccessCardBadge from '../access/AccessCardBadge.astro'
+import type { ContentAccessMeta } from '../../lib/access'
 import {
   formatBookCardMeta,
   formatPublishedDate,
@@ -154,6 +156,14 @@ const seriesFilters =
                           {book.title}
                         </a>
                       </h3>
+                      <AccessCardBadge
+                        locale={locale}
+                        targetType="book"
+                        targetKey={book.slug}
+                        access={
+                          (book as { access?: ContentAccessMeta | null }).access
+                        }
+                      />
                       {book.isbn ? (
                         <p class="writing-page__card-isbn">ISBN {book.isbn}</p>
                       ) : null}
@@ -258,6 +268,15 @@ const seriesFilters =
                         {article.title}
                       </a>
                     </h3>
+                    <AccessCardBadge
+                      locale={locale}
+                      targetType="article"
+                      targetKey={article.slug}
+                      access={
+                        (article as { access?: ContentAccessMeta | null })
+                          .access
+                      }
+                    />
                     {article.excerpt ? (
                       <p class="writing-page__card-summary">
                         {article.excerpt}

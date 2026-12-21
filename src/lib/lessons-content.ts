@@ -43,6 +43,35 @@ async function fetchJson<T>(path: string): Promise<T> {
   return parseJsonResponse<T>(response)
 }
 
+export async function getLessonsBulk(
+  locale: Locale,
+  courseSlug: string,
+): Promise<Map<string, LessonDetailOut> | null> {
+  if (!canFetchPublicApi()) return null
+  try {
+    const payload = await fetchJson<{
+      count: number
+      items: LessonDetailOut[]
+    }>(
+      `/api/v1/lessons/${locale}/bulk?course=${encodeURIComponent(courseSlug)}`,
+    )
+    if (!Array.isArray(payload?.items)) return null
+    const map = new Map<string, LessonDetailOut>()
+    for (const item of payload.items) {
+      if (
+        item.locale === locale &&
+        item.courseSlug === courseSlug &&
+        item.slug
+      ) {
+        map.set(item.slug, item)
+      }
+    }
+    return map
+  } catch {
+    return null
+  }
+}
+
 export async function getLessonDetail(
   locale: Locale,
   courseSlug: string,

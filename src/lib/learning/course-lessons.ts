@@ -2,7 +2,11 @@
  * Build-time course loader (Learning v2 phase 5): every lesson of a course
  * compiled once and shared by the course home, review, print and exam views.
  */
-import { getLessonDetail, type LessonDetailOut } from '../lessons-content'
+import {
+  getLessonDetail,
+  getLessonsBulk,
+  type LessonDetailOut,
+} from '../lessons-content'
 import { localePath, type Locale } from '../navigation'
 import {
   getCourseDetail,
@@ -109,14 +113,18 @@ export function loadCourseLessons(
   if (!hit) {
     hit = (async () => {
       await learningCopy(locale) // the compiler reads the CMS text too
+      // Wave 2B: fetch all visible lessons for the course in one request,
+      // falling back seamlessly to per-lesson fetches on older backends.
+      const bulkMap = await getLessonsBulk(locale, course.slug)
       const out: CourseLesson[] = []
       for (const ch of course.chapters ?? []) {
         for (const l of ch.lessons ?? []) {
-          // getLessonDetail turns any failure into null; one dropped request
-          // would silently empty this lesson in every course-wide view.
-          let detail = await getLessonDetail(locale, course.slug, l.slug)
-          for (let i = 0; !detail && i < 2; i++)
+          let detail = bulkMap?.get(l.slug) ?? null
+          if (!detail && !bulkMap) {
             detail = await getLessonDetail(locale, course.slug, l.slug)
+            for (let i = 0; !detail && i < 2; i++)
+              detail = await getLessonDetail(locale, course.slug, l.slug)
+          }
           out.push({
             chapterSlug: ch.slug,
             chapterTitle: ch.title,

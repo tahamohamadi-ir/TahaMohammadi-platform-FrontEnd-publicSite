@@ -12,6 +12,8 @@ import CollectionIndexTemplate from '../templates/CollectionIndexTemplate.astro'
 import PageFamilyIndexHero from '../page-family/PageFamilyIndexHero.astro'
 import ContentState from '../state/ContentState.astro'
 import ProjectDiagramCover from '../sections/primitives/ProjectDiagramCover.astro'
+import AccessCardBadge from '../access/AccessCardBadge.astro'
+import type { ContentAccessMeta } from '../../lib/access'
 import {
   formatProjectAvailability,
   formatProjectType,
@@ -172,6 +174,15 @@ const allLabel = locale === 'en' ? 'All' : 'همه'
                         {project.title}
                       </a>
                     </h2>
+                    <AccessCardBadge
+                      locale={locale}
+                      targetType="project"
+                      targetKey={project.slug}
+                      access={
+                        (project as { access?: ContentAccessMeta | null })
+                          .access
+                      }
+                    />
                     {project.objective ? (
                       <p class="projects-page__card-summary">
                         {project.objective}
