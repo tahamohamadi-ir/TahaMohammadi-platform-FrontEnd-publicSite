@@ -1,0 +1,54 @@
+---
+/** Reusable lock badge for restricted (`show_locked`) cards on list pages. */
+import { Lock } from 'lucide-astro'
+import type { ContentAccessMeta } from '../../lib/access'
+import type { Locale } from '../../lib/navigation'
+
+interface Props {
+  locale: Locale
+  targetType: 'project' | 'article' | 'book' | 'course' | 'lesson'
+  targetKey: string
+  access?: ContentAccessMeta | null
+}
+
+const { locale, targetType, targetKey, access } = Astro.props
+const locked = Boolean(access?.locked)
+const lockedLabel = locale === 'en' ? 'Members only' : 'دسترسی محدود'
+---
+
+{
+  locked ? (
+    <span
+      class="access-card-badge"
+      data-access-card-badge
+      data-access-card-key={`${targetType}:${targetKey}`}
+      data-unlocked-label={locale === 'en' ? 'Unlocked' : 'باز شد'}
+    >
+      <Lock aria-hidden="true" size={12} />
+      <span data-access-card-text>{lockedLabel}</span>
+    </span>
+  ) : null
+}
+
+<style>
+  .access-card-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.18rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--accent, #097b69);
+    background: color-mix(in srgb, var(--accent, #097b69) 12%, transparent);
+    width: fit-content;
+  }
+  .access-card-badge[data-unlocked='1'] {
+    color: #065f46;
+    background: rgba(16, 185, 129, 0.16);
+  }
+  :global([data-theme='dark']) .access-card-badge[data-unlocked='1'] {
+    color: #6ee7b7;
+    background: rgba(16, 185, 129, 0.22);
+  }
+</style>

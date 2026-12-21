@@ -28,6 +28,7 @@ const contactHref = localePath(locale, 'contact')
   data-access-key={targetKey}
   data-access-locale={locale}
   aria-label={copy.title}
+  data-preview-truncated={access.previewTruncated ? '1' : undefined}
 >
   <div class="access-lock-card__head">
     <span class="access-lock-card__badge">
@@ -70,6 +71,7 @@ const contactHref = localePath(locale, 'contact')
   .access-lock-card {
     margin: 2rem auto;
     max-width: 44rem;
+    position: relative;
     padding: 1.75rem;
     border-radius: 1rem;
     border: 1px solid
@@ -82,6 +84,27 @@ const contactHref = localePath(locale, 'contact')
     box-shadow: 0 10px 30px -18px rgba(15, 23, 42, 0.25);
     display: grid;
     gap: 0.85rem;
+  }
+  .access-lock-card[data-preview-truncated='1']::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: -4.5rem;
+    height: 4.5rem;
+    pointer-events: none;
+    background: linear-gradient(
+      to bottom,
+      transparent,
+      var(--surface-page, #f6f8f7)
+    );
+  }
+  :global([data-theme='dark'])
+    .access-lock-card[data-preview-truncated='1']::before {
+    background: linear-gradient(
+      to bottom,
+      transparent,
+      var(--surface-page, #0b1215)
+    );
   }
   .access-lock-card__badge {
     display: inline-flex;

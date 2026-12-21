@@ -329,6 +329,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/account/private-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Restricted items unlocked for the authenticated member */
+        get: operations["apps_api_public_access_account_private_catalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/account/progress": {
         parameters: {
             query?: never;
@@ -975,6 +992,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/media/{media_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download an active media file with ADR-0014 owner access checks */
+        get: operations["apps_api_api_download_protected_media"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/members/{handle}": {
         parameters: {
             query?: never;
@@ -1458,6 +1492,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cv/{locale}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Public Resumes */
+        get: operations["apps_api_public_resume_list_public_resumes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cv/{locale}/{variant}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Public Resume */
+        get: operations["apps_api_public_resume_get_public_resume"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cv/{locale}/{variant}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Public Resume */
+        get: operations["apps_api_public_resume_export_public_resume"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lessons/{locale}": {
         parameters: {
             query?: never;
@@ -1481,6 +1566,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lessons/{locale}/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Return all visible course lessons in one batched request (Wave 2A) */
+        get: operations["apps_api_api_list_lessons_bulk"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lessons/{locale}/{courseSlug}/{lessonSlug}": {
         parameters: {
             query?: never;
@@ -1495,7 +1597,7 @@ export interface paths {
          *     Guards:
          *     - Parent course must exist and be published in locale (or 404).
          *     - Lesson must exist and be published in locale and belong to course (or 404).
-         *     - Draft lessons are excluded from neighbors.
+         *     - Draft lessons and unauthorized hidden lessons are excluded from neighbors.
          */
         get: operations["apps_api_api_get_lesson_detail"];
         put?: never;
@@ -1659,6 +1761,7 @@ export interface components {
          * @description Public article detail including sanitized rich-text body and optional story.
          */
         ArticleDetailOut: {
+            access?: components["schemas"]["ContentAccessOut"] | null;
             /** Accessibility Notes */
             accessibility_notes: string;
             /** Alternates */
@@ -1696,6 +1799,7 @@ export interface components {
          * @description Public article list card (no full body).
          */
         ArticleListOut: {
+            access?: components["schemas"]["ContentAccessOut"] | null;
             /** Excerpt */
             excerpt: string;
             featured_image?: components["schemas"]["PublicMediaOut"] | null;
@@ -1732,6 +1836,7 @@ export interface components {
         };
         /** BookDetailOut */
         BookDetailOut: {
+            access?: components["schemas"]["ContentAccessOut"] | null;
             /** Access State */
             access_state: string;
             /** Accessibility Notes */
@@ -1773,6 +1878,7 @@ export interface components {
         };
         /** BookListOut */
         BookListOut: {
+            access?: components["schemas"]["ContentAccessOut"] | null;
             /** Access State */
             access_state: string;
             /** Authors */
@@ -1869,6 +1975,7 @@ export interface components {
         };
         /** CollectionCardOut */
         CollectionCardOut: {
+            access?: components["schemas"]["ContentAccessOut"] | null;
             /** Alternates */
             alternates?: components["schemas"]["AlternateLocaleOut"][];
             /** Cover */
@@ -1895,6 +2002,7 @@ export interface components {
         };
         /** CollectionDetailOut */
         CollectionDetailOut: {
+            access?: components["schemas"]["ContentAccessOut"] | null;
             /** Alternates */
             alternates?: components["schemas"]["AlternateLocaleOut"][];
             /** Cover */
@@ -1929,8 +2037,45 @@ export interface components {
             /** Items */
             items?: components["schemas"]["CollectionCardOut"][];
         };
+        /**
+         * ContentAccessOut
+         * @description Per-item access metadata returned by public content APIs.
+         */
+        ContentAccessOut: {
+            /**
+             * Accessmode
+             * @default public
+             */
+            accessMode: string;
+            /**
+             * Deniedvisibility
+             * @default show_locked
+             */
+            deniedVisibility: string;
+            /**
+             * Locked
+             * @default false
+             */
+            locked: boolean;
+            /**
+             * Previewmode
+             * @default summary
+             */
+            previewMode: string;
+            /**
+             * Previewtruncated
+             * @default false
+             */
+            previewTruncated: boolean;
+            /**
+             * Reason
+             * @default public
+             */
+            reason: string;
+        };
         /** CourseDetailOut */
         CourseDetailOut: {
+            access?: components["schemas"]["ContentAccessOut"] | null;
             /** Accessibility Notes */
             accessibility_notes: string;
             /** Alternates */
@@ -2020,6 +2165,7 @@ export interface components {
         };
         /** CourseListOut */
         CourseListOut: {
+            access?: components["schemas"]["ContentAccessOut"] | null;
             /** Availability */
             availability: string;
             /**
@@ -2087,6 +2233,7 @@ export interface components {
         };
         /** CreativeWorkDetailOut */
         CreativeWorkDetailOut: {
+            access?: components["schemas"]["ContentAccessOut"] | null;
             /** Access State */
             access_state: string;
             /** Accessibility Notes */
@@ -2179,6 +2326,7 @@ export interface components {
         };
         /** DownloadDetailOut */
         DownloadDetailOut: {
+            access?: components["schemas"]["ContentAccessOut"] | null;
             /** Access State */
             access_state: string;
             /** Accessibility Notes */
@@ -2552,10 +2700,21 @@ export interface components {
             };
         };
         /**
+         * LessonBulkOut
+         * @description All visible lessons for a course in a single batched response (Wave 2A).
+         */
+        LessonBulkOut: {
+            /** Count */
+            count: number;
+            /** Items */
+            items: components["schemas"]["LessonDetailOut"][];
+        };
+        /**
          * LessonCardOut
          * @description Public lesson card projection for course lesson list (§I05).
          */
         LessonCardOut: {
+            access?: components["schemas"]["ContentAccessOut"] | null;
             /**
              * Chapterslug
              * @default
@@ -2586,6 +2745,7 @@ export interface components {
          * @description Independent course lesson detail projection with ordered neighbors (§I05).
          */
         LessonDetailOut: {
+            access?: components["schemas"]["ContentAccessOut"] | null;
             /** Alternates */
             alternates?: components["schemas"]["AlternateLocaleOut"][];
             chapter?: components["schemas"]["ChapterRefOut"] | null;
@@ -2900,6 +3060,7 @@ export interface components {
          * @description Public project detail with redacted evidence/collaborators/funding/URLs.
          */
         ProjectDetailOut: {
+            access?: components["schemas"]["ContentAccessOut"] | null;
             /** Alternates */
             alternates?: components["schemas"]["AlternateLocaleOut"][];
             case_study?: components["schemas"]["CaseStudyOut"] | null;
@@ -2970,6 +3131,7 @@ export interface components {
          * @description Public project list card with explicit availability/license.
          */
         ProjectListOut: {
+            access?: components["schemas"]["ContentAccessOut"] | null;
             /** Case Study Depth */
             case_study_depth?: string | null;
             /** Code Availability */
@@ -3089,6 +3251,21 @@ export interface components {
             /** Url */
             url: string;
         };
+        /** PublicResumeOut */
+        PublicResumeOut: {
+            /** Data */
+            data: {
+                [key: string]: unknown;
+            };
+            /** Locale */
+            locale: string;
+            /** Title */
+            title: string;
+            /** Updatedat */
+            updatedAt: string;
+            /** Variant */
+            variant: string;
+        };
         /**
          * PublicSeoOut
          * @description Publication metadata SEO projection with title/description/image.
@@ -3150,6 +3327,7 @@ export interface components {
             abstract: string;
             /** Academic Stage */
             academic_stage: string;
+            access?: components["schemas"]["ContentAccessOut"] | null;
             /** Access State */
             access_state: string;
             /** Accessibility Notes */
@@ -3260,6 +3438,7 @@ export interface components {
          * @description Public research statement (sanitized rich text + optional active PDF).
          */
         ResearchStatementOut: {
+            access?: components["schemas"]["ContentAccessOut"] | null;
             /** Alternates */
             alternates?: components["schemas"]["AlternateLocaleOut"][];
             /** Body */
@@ -3285,6 +3464,7 @@ export interface components {
          * @description Public research topic detail with related public projects/publications.
          */
         ResearchTopicDetailOut: {
+            access?: components["schemas"]["ContentAccessOut"] | null;
             /** Alternates */
             alternates?: components["schemas"]["AlternateLocaleOut"][];
             /** Future Directions */
@@ -3504,6 +3684,7 @@ export interface components {
          * @description Public series detail projection with ordered article items and story.
          */
         SeriesDetailOut: {
+            access?: components["schemas"]["ContentAccessOut"] | null;
             /** Alternates */
             alternates?: components["schemas"]["AlternateLocaleOut"][];
             /**
@@ -3601,6 +3782,7 @@ export interface components {
         TalkDetailOut: {
             /** Abstract */
             abstract: string;
+            access?: components["schemas"]["ContentAccessOut"] | null;
             /** Access State */
             access_state: string;
             /** Accessibility Notes */
@@ -4091,6 +4273,27 @@ export interface operations {
     apps_api_public_account_account_reset_confirm: {
         parameters: {
             query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    apps_api_public_access_account_private_catalog: {
+        parameters: {
+            query?: {
+                locale?: string;
+                types?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -5187,6 +5390,26 @@ export interface operations {
             };
         };
     };
+    apps_api_api_download_protected_media: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                media_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     apps_api_public_account_public_member_profile: {
         parameters: {
             query?: never;
@@ -5869,6 +6092,86 @@ export interface operations {
             };
         };
     };
+    apps_api_public_resume_list_public_resumes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                locale: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicResumeOut"][];
+                };
+            };
+        };
+    };
+    apps_api_public_resume_get_public_resume: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                locale: string;
+                variant: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicResumeOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    apps_api_public_resume_export_public_resume: {
+        parameters: {
+            query?: {
+                format?: string;
+                print?: string;
+            };
+            header?: never;
+            path: {
+                locale: string;
+                variant: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     apps_api_api_list_lessons: {
         parameters: {
             query?: {
@@ -5889,6 +6192,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LessonListOut"];
+                };
+            };
+        };
+    };
+    apps_api_api_list_lessons_bulk: {
+        parameters: {
+            query?: {
+                course?: string | null;
+            };
+            header?: never;
+            path: {
+                locale: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonBulkOut"];
                 };
             };
         };

@@ -154,36 +154,85 @@ async function hydratePrivateCatalog(): Promise<void> {
   const containers = document.querySelectorAll<HTMLElement>(
     '[data-private-catalog-slot]',
   )
-  if (!containers.length) return
-  for (const container of containers) {
-    if (container.dataset.catalogHydrated === '1') continue
-    container.dataset.catalogHydrated = '1'
-    const locale = container.dataset.locale === 'en' ? 'en' : 'fa'
-    const types =
-      container.dataset.types ?? 'project,book,article,course,lesson'
-    try {
-      const res = await fetch(
-        `/api/account/private-catalog?locale=${locale}&types=${encodeURIComponent(types)}`,
-        {
-          credentials: 'same-origin',
-          cache: 'no-store',
-          headers: { Accept: 'application/json' },
-        },
-      )
-      if (!res.ok) continue
-      const payload = (await res.json()) as {
-        unlockedHidden?: {
-          type: string
-          slug: string
-          courseSlug?: string
-          title: string
-          summary: string
-        }[]
+  const badges = document.querySelectorAll<HTMLElement>(
+    '[data-access-card-badge]',
+  )
+  if (!containers.length && !badges.length) return
+
+  const locale =
+    containers[0]?.dataset.locale === 'en' ||
+    document.documentElement.lang === 'en'
+      ? 'en'
+      : 'fa'
+  const requestedTypes = Array.from(
+    new Set(
+      Array.from(containers).flatMap((c) =>
+        (c.dataset.types ?? 'project,book,article,course,lesson')
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+      ),
+    ),
+  )
+  const typesParam =
+    requestedTypes.length > 0
+      ? requestedTypes.join(',')
+      : 'project,book,article,course,lesson'
+
+  try {
+    const res = await fetch(
+      `/api/account/private-catalog?locale=${locale}&types=${encodeURIComponent(typesParam)}`,
+      {
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: { Accept: 'application/json' },
+      },
+    )
+    if (!res.ok) return
+    const payload = (await res.json()) as {
+      unlockedHidden?: {
+        type: string
+        slug: string
+        courseSlug?: string
+        title: string
+        summary: string
+      }[]
+      unlockedLocked?: { targetType: string; targetKey: string }[]
+    }
+
+    const unlockedSet = new Set(
+      (payload.unlockedLocked ?? []).map(
+        (u) => `${u.targetType}:${u.targetKey}`,
+      ),
+    )
+    for (const badge of badges) {
+      const key = badge.dataset.accessCardKey ?? ''
+      if (unlockedSet.has(key)) {
+        badge.dataset.unlocked = '1'
+        const textEl = badge.querySelector<HTMLElement>(
+          '[data-access-card-text]',
+        )
+        if (textEl && badge.dataset.unlockedLabel) {
+          textEl.textContent = badge.dataset.unlockedLabel
+        }
       }
-      const items = payload.unlockedHidden ?? []
-      if (!items.length) continue
-      const copy = lockCopy(locale)
-      const listHtml = items
+    }
+
+    const items = payload.unlockedHidden ?? []
+    if (!items.length) return
+    const copy = lockCopy(locale)
+    for (const container of containers) {
+      if (container.dataset.catalogHydrated === '1') continue
+      container.dataset.catalogHydrated = '1'
+      const slotTypes = new Set(
+        (container.dataset.types ?? 'project,book,article,course,lesson')
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+      )
+      const matching = items.filter((it) => slotTypes.has(it.type))
+      if (!matching.length) continue
+      const listHtml = matching
         .map((it) => {
           const targetKey =
             it.type === 'lesson' && it.courseSlug
@@ -195,9 +244,9 @@ async function hydratePrivateCatalog(): Promise<void> {
         .join('')
       container.innerHTML = `<h2 class="private-catalog-heading">${escapeHtml(copy.privateSectionTitle)}</h2><div class="private-catalog-grid">${listHtml}</div>`
       container.hidden = false
-    } catch {
-      // Ignore network errors cleanly.
     }
+  } catch {
+    // Ignore network errors cleanly.
   }
 }
 
