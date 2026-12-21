@@ -3,6 +3,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro'
 import { localeStaticPaths, type Locale } from '../../../lib/locale-paths'
 import { brandedTitle } from '../../../lib/navigation'
 import WritingPageContent from '../../../components/writing/WritingPageContent.astro'
+import PrivateCatalogSlot from '../../../components/access/PrivateCatalogSlot.astro'
 import {
   fetchWritingIndex,
   getWritingRouteTitle,
@@ -27,4 +28,5 @@ const pageTitle = brandedTitle(locale, getWritingRouteTitle(locale))
   alternateAvailable={alternateAvailable}
 >
   <WritingPageContent locale={locale} model={model} />
+  <PrivateCatalogSlot locale={locale} types="article" />
 </SiteLayout>

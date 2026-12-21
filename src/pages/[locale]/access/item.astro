@@ -1,0 +1,217 @@
+---
+import SiteLayout from '../../../layouts/SiteLayout.astro'
+import { localeStaticPaths, type Locale } from '../../../lib/locale-paths'
+import { brandedTitle, localePath } from '../../../lib/navigation'
+
+export function getStaticPaths() {
+  return localeStaticPaths()
+}
+
+const locale = Astro.params.locale as Locale
+const title = locale === 'en' ? 'Private content' : 'محتوای اختصاصی'
+const pageTitle = brandedTitle(locale, title)
+const loginHref = `${localePath(locale, 'account')}login/`
+const contactHref = localePath(locale, 'contact')
+const homeHref = localePath(locale, 'home')
+---
+
+<SiteLayout
+  title={pageTitle}
+  locale={locale}
+  pathSegment="access/item"
+  alternateAvailable={true}
+  description={locale === 'en'
+    ? 'Authorized view for private member content.'
+    : 'نمایش اختصاصی محتوای محدود برای اعضای مجاز.'}
+>
+  <main
+    class="private-item-shell"
+    data-private-item-viewer
+    data-locale={locale}
+    data-login-href={loginHref}
+    data-contact-href={contactHref}
+    data-home-href={homeHref}
+  >
+    <p class="private-item-shell__loading" data-private-item-status>
+      {locale === 'en' ? 'Checking access…' : 'در حال بررسی دسترسی…'}
+    </p>
+    <article data-private-item-content hidden></article>
+  </main>
+</SiteLayout>
+
+<style>
+  .private-item-shell {
+    max-width: 52rem;
+    margin: 3rem auto;
+    padding: 0 1.25rem;
+    min-height: 45vh;
+  }
+  .private-item-shell__loading {
+    color: var(--text-muted, #52606d);
+    font-size: 0.95rem;
+  }
+  .private-item-shell :global(.private-item__badge) {
+    display: inline-block;
+    padding: 0.25rem 0.7rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--accent, #097b69);
+    background: color-mix(in srgb, var(--accent, #097b69) 12%, transparent);
+    margin-bottom: 0.75rem;
+  }
+  .private-item-shell :global(.private-item__actions) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+  }
+  .private-item-shell :global(.private-item__btn) {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.55rem 1.2rem;
+    border-radius: 0.65rem;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.9rem;
+    background: var(--accent, #097b69);
+    color: #fff;
+  }
+  .private-item-shell :global(.private-item__btn--secondary) {
+    background: transparent;
+    color: inherit;
+    border: 1px solid
+      color-mix(in srgb, var(--accent, #097b69) 45%, var(--border, #d8e2dc));
+  }
+</style>
+
+<script>
+  import { accessApiEndpoint, lockCopy } from '../../../lib/access'
+
+  function esc(s: string): string {
+    return s
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+  }
+
+  function storyToHtml(story: unknown): string {
+    if (!story || typeof story !== 'object') return ''
+    const secs = (story as { sections?: unknown[] }).sections
+    if (!Array.isArray(secs)) return ''
+    const out: string[] = []
+    for (const sec of secs) {
+      if (!sec || typeof sec !== 'object') continue
+      const blks = (sec as { blocks?: unknown[] }).blocks
+      if (!Array.isArray(blks)) continue
+      for (const blk of blks) {
+        if (!blk || typeof blk !== 'object') continue
+        const settings = (blk as { settings?: Record<string, unknown> })
+          .settings
+        if (!settings) continue
+        const text =
+          (typeof settings.text === 'string' && settings.text) ||
+          (typeof settings.body === 'string' && settings.body) ||
+          (typeof settings.content === 'string' && settings.content) ||
+          ''
+        if (text.trim()) out.push(`<p>${esc(text)}</p>`)
+      }
+    }
+    return out.join('')
+  }
+
+  async function run() {
+    const root = document.querySelector<HTMLElement>(
+      '[data-private-item-viewer]',
+    )
+    if (!root) return
+    const locale = root.dataset.locale === 'en' ? 'en' : 'fa'
+    const statusEl = root.querySelector<HTMLElement>(
+      '[data-private-item-status]',
+    )
+    const contentEl = root.querySelector<HTMLElement>(
+      '[data-private-item-content]',
+    )
+    const copy = lockCopy(locale)
+    const loginHref = `${root.dataset.loginHref ?? `/${locale}/account/login/`}?next=${encodeURIComponent(window.location.pathname + window.location.search)}`
+    const contactHref = root.dataset.contactHref ?? `/${locale}/contact/`
+    const homeHref = root.dataset.homeHref ?? `/${locale}/`
+
+    const showDenied = () => {
+      if (statusEl) statusEl.hidden = true
+      if (!contentEl) return
+      contentEl.hidden = false
+      contentEl.innerHTML =
+        `<h1>${esc(locale === 'en' ? 'Content not available' : 'محتوا در دسترس نیست')}</h1>` +
+        `<p>${esc(copy.body)}</p>` +
+        `<div class="private-item__actions">` +
+        `<a class="private-item__btn" href="${esc(loginHref)}">${esc(copy.signIn)}</a>` +
+        `<a class="private-item__btn private-item__btn--secondary" href="${esc(contactHref)}">${esc(copy.contact)}</a>` +
+        `<a class="private-item__btn private-item__btn--secondary" href="${esc(homeHref)}">${esc(locale === 'en' ? 'Home' : 'صفحه اصلی')}</a>` +
+        `</div>`
+    }
+
+    const params = new URLSearchParams(window.location.search)
+    const type = params.get('type') ?? ''
+    const key = params.get('key') ?? ''
+    const endpoint = accessApiEndpoint(locale, type, key)
+    if (!endpoint) {
+      showDenied()
+      return
+    }
+
+    try {
+      const res = await fetch(endpoint, {
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: { Accept: 'application/json' },
+      })
+      if (!res.ok) {
+        showDenied()
+        return
+      }
+      const data = (await res.json()) as Record<string, unknown> & {
+        access?: { locked?: boolean } | null
+      }
+      if (data.access?.locked) {
+        showDenied()
+        return
+      }
+      const title = typeof data.title === 'string' ? data.title : key
+      const summary =
+        (typeof data.summary === 'string' && data.summary) ||
+        (typeof data.excerpt === 'string' && data.excerpt) ||
+        (typeof data.objective === 'string' && data.objective) ||
+        (typeof data.description === 'string' && data.description) ||
+        ''
+      const parts: string[] = [
+        `<span class="private-item__badge">${esc(copy.privateBadge)}</span>`,
+        `<h1>${esc(title)}</h1>`,
+      ]
+      if (summary) parts.push(`<p>${esc(summary)}</p>`)
+      if (typeof data.body === 'string' && data.body.trim()) {
+        parts.push(`<div>${data.body}</div>`)
+      } else if (
+        typeof data.methods_summary === 'string' &&
+        data.methods_summary.trim()
+      ) {
+        parts.push(`<p>${esc(data.methods_summary)}</p>`)
+      }
+      const storyHtml = storyToHtml(data.story)
+      if (storyHtml) parts.push(`<div>${storyHtml}</div>`)
+      parts.push(
+        `<div class="private-item__actions"><a class="private-item__btn private-item__btn--secondary" href="${esc(homeHref)}">${esc(locale === 'en' ? 'Back home' : 'بازگشت به خانه')}</a></div>`,
+      )
+      if (statusEl) statusEl.hidden = true
+      if (contentEl) {
+        contentEl.innerHTML = parts.join('')
+        contentEl.hidden = false
+      }
+    } catch {
+      showDenied()
+    }
+  }
+
+  void run()
+</script>

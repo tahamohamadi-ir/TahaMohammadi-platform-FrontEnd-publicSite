@@ -3,6 +3,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro'
 import { localeStaticPaths, type Locale } from '../../../lib/locale-paths'
 import { brandedTitle } from '../../../lib/navigation'
 import TeachingPageContent from '../../../components/teaching/TeachingPageContent.astro'
+import PrivateCatalogSlot from '../../../components/access/PrivateCatalogSlot.astro'
 import {
   fetchTeachingIndex,
   getTeachingRouteTitle,
@@ -27,4 +28,5 @@ const pageTitle = brandedTitle(locale, getTeachingRouteTitle(locale))
   alternateAvailable={alternateAvailable}
 >
   <TeachingPageContent locale={locale} model={model} />
+  <PrivateCatalogSlot locale={locale} types="course,lesson" />
 </SiteLayout>
