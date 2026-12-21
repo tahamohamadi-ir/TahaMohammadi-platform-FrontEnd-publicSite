@@ -1,0 +1,79 @@
+---
+/**
+ * Hidden-by-default container hydrated on the client only when a signed-in
+ * member has authorized `hide` items returned by `/api/account/private-catalog`.
+ */
+import type { Locale } from '../../lib/navigation'
+
+interface Props {
+  locale: Locale
+  types: string
+}
+
+const { locale, types } = Astro.props
+---
+
+<section
+  class="private-catalog-slot"
+  data-private-catalog-slot
+  data-locale={locale}
+  data-types={types}
+  hidden
+  aria-live="polite"
+>
+</section>
+
+<style>
+  .private-catalog-slot {
+    max-width: 72rem;
+    margin: 2rem auto;
+    padding: 0 1.25rem;
+  }
+  .private-catalog-slot :global(.private-catalog-heading) {
+    font-size: 1.15rem;
+    margin: 0 0 1rem;
+    color: var(--accent, #097b69);
+  }
+  .private-catalog-slot :global(.private-catalog-grid) {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+    gap: 1rem;
+  }
+  .private-catalog-slot :global(.private-catalog-card) {
+    display: grid;
+    gap: 0.4rem;
+    padding: 1rem 1.15rem;
+    border-radius: 0.85rem;
+    border: 1px solid
+      color-mix(in srgb, var(--accent, #097b69) 35%, var(--border, #d8e2dc));
+    background: color-mix(
+      in srgb,
+      var(--surface-card, #ffffff) 94%,
+      var(--accent, #097b69) 6%
+    );
+    text-decoration: none;
+    color: inherit;
+    font-size: 0.9rem;
+  }
+  .private-catalog-slot :global(.private-catalog-badge) {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--accent, #097b69);
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+  :global([data-theme='dark'])
+    .private-catalog-slot
+    :global(.private-catalog-card) {
+    background: color-mix(
+      in srgb,
+      var(--surface-card, #111b1e) 92%,
+      var(--accent, #2dd4bf) 8%
+    );
+    border-color: rgba(45, 212, 191, 0.3);
+  }
+</style>
+
+<script>
+  import '../../scripts/access-hydrate'
+</script>

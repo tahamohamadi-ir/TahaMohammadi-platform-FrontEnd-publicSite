@@ -8,6 +8,8 @@ import DetailToc from '../ui/DetailToc.astro'
 import type { DetailTocItem } from '../../lib/article-outline'
 import { ArrowRight, Code2, Database, Globe } from 'lucide-astro'
 import StoryDocument from '../story/StoryDocument.astro'
+import AccessLockCard from '../access/AccessLockCard.astro'
+import type { ContentAccessMeta } from '../../lib/access'
 import { hasStoryContent } from '../../lib/story-content'
 import {
   formatProjectAvailability,
@@ -334,6 +336,16 @@ if (project && !story) {
               ))}
             </ul>
           </section>
+        ) : null}
+        {project &&
+        (project as { access?: ContentAccessMeta | null }).access?.locked ? (
+          <AccessLockCard
+            locale={locale}
+            targetType="project"
+            targetKey={project.slug}
+            access={(project as { access?: ContentAccessMeta | null }).access!}
+            currentPath={localePath(locale, `projects/${project.slug}`)}
+          />
         ) : null}
         <p class="projects-page__back">
           <Link

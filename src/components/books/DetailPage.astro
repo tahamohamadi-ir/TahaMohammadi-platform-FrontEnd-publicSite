@@ -4,6 +4,8 @@ import SectionLead from '../ui/SectionLead.astro'
 import GenericCollectionUnavailable from '../generic-collection/GenericCollectionUnavailable.astro'
 import Link from '../ui/Link.astro'
 import StoryDocument from '../story/StoryDocument.astro'
+import AccessLockCard from '../access/AccessLockCard.astro'
+import type { ContentAccessMeta } from '../../lib/access'
 import { hasStoryContent } from '../../lib/story-content'
 import {
   getBooksRouteTitle,
@@ -99,6 +101,18 @@ const booksHref = localePath(locale, 'books')
           <div class="generic-collection__prose">
             <p>{model.book.description}</p>
           </div>
+        ) : null}
+        {(model.book as { access?: ContentAccessMeta | null }).access
+          ?.locked ? (
+          <AccessLockCard
+            locale={locale}
+            targetType="book"
+            targetKey={model.book.slug}
+            access={
+              (model.book as { access?: ContentAccessMeta | null }).access!
+            }
+            currentPath={localePath(locale, `books/${model.book.slug}`)}
+          />
         ) : null}
 
         {model.book.relatedRecords?.length ? (

@@ -3,6 +3,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro'
 import { localeStaticPaths, type Locale } from '../../../lib/locale-paths'
 import { brandedTitle } from '../../../lib/navigation'
 import CollectionPage from '../../../components/books/CollectionPage.astro'
+import PrivateCatalogSlot from '../../../components/access/PrivateCatalogSlot.astro'
 import { fetchBooksIndex, getBooksRouteTitle } from '../../../lib/books-content'
 import '../../../styles/page-families.css'
 import '../../../styles/generic-collection.css'
@@ -23,4 +24,5 @@ const pageTitle = brandedTitle(locale, getBooksRouteTitle(locale), 'legacy')
   alternateAvailable={true}
 >
   <CollectionPage locale={locale} model={model} />
+  <PrivateCatalogSlot locale={locale} types="book" />
 </SiteLayout>

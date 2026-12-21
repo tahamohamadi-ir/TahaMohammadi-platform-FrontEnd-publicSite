@@ -1,0 +1,164 @@
+---
+/**
+ * ADR-0014 lock card rendered below any optional first_n_blocks preview.
+ * CTA intentionally limited to sign-in (?next=...) and contact-for-access.
+ */
+import { Lock } from 'lucide-astro'
+import { lockCopy, type ContentAccessMeta } from '../../lib/access'
+import { localePath, type Locale } from '../../lib/navigation'
+
+interface Props {
+  locale: Locale
+  targetType: 'article' | 'project' | 'book' | 'course' | 'lesson'
+  targetKey: string
+  access: ContentAccessMeta
+  currentPath: string
+}
+
+const { locale, targetType, targetKey, access, currentPath } = Astro.props
+const copy = lockCopy(locale, access.reason)
+const loginHref = `${localePath(locale, 'account')}login/?next=${encodeURIComponent(currentPath)}`
+const contactHref = localePath(locale, 'contact')
+---
+
+<aside
+  class="access-lock-card"
+  data-access-lock-card
+  data-access-type={targetType}
+  data-access-key={targetKey}
+  data-access-locale={locale}
+  aria-label={copy.title}
+>
+  <div class="access-lock-card__head">
+    <span class="access-lock-card__badge">
+      <Lock aria-hidden="true" size={14} />
+      <span>{copy.badge}</span>
+    </span>
+  </div>
+  {
+    access.previewTruncated ? (
+      <p class="access-lock-card__preview-note">{copy.previewNote}</p>
+    ) : null
+  }
+  <h2 class="access-lock-card__title">{copy.title}</h2>
+  <p class="access-lock-card__body">{copy.body}</p>
+  <div class="access-lock-card__actions">
+    <a
+      class="access-lock-card__btn access-lock-card__btn--primary"
+      href={loginHref}
+    >
+      {copy.signIn}
+    </a>
+    <a
+      class="access-lock-card__btn access-lock-card__btn--secondary"
+      href={contactHref}
+    >
+      {copy.contact}
+    </a>
+  </div>
+</aside>
+
+<div
+  class="access-unlocked-slot"
+  data-access-unlocked-slot
+  hidden
+  aria-live="polite"
+>
+</div>
+
+<style>
+  .access-lock-card {
+    margin: 2rem auto;
+    max-width: 44rem;
+    padding: 1.75rem;
+    border-radius: 1rem;
+    border: 1px solid
+      color-mix(in srgb, var(--border, #d8e2dc) 85%, transparent);
+    background: color-mix(
+      in srgb,
+      var(--surface-card, #ffffff) 94%,
+      var(--accent, #097b69) 6%
+    );
+    box-shadow: 0 10px 30px -18px rgba(15, 23, 42, 0.25);
+    display: grid;
+    gap: 0.85rem;
+  }
+  .access-lock-card__badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 0.28rem 0.7rem;
+    border-radius: 999px;
+    color: var(--accent, #097b69);
+    background: color-mix(in srgb, var(--accent, #097b69) 12%, transparent);
+  }
+  .access-lock-card__preview-note {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--text-muted, #52606d);
+  }
+  .access-lock-card__title {
+    margin: 0;
+    font-size: 1.25rem;
+    line-height: 1.4;
+  }
+  .access-lock-card__body {
+    margin: 0;
+    font-size: 0.95rem;
+    line-height: 1.7;
+    color: var(--text-muted, #52606d);
+  }
+  .access-lock-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 0.35rem;
+  }
+  .access-lock-card__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.6rem 1.25rem;
+    border-radius: 0.65rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition:
+      transform 140ms ease,
+      opacity 140ms ease;
+  }
+  .access-lock-card__btn:hover {
+    transform: translateY(-1px);
+  }
+  .access-lock-card__btn--primary {
+    background: var(--accent, #097b69);
+    color: #fff;
+  }
+  .access-lock-card__btn--secondary {
+    border: 1px solid
+      color-mix(in srgb, var(--accent, #097b69) 45%, var(--border, #d8e2dc));
+    color: var(--text, #102a43);
+    background: transparent;
+  }
+  .access-unlocked-slot {
+    margin-top: 1.5rem;
+  }
+  :global([data-theme='dark']) .access-lock-card {
+    background: color-mix(
+      in srgb,
+      var(--surface-card, #111b1e) 92%,
+      var(--accent, #2dd4bf) 8%
+    );
+    border-color: rgba(255, 255, 255, 0.12);
+  }
+  :global([data-theme='dark']) .access-lock-card__btn--secondary {
+    color: #e6f4f1;
+    border-color: rgba(255, 255, 255, 0.22);
+  }
+</style>
+
+<script>
+  import '../../scripts/access-hydrate'
+</script>

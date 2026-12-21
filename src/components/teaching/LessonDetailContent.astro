@@ -7,6 +7,8 @@ import { learningCopy } from '../../lib/learning/learning-copy'
  */
 import ContentState from '../state/ContentState.astro'
 import StoryDocument from '../story/StoryDocument.astro'
+import AccessLockCard from '../access/AccessLockCard.astro'
+import type { ContentAccessMeta } from '../../lib/access'
 import LxIcons from '../learning/LxIcons.astro'
 import GameBar from '../learning/GameBar.astro'
 import ChapterXray from '../learning/ChapterXray.astro'
@@ -460,6 +462,18 @@ const chapterQuizzes =
                 ))}
               </ul>
             </section>
+          ) : null}
+          {(lesson as { access?: ContentAccessMeta | null }).access?.locked ? (
+            <AccessLockCard
+              locale={locale}
+              targetType="lesson"
+              targetKey={`${lesson.courseSlug}/${lesson.slug}`}
+              access={(lesson as { access?: ContentAccessMeta | null }).access!}
+              currentPath={localePath(
+                locale,
+                `education/${lesson.courseSlug}/lessons/${lesson.slug}`,
+              )}
+            />
           ) : null}
           <nav
             class="lx-lessonnav"

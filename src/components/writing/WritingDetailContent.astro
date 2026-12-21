@@ -5,6 +5,8 @@ import ContentState from '../state/ContentState.astro'
 import Link from '../ui/Link.astro'
 import DetailToc from '../ui/DetailToc.astro'
 import StoryDocument from '../story/StoryDocument.astro'
+import AccessLockCard from '../access/AccessLockCard.astro'
+import type { ContentAccessMeta } from '../../lib/access'
 import { hasStoryContent } from '../../lib/story-content'
 import { outlineArticleHtml } from '../../lib/article-outline'
 import {
@@ -136,6 +138,18 @@ const toc = outline && outline.headings.length >= 2 ? outline.headings : []
           <div
             class="writing-page__prose writing-page__body-html"
             set:html={outline.html}
+          />
+        ) : null}
+        {(model.article as { access?: ContentAccessMeta | null }).access
+          ?.locked ? (
+          <AccessLockCard
+            locale={locale}
+            targetType="article"
+            targetKey={model.article.slug}
+            access={
+              (model.article as { access?: ContentAccessMeta | null }).access!
+            }
+            currentPath={localePath(locale, `blog/${model.article.slug}`)}
           />
         ) : null}
       </div>
