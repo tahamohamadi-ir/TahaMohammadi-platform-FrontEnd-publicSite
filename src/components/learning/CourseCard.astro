@@ -1,4 +1,5 @@
 ---
+import SketchbookArt from '../learning/SketchbookArt.astro'
 import { formatCourseLevel } from '../../lib/catalog-labels'
 import type { RoadmapBacklink } from '../../lib/roadmaps-content'
 import { learningCopy } from '../../lib/learning/learning-copy'
@@ -83,19 +84,7 @@ const counts = [
 
 <article class="lx-ccard" data-subject={subject.id}>
   <div class="lx-ccard__media" aria-hidden="true">
-    {
-      cover ? (
-        <span
-          class="course-art"
-          style={{
-            '--cover-light': 'url(' + cover + '-light.webp)',
-            '--cover-dark': 'url(' + cover + '-dark.webp)',
-          }}
-        />
-      ) : (
-        <Fragment set:html={emblem} />
-      )
-    }
+    {cover ? <SketchbookArt base={cover} /> : <Fragment set:html={emblem} />}
   </div>
   <div class="lx-ccard__body">
     <div class="course-tags">
@@ -255,20 +244,5 @@ const counts = [
   }
   [data-course-progress] {
     font-size: var(--text-sm);
-  }
-
-  .course-art {
-    display: block;
-    width: 100%;
-    height: 100%;
-    background: center / cover no-repeat var(--cover-dark);
-  }
-  :global(html[data-theme='light']) .course-art {
-    background-image: var(--cover-light);
-  }
-  @media (prefers-color-scheme: light) {
-    :global(html:not([data-theme])) .course-art {
-      background-image: var(--cover-light);
-    }
   }
 </style>

@@ -1,9 +1,10 @@
 ---
+import SketchbookArt from '../learning/SketchbookArt.astro'
 import { learningCopy } from '../../lib/learning/learning-copy'
 /** Course home: emblem header, chapters as cards, every lesson row clickable (Learning plan §6.2). */
 import { localePath, type Locale } from '../../lib/navigation'
 import { compileInlineLmd } from '../../lib/learning/lmd'
-import { courseEmblem } from '../../lib/learning/emblem'
+import { courseCover, courseEmblem } from '../../lib/learning/emblem'
 import { courseMapSvg } from '../../lib/learning/course-map'
 import GameBar from './GameBar.astro'
 import ChapterXray from './ChapterXray.astro'
@@ -41,6 +42,7 @@ const source = [
 ]
   .filter(Boolean)
   .join(' · ')
+const sketch = courseCover(course.slug)
 const cover = course.cover as { url?: string; alt?: string } | null | undefined
 const emblem = courseEmblem(
   course.slug,
@@ -134,9 +136,14 @@ const number = (chPos: number, l: { position: number }) =>
         ) : null
       }
     </div>
-    <div class="lx-course__media">
+    <div
+      class="lx-course__media"
+      style={sketch ? 'aspect-ratio: 2 / 1; align-self: center' : undefined}
+    >
       {
-        cover?.url ? (
+        sketch ? (
+          <SketchbookArt base={sketch} eager />
+        ) : cover?.url ? (
           <img
             src={cover.url}
             alt={cover.alt ?? ''}
