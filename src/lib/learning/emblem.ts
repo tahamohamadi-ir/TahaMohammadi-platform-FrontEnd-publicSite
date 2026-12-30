@@ -32,10 +32,10 @@ const publishedSubjects: Record<string, Subject> = {
   'cognitive-neuroscience': 'neuro',
 }
 
-/** Only known slugs have paired artwork. Never interpolate arbitrary CMS text into CSS. */
+/** Only known slugs have sketchbook artwork. Never interpolate arbitrary CMS text into CSS. */
 export function courseCover(slug: string): string | undefined {
   return slug !== 'education' && Object.hasOwn(publishedSubjects, slug)
-    ? '/course-art/' + slug
+    ? '/course-art/sketchbook/' + slug
     : undefined
 }
 

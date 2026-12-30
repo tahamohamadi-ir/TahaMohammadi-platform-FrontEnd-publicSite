@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs'
 import { courseCover, courseEmblem } from './emblem'
 
 describe('education artwork', () => {
-  it('ships both themed covers for each authored slug and preserves the fallback', () => {
+  it('ships sketchbook covers for each authored slug and preserves the fallback', () => {
     expect(courseCover('new-topic')).toBeUndefined()
     expect(courseCover('education')).toBeUndefined()
     for (const slug of [
@@ -19,9 +19,8 @@ describe('education artwork', () => {
       'english-language',
     ]) {
       const base = courseCover(slug)
-      expect(base).toBe('/course-art/' + slug)
-      for (const theme of ['light', 'dark'])
-        expect(existsSync('public' + base + '-' + theme + '.webp')).toBe(true)
+      expect(base).toBe('/course-art/sketchbook/' + slug)
+      expect(existsSync('public' + base + '.webp')).toBe(true)
     }
   })
   it.each([

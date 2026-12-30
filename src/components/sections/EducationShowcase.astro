@@ -1,4 +1,5 @@
 ---
+import SketchbookArt from '../learning/SketchbookArt.astro'
 import SectionBand from './primitives/SectionBand.astro'
 import SectionHead from './SectionHead.astro'
 import ActionButton from './primitives/ActionButton.astro'
@@ -90,25 +91,8 @@ const roadmapsBadge =
             <li class="pg-edu-card">
               <a class="pg-edu-card__link" href={href}>
                 {coverBase && (
-                  <div class="pg-edu-card__media">
-                    <img
-                      class="pg-edu-card__img pg-edu-card__img--dark"
-                      src={`${coverBase}-dark.webp`}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      width="480"
-                      height="300"
-                    />
-                    <img
-                      class="pg-edu-card__img pg-edu-card__img--light"
-                      src={`${coverBase}-light.webp`}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      width="480"
-                      height="300"
-                    />
+                  <div class="pg-edu-card__media" style="aspect-ratio: 2 / 1">
+                    <SketchbookArt base={coverBase} />
                   </div>
                 )}
                 <div class="pg-edu-card__body">

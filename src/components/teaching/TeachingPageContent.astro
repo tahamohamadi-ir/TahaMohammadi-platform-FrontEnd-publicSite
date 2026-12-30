@@ -1,4 +1,5 @@
 ---
+import SketchbookArt from '../learning/SketchbookArt.astro'
 import { learningCopy } from '../../lib/learning/learning-copy'
 import EditorialIndexTemplate from '../templates/EditorialIndexTemplate.astro'
 import PageFamilyIndexHero from '../page-family/PageFamilyIndexHero.astro'
@@ -95,13 +96,9 @@ const uniqueRoadmaps = Array.from(roadmaps?.courses.values() ?? [])
           title={getTeachingRouteTitle(locale)}
           summary={t.learningLead}
         />
-        <img
-          class="lx-edu-hero__media"
-          src="/course-art/education.webp"
-          alt=""
-          width="720"
-          height="480"
-        />
+        <div class="lx-edu-hero__media">
+          <SketchbookArt base="/course-art/sketchbook/education" eager />
+        </div>
       </div>
 
       <div slot="records" class="teaching-page__sections">
@@ -367,7 +364,7 @@ const uniqueRoadmaps = Array.from(roadmaps?.courses.values() ?? [])
   .lx-edu-hero__media {
     max-width: 22rem;
     height: auto;
-    aspect-ratio: 3/2;
+    aspect-ratio: 2/1;
     border: 0;
     background: transparent;
     width: 100%;
@@ -528,9 +525,7 @@ const uniqueRoadmaps = Array.from(roadmaps?.courses.values() ?? [])
     .lx-edu-hero {
       grid-template-columns: 1fr;
     }
-    .lx-edu-hero__media {
-      display: none;
-    }
+
     .lx-subjects button {
       flex: 1 1 8rem;
       padding-inline: var(--s2);
