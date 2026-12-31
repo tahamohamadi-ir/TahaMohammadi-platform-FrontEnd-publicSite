@@ -132,9 +132,7 @@ export async function fetchPublicResumes(
   }
 }
 
-export async function fetchCvPageModel(
-  locale: Locale = 'en',
-): Promise<CvPageModel> {
+export async function fetchCvPageModel(locale: Locale): Promise<CvPageModel> {
   const [settings, resumes] = await Promise.all([
     fetchPublicSiteSettings(),
     fetchPublicResumes(locale),
@@ -148,6 +146,9 @@ export async function fetchCvPageModel(
   return { status: 'ready', downloads, resumes }
 }
 
-export function resolveCvAlternateAvailability(model: CvPageModel): boolean {
-  return model.status === 'ready'
+/** Takes the model of the other locale, not of the page being rendered. */
+export function resolveCvAlternateAvailability(
+  alternateModel: CvPageModel,
+): boolean {
+  return alternateModel.status === 'ready'
 }

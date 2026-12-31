@@ -32,7 +32,7 @@ describe('PUBLIC-212 books/talks/downloads via parent families', () => {
   it('projects CV downloads through site settings with honest unavailable copy', async () => {
     expect(hasPublishedDownloads([])).toBe(false)
     expect(hasPublishedDownloads(undefined)).toBe(false)
-    const model = await fetchCvPageModel()
+    const model = await fetchCvPageModel('en')
     expect(model.status).toBe('unavailable')
     expect(getCvUnavailableCopy('en').message).toContain('not yet available')
     expect(getCvUnavailableCopy('fa').title).toBeTruthy()
